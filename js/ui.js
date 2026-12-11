@@ -30,7 +30,7 @@ function show(id){const prev=$('.frame.on:not(.leave)');
  $$('.cv').forEach(e=>e.textContent=money(S.coins));
  if(items().length)requestAnimationFrame(()=>{select(selIx[id]??0,true);const it=items()[selIx[id]??0];if(it)moveCursor(it,true)})}
 function fadeTo(v,ms){const f=$('#fade');f.style.transitionDuration=ms+'ms';f.style.opacity=v;return new Promise(r=>setTimeout(r,ms+20))}
-const through=(fn,a=220,b=340)=>fadeTo(1,a).then(()=>{fn();updCam(.016);snapCam();return fadeTo(0,b)});
+const through=(fn,a=220,b=340)=>fadeTo(1,a).then(()=>{try{fn();updCam(.016);snapCam()}catch(e){console.error(e)}return fadeTo(0,b)});
 document.addEventListener('click',e=>{const tr=e.target.closest('[data-d]');const it=e.target.closest('.it');if(!it)return;const f=it.closest('.frame');if(!f||f.id!==cur)return;const its=items(),i=its.indexOf(it);if(i<0)return;
  audioInit();const op=e.target.closest('[data-o]');if(op&&SCR[cur]?.pick){select(i,true);SCR[cur].pick(it,+op.dataset.o);return}
  if(tr&&SCR[cur]?.lr){select(i,true);SCR[cur].lr(it,+tr.dataset.d);return}
@@ -181,7 +181,11 @@ function qSetFlag(k){if(k==='quali')S.qs.quali=S.qs.quali?0:1;else S.set.ghost=S
 function renderQTracks(){const tr=typeTracks(CATS[S.qs.cat].type),ci=S.qs.cat;
  $('#qTracks').innerHTML=tr.map(ti=>{const T=TRACKS[ti],b=S.best[T.id+'|'+CATS[ci].id];const md=medalOf(T.id,CATS[ci].id);return `<button class="it qt${ti===S.qs.tr?' on':''}" data-t="${ti}">${svgOf(T,'qmap')}<b>${T.n}</b><small>${flagEl(T.cc)}${dec(T.len/1000,2)} km</small><em>${medalSvg(md,15)}${b?'Récord '+fmt(b):'Sin récord'}</em></button>`}).join('');
  const on=$('#qTracks .on');if(on)requestAnimationFrame(()=>scrollIn(on,'center'))}
-function renderQFacts(){const T=TRACKS[S.qs.tr],ci=S.qs.cat,race=S.qs.mode==='race',f=$('#qFacts');if(!f)return;
+// la columna derecha nunca se mete debajo de Largar: si no entra se compacta en pasos y, como último recurso, se desplaza
+function fitQSide(){const q=$('#qSide');if(!q||cur!=='play')return;q.classList.remove('c1','c2','c3');
+ for(const c of['c1','c2','c3']){if(q.scrollHeight<=q.clientHeight+1)break;q.classList.add(c)}}
+function renderQFacts(){try{rqf()}finally{requestAnimationFrame(fitQSide)}}
+function rqf(){const T=TRACKS[S.qs.tr],ci=S.qs.cat,race=S.qs.mode==='race',f=$('#qFacts');if(!f)return;
  if(S.qs.mode==='chal'){f.innerHTML=chalCard();return}
  if(S.qs.mode==='prac'){const b=S.best[T.id+'|'+CATS[ci].id];f.innerHTML=`<h3>${T.n}</h3><div class="qst"><div><b>${PRAC_MIN[S.qs.pd??1]}</b><span>${L({es:'Minutos',en:'Minutes'})}</span></div><div><b>5</b><span>${L({es:'Rivales en pista',en:'Rivals on track'})}</span></div><div><b>${b?fmt(b):'—'}</b><span>${tr('Récord de pista')}</span></div></div>`;return}
  if(!race){const tg=medalTargets(T.id,CATS[ci].id),b=S.best[T.id+'|'+CATS[ci].id]??1/0,m=medalIx(b,refT(T.id,CATS[ci].id));f.innerHTML=`<h3>${T.n}</h3><div class="mdl">${tg.map(x=>`<div class="${m>=0&&m<=x.i?'got':''}">${medalSvg(x.i,15)}<b>${tr(x.n)}</b>${fmt(x.t)}</div>`).join('')}</div>`;return}

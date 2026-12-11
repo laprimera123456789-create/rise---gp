@@ -289,7 +289,7 @@ let shBox=0;function sunAt(x,z,s){if(shBox!==s){shBox=s;sc.left=-s;sc.right=s;sc
  sun.position.set(cx+SUND.x*260,cy+SUND.y*260,cz+SUND.z*260);sun.target.position.set(cx,cy,cz)}
 let PR=1;
 function applyQuality(){const q=S.set.q;PR=Math.min(devicePixelRatio||1,[2,1.75,1.5,1][q]);R.setPixelRatio(PR*(typeof dynS!=='undefined'?dynS:1));const on=q<3;R.shadowMap.enabled=on;sun.castShadow=on;const ms=[4096,2048,1024,1024][q];if(sun.shadow.mapSize.x!==ms){sun.shadow.mapSize.set(ms,ms);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}scene.traverse(o=>{if(o.material)[].concat(o.material).forEach(m=>m.needsUpdate=true)});resize()}
-function resize(){layoutVP();const w=vpW,h=vpH;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(window.fxResize)fxResize();if(window.stuResize)stuResize();if(window.fxEnsure)fxEnsure();if(window.applyHud)applyHud()}
+function resize(){layoutVP();if(window.fitQSide)requestAnimationFrame(fitQSide);const w=vpW,h=vpH;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(window.fxResize)fxResize();if(window.stuResize)stuResize();if(window.fxEnsure)fxEnsure();if(window.applyHud)applyHud()}
 addEventListener('resize',resize);addEventListener('orientationchange',()=>{resize();setTimeout(resize,250);setTimeout(resize,700)});
 
 /* texturas de canvas */

@@ -318,7 +318,7 @@ function makeVehicle(ci,c1,c2,num,seed,lo,pil){
  const T=tpl(ci,lo),M=vehMats(c1,c2,num,seed),g=new THREE.Group(),b=new THREE.Group();g.add(b);if(T.glb)glbMats(M,c1,c2,num,seed,T.lo,!!T.kart,pil);
  if(T.glb&&T.type!=='kart'){M.tail=gmat('tail').clone();M.tail.emissive=new THREE.Color(1,.06,.02);M.tail.emissiveIntensity=0}
  const mk=(geos,par,cast=true,rm)=>{for(const k in geos){const m=new THREE.Mesh(geos[k],(rm&&M[rm[k]])||M[k]||gmat(k,['tyreY','tyreR','tyreW'][ci%3]));if(k==='num'||k==='spon1'||k==='spon2'||k==='tyreTxt')m.renderOrder=1;m.castShadow=cast;m.receiveShadow=true;par.add(m)}};
- const PK2=T.type==='kart'&&PIL&&DRVK[CATS[ci].id];
+ const PK2=T.type==='kart'&&T.glb&&PIL&&DRVK[CATS[ci].id];
  mk(T.stat,b);if(T.drv&&!PK2)mk(T.drv,b);
  let nose=null;if(T.nose&&Object.keys(T.nose).length){nose=new THREE.Group();nose.position.set(0,.22,T.noseZ);const ni=new THREE.Group();ni.position.set(0,-.22,-T.noseZ);mk(T.nose,ni);nose.add(ni);b.add(nose)}
  const fw=[];for(const s of[1,-1]){const pv=new THREE.Group();pv.position.set(s*T.fx,T.fr,T.fz);const w=new THREE.Group();mk(T.wf,w);if(s<0)w.rotation.y=Math.PI;pv.add(w);g.add(pv);fw.push({pv,w})}
