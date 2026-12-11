@@ -1,0 +1,17 @@
+{
+  "appId": "com.risegp.game",
+  "appName": "Rise GP",
+  "webDir": "www",
+  "backgroundColor": "#0d0e11",
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": false,
+    "webContentsDebuggingEnabled": false
+  },
+  "plugins": {
+    "SystemBars": {
+      "hidden": true,
+      "style": "DARK"
+    }
+  }
+}

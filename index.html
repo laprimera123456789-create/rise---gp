@@ -369,6 +369,7 @@ html.h430 .tl .tt small{font-size:12px}html.h430 .tl.sm .tt small{display:none}h
 .svp textarea:focus{outline:2px solid #fff;outline-offset:1px}
 .svb{display:flex;gap:8px;flex-wrap:wrap}.svb button,.svf{flex:1;min-height:40px;padding:0 12px;border:1px solid rgba(255,255,255,.3);border-radius:6px;background:rgba(255,255,255,.06);color:#fff;font:700 13px RiseQS,Saira;display:grid;place-items:center;cursor:pointer}
 .svb button:first-child{background:#f4f5f7;color:#111;border-color:#f4f5f7}.svp small{color:var(--mute);font:500 12px/1.4 RiseQS,Saira}
+html.app #svDl{display:none}
 #hVsc{display:none;margin-left:auto;padding:2px 9px;background:#ffd23a;color:#111;font:800 calc(13px*var(--hs))/1.25 var(--fd);letter-spacing:.04em}#hVsc.on{display:block}
 #hCar{display:none;width:calc(30px*var(--hs));margin:calc(16px*var(--hs)) 0 0;filter:drop-shadow(0 1px 3px rgba(0,0,0,.6))}#hCar.on{display:block}#hCar svg{display:block;width:100%;height:auto}#hCar svg *{fill:rgba(255,255,255,.9);transition:fill .25s}#hCar svg .b{fill:rgba(255,255,255,.55)}#hCar svg .y{fill:#f2c230}#hCar svg .r{fill:#ff4433}#hDmg{display:none;text-align:right;font:700 calc(11.5px*var(--hs))/1.2 RiseQS,Saira;color:#ff6a55;text-shadow:0 1px 6px rgba(0,0,0,.7)}#hDmg.on{display:block}#hud.rep #boxB{display:grid}
 #pitw{display:none;max-width:calc(210px*var(--hs));text-align:right;font:600 calc(11.5px*var(--hs))/1.25 RiseQS,Saira;color:#e6e8eb;text-shadow:0 1px 6px rgba(0,0,0,.7)}#hud.pit #pitw.on{display:block}
@@ -759,6 +760,7 @@ txFit();layoutVP();setTimeout(()=>{const t=TXS;txFit();if(Math.abs(TXS-t)>.02&&w
 <script src="js/ui.js"></script>
 <script src="js/intro.js"></script>
 <script src="js/replay.js"></script>
+<script src="js/app.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

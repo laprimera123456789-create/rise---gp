@@ -1,0 +1,17 @@
+{
+  "name": "rise-gp-app",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "web": "node copiar-juego.js",
+    "sync": "node copiar-juego.js && npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.1.1",
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/core": "^9.1.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.1.1"
+  }
+}
