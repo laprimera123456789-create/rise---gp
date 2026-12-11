@@ -49,7 +49,8 @@ const GO={
   for(const sc of SCREENS){const [k,a]=sc.split('.');try{await GO[k](p,a);await p.waitForTimeout(k==='hud'?900:1300);
    const r=await p.evaluate(AUDIT);const bad=r.ov.length+r.cut.length+r.off.length;total+=bad;sum[sc]=(sum[sc]||0)+bad;
    if(bad)console.log(`${sz} ${sc} [${r.frame}] textos ${r.n}`+(r.ov.length?'\n  PISA '+r.ov.join(' | '):'')+(r.cut.length?'\n  CORTA '+r.cut.join(' | '):'')+(r.off.length?'\n  AFUERA '+r.off.join(' | '):''));
-   if(SHOT&&bad)require('fs').mkdirSync('shots',{recursive:true});await p.screenshot({path:`shots/ovl_${sz.replace('@','t')}_${sc}.png`});
+   // capturas solo si se pidieron (tercer argumento 1), y solo de las pantallas con problemas
+   if(SHOT&&bad){require('fs').mkdirSync('shots',{recursive:true});await p.screenshot({path:`shots/ovl_${sz.replace('@','t')}_${sc}.png`})}
    if(k==='hud')await p.evaluate(()=>toMenu(false))}catch(e){console.log(sz,sc,'FALLÓ',e.message.split('\n')[0]);total++}}
   if(errs.length)console.log(sz,'errores',errs.slice(0,3));await c.close()}
  console.log('RESUMEN',JSON.stringify(sum),'total',total);await b.close();process.exitCode=total?1:0})();
