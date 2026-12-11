@@ -30,7 +30,7 @@ function show(id){const prev=$('.frame.on:not(.leave)');
  $$('.cv').forEach(e=>e.textContent=money(S.coins));
  if(items().length)requestAnimationFrame(()=>{select(selIx[id]??0,true);const it=items()[selIx[id]??0];if(it)moveCursor(it,true)})}
 function fadeTo(v,ms){const f=$('#fade');f.style.transitionDuration=ms+'ms';f.style.opacity=v;return new Promise(r=>setTimeout(r,ms+20))}
-const through=(fn,a=220,b=340)=>fadeTo(1,a).then(()=>{try{fn();updCam(.016);snapCam()}catch(e){console.error(e)}return fadeTo(0,b)});
+const through=(fn,a=220,b=340)=>fadeTo(1,a).then(()=>{errStep('transición desde '+cur);try{fn();updCam(.016);snapCam();if(window.warmGPU)warmGPU()}catch(e){console.error(e);if(window.errNote){errNote(e,'pantalla');errToast(L({es:'No se pudo abrir esa pantalla. Probá de nuevo.',en:"That screen couldn't open. Try again."}))}}errStepEnd();return fadeTo(0,b)});
 document.addEventListener('click',e=>{const tr=e.target.closest('[data-d]');const it=e.target.closest('.it');if(!it)return;const f=it.closest('.frame');if(!f||f.id!==cur)return;const its=items(),i=its.indexOf(it);if(i<0)return;
  audioInit();const op=e.target.closest('[data-o]');if(op&&SCR[cur]?.pick){select(i,true);SCR[cur].pick(it,+op.dataset.o);return}
  if(tr&&SCR[cur]?.lr){select(i,true);SCR[cur].lr(it,+tr.dataset.d);return}
@@ -82,7 +82,7 @@ function tileEnter(el,fn){const r=lrect(el),W=vpW,H=vpH,o=document.createElement
  o.innerHTML=`<img src="${el.querySelector('img').src}" alt=""><b>${el.querySelector('b').textContent}</b>`;o.style.cssText=`inset:0;clip-path:inset(${r.top}px ${W-r.right}px ${H-r.bottom}px ${r.left}px)`;
  const t=o.querySelector('b');t.style.transform=`translate(${r.left-6}px,${r.bottom+6-H}px) scale(.62)`;t.style.transformOrigin='0 100%';
  document.body.appendChild(o);o.offsetWidth;o.classList.add('go');o.style.clipPath='inset(0px 0px 0px 0px)';t.style.transform='none';
- setTimeout(()=>{fn();setTimeout(()=>{o.classList.add('out');setTimeout(()=>{o.remove();tileBusy=false},360)},120)},460)}
+ setTimeout(()=>{errStep('mosaico '+(el.dataset.go||''));try{fn()}catch(e){console.error(e);if(window.errNote){errNote(e,'menú');errToast(L({es:'No se pudo abrir esa pantalla. Probá de nuevo.',en:"That screen couldn't open. Try again."}))}}errStepEnd();setTimeout(()=>{o.classList.add('out');setTimeout(()=>{o.remove();tileBusy=false},360)},120)},460)}
 SCR.menu={move(cmd){const i=selIx.menu??0,n=MGRID[cmd][i];if(n!==i)select(n)},
  act(e){if(tileBusy)return;tileBusy=true;audioInit();snd('ok');const g=e.dataset.go;e.classList.add('sel');
   tileEnter(e,()=>{if(g==='career')openCareer(true);else if(g==='race'){S.qs.mode='race';save();openPlay()}else if(g==='garage'){backTo='menu';openGarage()}else if(g==='pilot'){openPilot()}else{backTo='menu';openSettings()}})}};
@@ -131,7 +131,7 @@ SCR.story={ok:storyNext};
 function openCareer(fromMenu){
  if(S.car){S.car.dates=S.car.dates||[];S.car.flags=S.car.flags||[]}
  if(!S.car){newSeason(0,1);const go=()=>{preview(0,S.car.tracks[0],carTod(S.car),1);openIntro(()=>openStory(storyIntro(),()=>{state='career';renderCareer();show('career')}))};through(go);return}
- const go=()=>{preview(S.car.ci,S.car.tracks[S.car.round],carTod(S.car),1);if(S.car.offers&&!S.car.team){openOffers();return}state='career';renderCareer();show('career')};
+ const go=()=>{errStep('modo historia: armar pista y auto');preview(S.car.ci,S.car.tracks[S.car.round],carTod(S.car),1);if(S.car.offers&&!S.car.team){errStep('modo historia: ofertas');openOffers();return}errStep('modo historia: pantalla');state='career';renderCareer();show('career')};
  if(fromMenu&&trk&&trk.ti===S.car.tracks[S.car.round]&&trk.tod===carTod(S.car)&&player&&player.ci===S.car.ci){go()}else through(go)}
 SCR.career={sel(e){renderCInfo(e.dataset.c)},act(e){const c=e.dataset.c;if(c==='run')careerRun();else if(c==='garage'){snd('ok');backTo='career';openGarage()}else snd('move')},back(){toMenu()}};
 function renderCareer(){const c=S.car,ci=c.ci,T=TRACKS[c.tracks[c.round]],st=standings(),me=st.findIndex(r=>r.me);
@@ -294,6 +294,7 @@ const SETS=[
  {t:3,k:'mus',n:'Música',o:vol,d:'Música de los menús, de 0 a 10. En carrera se apaga para que escuches el motor.'},
  {t:4,k:'exp',n:'Exportar partida',act:1,d:'Arma un código con todo tu progreso: modo historia, plata, mejoras, piloto, récords y fantasmas. Copialo o descargalo y guardalo fuera del navegador: si se borran los datos del navegador, con el código lo recuperás.'},
  {t:4,k:'imp',n:'Importar partida',act:1,d:'Pegá un código exportado o abrí el archivo guardado. Reemplaza el progreso de este dispositivo por el del código; los ajustes vienen incluidos.'},
+ {t:4,k:'err',n:'Informe de errores',act:1,d:'Si el juego falló, acá quedan los últimos errores con los datos del teléfono. Copialo y mandalo para que se pueda arreglar. No incluye tu partida ni datos personales.'},
  {t:4,k:'cred',n:'Créditos',act:1,d:'Piloto: cuerpo «Universal Base Characters» de Quaternius (CC0); el buzo, los guantes y las botas están hechos sobre esa misma malla. Casco: «Racing helmet» de mizucorp4 en Sketchfab (CC BY 4.0), con visera, franja y colores cambiados. Texturas de superficie: Poly Haven (CC0). Trazados de Fórmula: bacinger/f1-circuits, © Tomislav Bacinger (MIT). Kartódromos y tribunas: © colaboradores de OpenStreetMap (ODbL). Motor 3D: three.js (MIT). Tipografía: Quicksilver de Darrell Flood.'},
  {t:4,k:'reset',n:'Borrar progreso',act:1,d:'Vuelve a $ 600, borra el modo historia, las mejoras y los récords. Los ajustes se mantienen. Pide confirmación.'}];
 let sTab=0,resetArm=false;
@@ -319,6 +320,11 @@ async function svExport(){snd('ok');let code='';try{code=await svPack()}catch(e)
  const ta=d.querySelector('#svCode');ta.value=code;ta.onclick=()=>ta.select();
  d.querySelector('#svCopy').onclick=async()=>{let ok=false;try{await navigator.clipboard.writeText(code);ok=true}catch(e){try{ta.select();ok=document.execCommand('copy')}catch(_){}}snd(ok?'ok':'deny');d.querySelector('small').textContent=ok?L({es:'Copiado. Pegalo donde lo quieras guardar.',en:'Copied. Paste it wherever you want to keep it.'}):L({es:'El navegador no dejó copiar: seleccioná el texto y copialo a mano, o descargá el archivo.',en:"The browser blocked copying: select the text and copy it by hand, or download the file."})};
  d.querySelector('#svDl').onclick=()=>{const a=document.createElement('a'),dt=new Date();a.href=URL.createObjectURL(new Blob([code],{type:'text/plain'}));a.download=`rise-gp-${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}.txt`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);snd('ok')}}
+function svErrors(){snd('ok');const txt=errReport(),n=ERR.log.length;
+ const d=svPanel(`<textarea id="svCode" readonly spellcheck="false" aria-label="${L({es:'Informe de errores',en:'Error report'})}"></textarea><div class="svb"><button id="svCopy">${L({es:'Copiar',en:'Copy'})}</button><button id="svClr">${L({es:'Vaciar',en:'Clear'})}</button></div><small>${n?L({es:'Copialo y pegalo en el mensaje donde contás qué pasó.',en:'Copy it and paste it in the message where you describe what happened.'}):L({es:'No hay errores guardados.',en:'No errors saved.'})}</small>`);
+ const ta=d.querySelector('#svCode');ta.value=txt;ta.onclick=()=>ta.select();
+ d.querySelector('#svCopy').onclick=async()=>{let ok=false;try{await navigator.clipboard.writeText(txt);ok=true}catch(e){try{ta.select();ok=document.execCommand('copy')}catch(_){}}snd(ok?'ok':'deny');d.querySelector('small').textContent=ok?L({es:'Copiado.',en:'Copied.'}):L({es:'El navegador no dejó copiar: seleccioná el texto y copialo a mano.',en:"The browser didn't allow copying: select the text and copy it by hand."})};
+ d.querySelector('#svClr').onclick=()=>{errClear();snd('back');svClose();renderSets()}}
 function svImport(){snd('ok');let arm=null;
  const d=svPanel(`<textarea id="svCode" spellcheck="false" placeholder="${L({es:'Pegá acá el código (empieza con RISE)',en:'Paste the code here (it starts with RISE)'})}"></textarea><div class="svb"><button id="svLoad">${L({es:'Cargar partida',en:'Load save'})}</button><label class="svf">${L({es:'Abrir archivo',en:'Open file'})}<input type="file" accept=".txt,text/plain" hidden></label></div><small></small>`,L({es:'Pegá el código o abrí el archivo:',en:'Paste the code or open the file:'}));
  const ta=d.querySelector('#svCode'),msg=t=>d.querySelector('small').textContent=t;
@@ -330,7 +336,7 @@ function svImport(){snd('ok');let arm=null;
   try{const del=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('risegp.'))del.push(k)}del.forEach(k=>localStorage.removeItem(k));for(const k in o.k)if(k.startsWith('risegp.'))localStorage.setItem(k,o.k[k])}catch(e){snd('deny');msg(L({es:'No hay espacio para guardar la partida en este navegador.',en:'There is no room to store the save in this browser.'}));return}
   snd('ok');msg(L({es:'Partida cargada. Reiniciando…',en:'Save loaded. Restarting…'}));setTimeout(()=>location.reload(),600)}}
 function valOf(s){if(s.k==='full')return document.fullscreenElement?1:0;if(s.k==='lang')return Math.max(0,LANGS.findIndex(l=>l[0]===LANG));const v=S.set[s.k];return typeof v==='boolean'?(v?1:0):v}
-function setV(s){if(s.k==='exp'||s.k==='imp'||s.k==='cred')return '';if(s.k==='reset')return resetArm?'<b style="color:#fff">Tocá de nuevo para confirmar</b>':'';if(s.k==='calib')return tilt.ok?'Listo para centrar':'Sin sensor';if(s.r){const v=valOf(s);return `<span class="rng" data-r="${s.k}"><i style="--p:${((v-s.r[0])/(s.r[1]-s.r[0])*100).toFixed(1)}%"></i><b>${v} %</b></span>`}return s.o===vol?lvl(valOf(s)):seg(s.o,valOf(s))}
+function setV(s){if(s.k==='err'){const n=typeof ERR!=='undefined'?ERR.log.length:0;return n?(n===1?L({es:'1 registrado',en:'1 logged'}):L({es:n+' registrados',en:n+' logged'})):L({es:'Sin errores',en:'No errors'})}if(s.k==='exp'||s.k==='imp'||s.k==='cred')return '';if(s.k==='reset')return resetArm?'<b style="color:#fff">Tocá de nuevo para confirmar</b>':'';if(s.k==='calib')return tilt.ok?'Listo para centrar':'Sin sensor';if(s.r){const v=valOf(s);return `<span class="rng" data-r="${s.k}"><i style="--p:${((v-s.r[0])/(s.r[1]-s.r[0])*100).toFixed(1)}%"></i><b>${v} %</b></span>`}return s.o===vol?lvl(valOf(s)):seg(s.o,valOf(s))}
 function renderTabs(){$('#sTabs').innerHTML=TABS.map((t,i)=>`<button class="tab${i===sTab?' on':''}" data-tab="${i}">${t}</button>`).join('');$$('#sTabs .tab').forEach(b=>b.onclick=()=>setTab(+b.dataset.tab))}
 function setTab(i){if(i===sTab)return;sTab=(i+TABS.length)%TABS.length;resetArm=false;snd('tab');renderTabs();selIx.settings=0;renderSets(true)}
 function renderSets(anim){const L=SETS.filter(s=>s.t===sTab),i0=clamp(selIx.settings??0,0,L.length-1);selIx.settings=i0;
@@ -340,7 +346,7 @@ function renderSets(anim){const L=SETS.filter(s=>s.t===sTab),i0=clamp(selIx.sett
 const sDesc=t=>{const d=$('#sDesc');d.textContent=t};
 async function cycle(k,dir,abs){const s=SETS.find(x=>x.k===k),it=$$('#sList .it').find(x=>x.dataset.s===k);
  if(k==='reset'){if(!resetArm){resetArm=true;snd('deny')}else{resetArm=false;const set=S.set;S=JSON.parse(JSON.stringify(DEF));S.set=set;save();snd('ok');sDesc('Progreso borrado. El modo historia vuelve a empezar en Kart Cadete.')}if(it)it.querySelector('.v').innerHTML=setV(s);return}
- if(k==='cred')return;if(k==='exp'){svExport();return}if(k==='imp'){svImport();return}
+ if(k==='cred')return;if(k==='exp'){svExport();return}if(k==='err'){svErrors();return}if(k==='imp'){svImport();return}
  if(k==='calib'){const ok=await tiltEnable();setTimeout(()=>{if(tilt.ok){tiltCalibrate();snd('ok');sDesc('Centro guardado en la posición actual del teléfono.')}else{snd('deny');sDesc(ok?'No llegan datos del sensor de movimiento. Dentro de algunas vistas el navegador lo bloquea; abrí el juego en una pestaña propia.':'El navegador no dio permiso para usar el sensor de movimiento.')}if(it)it.querySelector('.v').innerHTML=setV(s)},400);return}
  if(k==='full'){try{document.fullscreenElement?await document.exitFullscreen():await document.documentElement.requestFullscreen();try{screen.orientation.lock('landscape').catch(()=>{})}catch(_){}}catch(e){sDesc('Este navegador no permite pantalla completa acá.')}setTimeout(()=>{if(it)it.querySelector('.v').innerHTML=setV(s)},250);return}
  if(s.r){const v=clamp(abs??valOf(s)+dir*5,s.r[0],s.r[1]);if(v===valOf(s))return;S.set[k]=v;save();snd('move');if(it){const b=it.querySelector('.rng');b.querySelector('i').style.setProperty('--p',((v-s.r[0])/(s.r[1]-s.r[0])*100)+'%');b.querySelector('b').textContent=v+' %'}return}
@@ -369,7 +375,7 @@ function renderPause(){const qm=RC.mode==='quali'||RC.mode==='prac',L=[['resume'
  $('#paList').innerHTML='<span class="cur"></span>'+L.map(([a,t])=>`<button class="it" data-a="${a}">${t}</button>`).join('');
  const i=clamp(selIx.pause??0,0,L.length-1);$$('#paList .it').forEach((e,j)=>{e.classList.toggle('sel',j===i);e.style.setProperty('--i',j)});requestAnimationFrame(()=>{const it=$$('#paList .it')[i];if(it)moveCursor(it,true)});
  const d=PDESC[L[i][0]];$('#paDesc').textContent=typeof d==='function'?d():d}
-function pause(){if(!['race','countdown','done'].includes(state)||cur!=='hud')return;prevState=state;state='paused';audioQuiet();quitArm=false;
+function pause(){if(!['race','countdown','done'].includes(state)||cur!=='hud'||!player||!trk)return;prevState=state;state='paused';audioQuiet();quitArm=false;
  $('#pInfo').textContent=trk.T.n+', vuelta '+clamp(player.lap,1,laps)+' de '+laps;$('#ctl').classList.remove('on');selIx.pause=0;openPause()}
 function openPause(keep){renderPause();show('pause')}
 function resume(){if(state!=='paused')return;state=prevState;backTo='menu';show('hud');applyHud();showCtl();for(const k in keys)keys[k]=false;tc.l=tc.r=tc.gas=tc.brake=0;lastT=performance.now()}

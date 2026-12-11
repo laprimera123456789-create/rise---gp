@@ -22,6 +22,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0d0e11;color:var(--in
 #gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+#errT{position:fixed;left:50%;bottom:calc(84px*var(--uiz,1));transform:translate(-50%,8px);max-width:min(520px,86%);padding:11px 16px;background:#16181c;border:1px solid rgba(255,255,255,.16);border-radius:3px;color:#e6e8eb;font:600 14px/1.35 RiseQS,Saira,sans-serif;text-align:center;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:60}#errT.on{opacity:1;transform:translate(-50%,0)}
+#errF{position:fixed;inset:0;z-index:70;background:#0d0e11;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;color:#e6e8eb}#errF b{font:800 24px/1.1 RiseQS,Saira,sans-serif}#errF p{max-width:460px;margin:0;font:500 15px/1.4 RiseQS,Saira,sans-serif;color:#aab0b8}#errF button{margin-top:6px;min-height:48px;padding:0 30px;border:0;border-radius:3px;background:#ff3b1f;color:#fff;font:800 18px/1 RiseQS,Saira,sans-serif}
 #fade{position:fixed;inset:0;background:#0d0e11;opacity:0;pointer-events:none;transition:opacity .2s linear;z-index:50}
 .frame{zoom:var(--uiz,1);position:fixed;inset:0;display:none;flex-direction:column;padding:max(14px,env(safe-area-inset-top)) max(22px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(22px,env(safe-area-inset-left));z-index:5}
 .frame.on{display:flex}
@@ -206,7 +208,7 @@ html.h430 #piList .it{font-size:21px;min-height:42px}html.h430 #piList .it.col{r
 html.h430 .tl .tt small{font-size:12px}html.h430 .tl.sm .tt small{display:none}html.h430 .tiles{gap:8px}
 
 .acts{display:flex;gap:18px;align-items:center;margin-left:auto}
-#results .acts{gap:10px}#results .acts .cta.sm{padding:0 20px}@media (max-width:1000px){#results .kb{display:none}#results .acts .cta{font-size:19px;padding:0 16px}#results .acts #bAgain{padding:0 26px}}
+#results .acts{gap:10px}#results .acts .cta.sm{padding:0 20px}html.w1000 #results .kb{display:none}html.w1000 #results .acts .cta{font-size:19px;padding:0 16px}html.w1000 #results .acts #bAgain{padding:0 26px}
 .seg.eq4{display:grid;grid-template-columns:repeat(4,1fr)}.seg.eq4 i{text-align:center;padding:8px 1px;font-size:12px}
 .prog{position:absolute;right:0;bottom:0;display:grid;width:250px}
 .prog div{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--line);font-size:14px;color:var(--mute)}.prog b{font:700 15.6px/1 var(--fd);color:var(--ink);white-space:nowrap;font-stretch:112.5%}
@@ -524,8 +526,8 @@ html.w900 .qside .seg i{white-space:nowrap;overflow:hidden;text-overflow:clip}ht
 .tm5>div:first-child{border-color:var(--acc)}.tm5 b{display:block;font:700 clamp(14px,calc(1.6*var(--vw)),18px) var(--fd);font-stretch:112.5%;margin-bottom:10px}
 .tm5 p{margin:0 0 9px;font:500 13px RiseQS,Saira;color:var(--mute)}.tm5 p span{display:block;margin-bottom:4px}.tm5 p i{display:block;height:6px;background:rgba(255,255,255,.14);position:relative}
 .tm5 p i::after{content:'';position:absolute;left:0;top:0;bottom:0;width:var(--w);background:var(--ink);transform-origin:left;animation:igX .6s calc(.8s + var(--j)*.15s) var(--e) both}
-@media (max-aspect-ratio:4/3){.isl{grid-template-columns:1fr;gap:14px}.ig{min-height:0}.itx p{margin-top:8px}.lad8{height:150px}.pb{height:90px}.dm4 svg{height:150px}.n23{font-size:54px}}
-@media (max-height:440px) and (min-aspect-ratio:4/3){.isl{gap:18px}.itx h2{font-size:26px}.itx p{font-size:14px;margin-top:8px}.ig{min-height:0}.lad8{height:150px}.me17{display:none}.pb{height:80px}.wk3 .tl{margin-bottom:12px}.wk3 .tl em{display:none}.dm4 svg{height:140px}.cal2 .c1 div{padding:3px 2px}.cal2 .c1 b{font-size:13px}.n23{font-size:46px;margin-top:4px}.fl23{gap:3px}.tm5 b{font-size:13px;margin-bottom:6px}.tm5 p{margin-bottom:5px;font-size:11px}#intro .hints{min-height:48px}}
+html.ar43 .isl{grid-template-columns:1fr;gap:14px}html.ar43 .ig{min-height:0}html.ar43 .itx p{margin-top:8px}html.ar43 .lad8{height:150px}html.ar43 .pb{height:90px}html.ar43 .dm4 svg{height:150px}html.ar43 .n23{font-size:54px}
+html.h440:not(.ar43) .isl{gap:18px}html.h440:not(.ar43) .itx h2{font-size:26px}html.h440:not(.ar43) .itx p{font-size:14px;margin-top:8px}html.h440:not(.ar43) .ig{min-height:0}html.h440:not(.ar43) .lad8{height:150px}html.h440:not(.ar43) .me17{display:none}html.h440:not(.ar43) .pb{height:80px}html.h440:not(.ar43) .wk3 .tl{margin-bottom:12px}html.h440:not(.ar43) .wk3 .tl em{display:none}html.h440:not(.ar43) .dm4 svg{height:140px}html.h440:not(.ar43) .cal2 .c1 div{padding:3px 2px}html.h440:not(.ar43) .cal2 .c1 b{font-size:13px}html.h440:not(.ar43) .n23{font-size:46px;margin-top:4px}html.h440:not(.ar43) .fl23{gap:3px}html.h440:not(.ar43) .tm5 b{font-size:13px;margin-bottom:6px}html.h440:not(.ar43) .tm5 p{margin-bottom:5px;font-size:11px}html.h440:not(.ar43) #intro .hints{min-height:48px}
 @media (prefers-reduced-motion:reduce){#intro *{animation:none!important}}
 html{-webkit-text-size-adjust:var(--tsa,100%);text-size-adjust:var(--tsa,100%)}
 </style>
@@ -554,7 +556,7 @@ function layoutVP(){const w=innerWidth,h=innerHeight,b=document.body,d=document.
  b.style.cssText=ROT?`position:fixed;left:0;top:0;width:${h}px;height:${w}px;transform-origin:0 0;transform:translateX(${w}px) rotate(90deg)`:'';
  // en computadora la interfaz crece con la ventana: está medida para 1067×600
  UIZ=_coarse?1:Math.max(1,Math.min(2.2,vpH/600,vpW/1067));d.style.setProperty('--uiz',UIZ);
- d.style.setProperty('--vw',vpW/UIZ/100+'px');d.style.setProperty('--vh',vpH/UIZ/100+'px');d.classList.toggle('rot',ROT);const eW=vpW,eH=vpH;d.classList.toggle('h500',eH<=500);d.classList.toggle('h430',eH<=430);d.classList.toggle('w760',eW<=760);d.classList.toggle('w900',eW<=900);d.classList.toggle('tz',TXS>1.03)}
+ d.style.setProperty('--vw',vpW/UIZ/100+'px');d.style.setProperty('--vh',vpH/UIZ/100+'px');d.classList.toggle('rot',ROT);const eW=vpW,eH=vpH;d.classList.toggle('h500',eH<=500);d.classList.toggle('h430',eH<=430);d.classList.toggle('w760',eW<=760);d.classList.toggle('w900',eW<=900);d.classList.toggle('w1000',eW<=1000);d.classList.toggle('ar43',eW/eH<=4/3);d.classList.toggle('h440',eH<=440);d.classList.toggle('tz',TXS>1.03)}
 // rectángulo de un elemento y punto de un toque en coordenadas lógicas
 function lrect(el){const r=el.getBoundingClientRect();if(!ROT)return r;const W=innerWidth;return{left:r.top,top:W-r.right,width:r.height,height:r.width,right:r.bottom,bottom:W-r.left}}
 const lpt=e=>ROT?{x:e.clientY,y:innerWidth-e.clientX}:{x:e.clientX,y:e.clientY};
@@ -720,6 +722,7 @@ txFit();layoutVP();setTimeout(()=>{const t=TXS;txFit();if(Math.abs(TXS-t)>.02&&w
 </section>
 
 
+<script src="js/guard.js"></script>
 <script src="lib/three.min.js"></script>
 <script src="lib/GLTFLoader.js"></script>
 <script src="js/i18n.js"></script><script src="js/i18n_en.js"></script>

@@ -254,7 +254,7 @@ const costOf=(ci,l)=>Math.round(COST[l]*CATS[ci].mult*(teamOf(ci)?.upg??1)/10)*1
 /* ================= three: base ================= */
 const C=h=>new THREE.Color(h).convertSRGBToLinear();
 const V=(x,y,z)=>new THREE.Vector3(x,y,z),UP=V(0,1,0);
-const R=new THREE.WebGLRenderer({canvas:$('#gl'),antialias:true,powerPreference:'high-performance'});
+const R=new THREE.WebGLRenderer({canvas:$('#gl'),antialias:true,powerPreference:'high-performance'});if(window.errGL)errGL(R.domElement);
 /* Android puede quitarle el contexto gráfico al juego (captura, cortina de notificaciones, cambio de app). Al volver,
    three.js arma un contexto nuevo pero las texturas ya subidas quedan huérfanas: se marcan todas para volver a subirse
    y se recompilan los materiales. Si había carrera, queda en pausa para no perder la curva. */

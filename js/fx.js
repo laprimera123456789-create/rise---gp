@@ -22,5 +22,8 @@ function fxBuild(){const w=vpW,h=vpH,pr=R.getPixelRatio();
 function fxResize(){if(!FX)return;FX.comp.setPixelRatio(R.getPixelRatio());FX.comp.setSize(vpW,vpH)}
 // noche: más brillo en faroles y luces; día: apenas en los reflejos del sol
 function fxTune(night){if(!FX)return;FX.bloom.strength=night?.55:.28;FX.bloom.threshold=night?.72:.88}
+// compila los materiales nuevos y dibuja un cuadro mientras la pantalla está en negro: el tirón de armar shaders
+// (en un celular, de un cuarto de segundo a más de uno) pasa dentro del fundido y no en la primera curva
+function warmGPU(){try{drawScene()}catch(e){if(window.errNote)errNote(e,'gpu')}}
 function drawScene(){const sc=window.stuScene?stuScene():scene,e=R.toneMappingExposure;if(sc!==scene)R.toneMappingExposure=STU.exp;
  if(FX&&fxState==='on'&&fxWanted()){FX.comp.passes[0].scene=sc;FX.comp.render()}else R.render(sc,cam);R.toneMappingExposure=e}
