@@ -20,7 +20,7 @@ npm run sync
 cd android && ./gradlew assembleDebug
 ```
 
-`npm run sync` copia el juego a `www/` (sin `app/`, `tools/` ni los modelos sin comprimir) y lo pasa al proyecto Android.
+`npm run sync` copia el juego a `www/` (sin `app/` ni `tools/`) y lo pasa al proyecto Android.
 El instalable de prueba queda en `android/app/build/outputs/apk/debug/app-debug.apk`.
 
 Las claves para firmar la versión de la tienda nunca van al repositorio.

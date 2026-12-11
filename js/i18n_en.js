@@ -5,7 +5,7 @@ I18N.en={
 'Rise GP se juega con el celular en horizontal.':'Rise GP is played with the phone sideways.',
 'Recomendado':'Recommended','Cargando el motor 3D':'Loading the 3D engine','Cargando autos':'Loading cars','Armando la pista':'Building the track',
 'No se pudo cargar el motor 3D. Revisá la conexión y recargá la página.':"The 3D engine couldn't load. Check your connection and reload the page.",
-'Créditos':'Credits','Modo historia':'Story mode','Carrera rápida':'Quick race','Contrarreloj':'Time trial','Piloto':'Driver','Garage':'Garage','Ajustes':'Settings',
+'Créditos':'Credits','Modo historia':'Story mode','Carrera rápida':'Quick race','Contrarreloj':'Time trial','Piloto':'Driver','Garage':'Garage','Garaje':'Garage','Sirve en Carrera y Práctica. Contrarreloj y Desafío usan el auto de fábrica.':'Used in Race and Practice. Time trial and Challenge use the stock car.','Ajustes':'Settings',
 'Volver':'Back','Correr':'Race','Seguir':'Continue','Listo':'Done','Ofertas de equipo':'Team offers','Firmar':'Sign','Categoría':'Category','Circuito':'Track',
 'Largar':'Start','Arrastrá para girar':'Drag to rotate','Guardar':'Save','Neumáticos':'Tyres','Pausa':'Pause','Cambiar cámara':'Change camera','Boxes':'Pits',
 'Rebufo':'Slipstream','Doblar a la izquierda':'Steer left','Doblar a la derecha':'Steer right','Volante':'Wheel','Centrar':'Center','Subir marcha':'Shift up',

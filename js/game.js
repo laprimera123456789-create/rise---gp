@@ -373,8 +373,10 @@ function startRace(cfg){
  const fld=cfg.field.slice().sort((a,b)=>(b.sk+b.lv*.01)-(a.sk+a.lv*.01));
  fld.forEach((r,i)=>{if(slot===ps)slot++;const gs=G?G.indexOf(r.n):-1,lv=clamp(r.lv+d.lv,0,5),st=catStats(ci,{motor:lv,trans:lv,tires:lv,brakes:lv});
   addKart(gs>=0?gs:slot++,{ci,c1:r.c1,c2:r.c2,num:String(r.num),seed:hashS(r.n),st,n:r.n,sh:r.sh,cc:r.cc,id:r.n,ai:{off:0,tOff:(rnd()*2-1)*1.4,skill:clamp(r.sk+d.sk,.8,1.01),nem:!!r.nem}})});
- const tm=cfg.mode==='career'?teamOf(ci):null;
- player=addKart(ps,{ci,c1:tm?tm.c1:PAINT[S.color][0],c2:tm?tm.c2:DETC[S.det][0],num:String(S.pilot.num||17),seed:7+S.color*8+S.det,st:teamStats(catStats(ci,upsOf(ci)),tm),n:'Vos',sh:pilShort(),cc:S.pilot.cc,id:'me',ai:null});
+ // modo historia (también su clasificación): auto del equipo con sus mejoras; contrarreloj y desafíos: auto de fábrica, para que récords y medallas
+ // se comparen en igualdad; carrera y práctica de Carrera rápida: lo instalado en el Garaje
+ const car=cfg.mode==='career'||!!(cfg.q&&cfg.q.race&&cfg.q.race.mode==='career'),tm=car?teamOf(ci):null,myU=car?upsOf(ci):cfg.mode==='tt'||cfg.chal?null:upsQ(ci);
+ player=addKart(ps,{ci,c1:tm?tm.c1:PAINT[S.color][0],c2:tm?tm.c2:DETC[S.det][0],num:String(S.pilot.num||17),seed:7+S.color*8+S.det,st:teamStats(catStats(ci,myU),tm),n:'Vos',sh:pilShort(),cc:S.pilot.cc,id:'me',ai:null});
  paintLine(player.st);trk.lineMesh.visible=!!S.set.line;
   fastLap={t:Infinity,k:null};const solo=['tt','quali','prac','preview'].includes(cfg.mode);RC.pit=!!(CATS[ci].pit&&trk.pit&&!solo);RC.dmg=!solo;RC.box=RC.pit||!!(RC.dmg&&trk.pit);
  if(RC.box)karts.forEach((k,i)=>k.pslot=i);if(RC.pit)for(const k of karts)tyStrat(k,laps);

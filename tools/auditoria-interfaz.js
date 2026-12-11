@@ -35,7 +35,7 @@ const GO={
  menu:async p=>p.evaluate(()=>{toMenu(false)}),
  play:async(p,m)=>p.evaluate(m=>{S.qs.mode=m;save();openPlay()},m),
  set:async(p,t)=>p.evaluate(t=>{backTo='menu';openSettings();sTab=+t;renderTabs();renderSets()},t),
- garage:async p=>p.evaluate(()=>{backTo='menu';openGarage()}),
+ garage:async p=>p.evaluate(()=>{backTo='play';openGarage()}),
  pilot:async p=>p.evaluate(()=>{openPilot()}),
  career:async p=>p.evaluate(()=>{if(!S.car){newSeason(0,1);S.car.team=S.car.team||null}state='career';renderCareer();show('career')}),
  intro:async p=>p.evaluate(()=>{openIntro(()=>toMenu(false));INTRO_ST.i=1;renderIntro()}),

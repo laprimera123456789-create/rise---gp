@@ -234,11 +234,11 @@ const HPAL=PAINT.concat([[0x101114,'Negro'],[0x14254f,'Azul marino'],[0x5b3cc4,'
 // visores: nombre, color lineal, rugosidad, metalicidad y color de muestra para la interfaz
 const VISP=[['Iridio dorado',[.32,.16,.05],.08,1,'#a8742c'],['Ahumado',[.015,.015,.02],.05,.5,'#1b1c1f'],['Espejo azul',[.05,.16,.42],.05,1,'#2f5fb4'],['Espejo rojo',[.42,.05,.03],.05,1,'#b03322'],['Plateado',[.55,.57,.6],.06,1,'#b9bdc3']];
 let PILD=null;// borrador del piloto mientras se edita; null fuera del editor
-const DEF={coins:600,ups:{},color:0,det:0,best:{},bs:{},qs:{cat:0,tr:0,mode:'race',tod:-1,quali:1,pd:1},gcat:0,maxCat:0,car:null,set:DSET,pilot:DPIL};
+const DEF={coins:600,ups:{},color:0,det:0,best:{},bs:{},qs:{cat:0,tr:0,mode:'race',tod:-1,quali:1,pd:1},qups:{},gcat:0,maxCat:0,car:null,set:DSET,pilot:DPIL};
 let S;
 try{let o=JSON.parse(localStorage.getItem(KEY)||'null');
  if(!o){const v3=JSON.parse(localStorage.getItem('risegp.v3')||'{}');o={coins:v3.coins,ups:v3.ups,color:v3.color,det:v3.det,gcat:v3.gcat,maxCat:v3.maxCat,set:v3.set};for(const k in o)if(o[k]===undefined)delete o[k]}
- S=Object.assign(JSON.parse(JSON.stringify(DEF)),o);S.set=Object.assign({},DSET,o.set);S.qs=Object.assign({},DEF.qs,o.qs);S.ups=Object.assign({},o.ups);S.best=Object.assign({},o.best);S.bs=Object.assign({},o.bs);S.pilot=Object.assign({},DPIL,o.pilot);
+ S=Object.assign(JSON.parse(JSON.stringify(DEF)),o);S.set=Object.assign({},DSET,o.set);S.qs=Object.assign({},DEF.qs,o.qs);S.ups=Object.assign({},o.ups);S.qups=o.qups?Object.assign({},o.qups):JSON.parse(JSON.stringify(S.ups));S.best=Object.assign({},o.best);S.bs=Object.assign({},o.bs);S.pilot=Object.assign({},DPIL,o.pilot);
  if(!o.set||o.set.qv===undefined){S.set.q=Math.min(3,(o.set&&o.set.q!==undefined?o.set.q:DSET.q-1)+1);S.set.qv=1}if(S.set.steer===3)S.set.steer=1;if(!S.set.hv){S.set.mirror=false;S.set.hv=1}if(S.set.ssens<=2)S.set.ssens=[25,50,75][S.set.ssens]??50;if(S.set.tsens<=2)S.set.tsens=[25,50,75][S.set.tsens]??50;if(S.color>=PAINT.length)S.color=0;if(S.det>=DETC.length)S.det=0;if(!TRACKS[S.qs.tr])S.qs.tr=0}catch(e){S=JSON.parse(JSON.stringify(DEF))}
 // lo guardado puede venir de un código importado: los textos no pueden traer marcado y los números tienen que ser números
 (function cl(o,d){if(d>8)return;for(const k in o){const v=o[k];if(typeof v==='string')o[k]=v.replace(/[<>"`\\]/g,'').slice(0,200);else if(v&&typeof v==='object')cl(v,d+1)}})(S,0);
@@ -246,6 +246,10 @@ S.pilot.num=clamp(parseInt(S.pilot.num,10)||17,2,99);S.coins=Math.max(0,+S.coins
 const pilName=()=>(S.pilot.fn+' '+S.pilot.ln).trim()||'Vos',pilShort=()=>S.pilot.ln||S.pilot.fn||'Vos';
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const upsOf=ci=>S.ups[CATS[ci].id]||(S.ups[CATS[ci].id]={motor:0,trans:0,tires:0,brakes:0});
+// mejoras del Garaje de Carrera rápida (y de las carreras con amigos): aparte de las del modo historia, que solo se instalan entre temporadas
+const upsQ=ci=>S.qups[CATS[ci].id]||(S.qups[CATS[ci].id]={motor:0,trans:0,tires:0,brakes:0});
+// niveles siempre enteros de 0 a 5, aunque vengan de un código importado
+for(const U of[S.ups,S.qups])for(const id in U){const u=U[id];if(!u||typeof u!=='object'){delete U[id];continue}for(const k of['motor','trans','tires','brakes'])u[k]=Math.max(0,Math.min(5,Math.round(+u[k]||0)))}
 function catStats(ci,u){const c=CATS[ci],s=c.st;u=u||{motor:0,trans:0,tires:0,brakes:0};
  return{ci,type:c.type,vmax:s.vmax*(1+.022*u.motor),acc:s.acc*(1+.02*u.motor+.055*u.trans),lat:s.lat*(1+.042*u.tires),brk:s.brk*(1+.065*u.brakes),df:s.df,yawMax:c.type==='kart'?2.3:1.45,drs:!!c.drs}}
 const latOf=(st,v)=>st.lat+st.df*v*v,brkOf=(st,v)=>st.brk+st.df*.9*v*v;
