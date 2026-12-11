@@ -124,8 +124,11 @@ function hgTick(dt){const k=player;if(!k||!HG.on)return;const m=k.m;
  const pk=hgPaintKey();if(pk!==HG.pkey){HG.pkey=pk;HG.rq=CATS.map((_,i)=>i)}
  if(HG.rq.length&&(HG.ov||!HG.an)){hgPark(HG.rq.shift())}
  HG.bays.forEach((b,i)=>{const o=HG.ov&&HG.kb&&i===HG.foc?.9:.34;b.opacity+=(o-b.opacity)*Math.min(1,dt*8)});
- if(HG.ov){cam.updateMatrixWorld();const sl=hgSlots();HG.lab.forEach((o,i)=>{const s=sl[i];_gV.set(s.x,0,s.z+3.1).project(cam);
-  o.e.style.transform=`translate(${((_gV.x+1)/2*vpW/HG.z).toFixed(1)}px,${((1-_gV.y)/2*vpH/HG.z+4).toFixed(1)}px) translateX(-50%)`;o.e.classList.toggle('on',HG.kb&&i===HG.foc)})}
+ if(HG.ov){cam.updateMatrixWorld();const sl=hgSlots();HG.lab.forEach((o,i)=>{const s=sl[i];let px,py;
+   // vista de frente: el nombre va a una distancia fija delante del auto. En diagonal, justo debajo de su lugar en pantalla
+   if(HG.labZ===2.5){let mx=0,my=-1e9,n=0;const kk=CATS[i].type==='kart',ex=kk?.8:1.2,ez=kk?1.4:2.2;for(const dx of [-ex,ex])for(const dz of [-ez,ez]){_gV.set(s.x+dx,0,s.z+dz).project(cam);mx+=_gV.x;n++;my=Math.max(my,(1-_gV.y)/2*vpH)}px=(mx/n+1)/2*vpW;py=my+2}
+   else{_gV.set(s.x,0,s.z+3.1).project(cam);px=(_gV.x+1)/2*vpW;py=(1-_gV.y)/2*vpH+4}
+  o.e.style.transform=`translate(${(px/HG.z).toFixed(1)}px,${(py/HG.z).toFixed(1)}px) translateX(-50%)`;o.e.classList.toggle('on',HG.kb&&i===HG.foc)})}
  hgLight(HG.ov);const fn=HG.ov?20:12,ff=HG.ov?48:32;STU.sc.fog.near+=(fn-STU.sc.fog.near)*Math.min(1,dt*2);STU.sc.fog.far+=(ff-STU.sc.fog.far)*Math.min(1,dt*2)}
 function hgLight(ov){const d=STU.key;if(!d||HG.lov===ov)return;HG.lov=ov;const c=d.shadow.camera,s=ov?12.5:4.5,z=ov?HG_ROW:0;c.left=-s;c.right=s;c.top=s;c.bottom=-s;c.far=ov?30:22;c.updateProjectionMatrix();
  d.target.position.set(0,.35,z);d.position.set(STU_L[0].p[0],STU_L[0].p[1],STU_L[0].p[2]+z);d.target.updateMatrixWorld()}
@@ -133,9 +136,27 @@ function hgLight(ov){const d=STU.key;if(!d||HG.lov===ov)return;HG.lov=ov;const c
 function hgMeasure(){const el=$('#garage'),z=parseFloat(getComputedStyle(el).zoom)||1,F=el.getBoundingClientRect(),a=$('#gList').getBoundingClientRect(),b=$('#gInfo').getBoundingClientRect(),t=el.querySelector('.top').getBoundingClientRect();
  if(!a.width||!b.width)return null;el.style.setProperty('--gl',((a.right-F.left)/z).toFixed(1)+'px');el.style.setProperty('--gr',((b.left-F.left)/z).toFixed(1)+'px');
  return{l:a.right+20,r:b.left-20,t:t.bottom+6,b:vpH-10}}
+// encuadre en diagonal de la fila del hangar: busca la distancia más corta a la que entran todos los autos y sus nombres,
+// dejando libre la barra de arriba y el aviso de abajo. Se calcula una vez por tamaño de pantalla
+const _hgFC=new THREE.PerspectiveCamera(36,1,.1,200),_hgFV=new THREE.Vector3();
+function hgFit(asp,fv,w){const key=asp.toFixed(3)+'|'+w.toFixed(2);if(HG.fitK===key)return HG.fit;
+ const sl=hgSlots(),P=[];for(const s of sl){for(const dx of [-1.5,1.5])for(const dz of [-2.6,2.6])P.push(V(s.x+dx,0,s.z+dz));P.push(V(s.x,1.25,s.z),V(s.x,0,s.z+2.5))}
+ const cx=(sl[0].x+sl[sl.length-1].x)/2,yaw=-.72*w,el=.37+.1*w,dir=V(Math.sin(yaw)*.93,el,Math.cos(yaw)*.93).normalize(),C=_hgFC;C.fov=fv;C.aspect=asp;C.updateProjectionMatrix();
+ const T=V(cx,.45,HG_ROW),Y0=-.6,Y1=.7,X=.93;
+ const test=(d,t)=>{C.position.copy(t).addScaledVector(dir,d);C.lookAt(t);C.updateMatrixWorld(true);let a=1e9,b=-1e9,c=1e9,e=-1e9;
+  for(const p of P){_hgFV.copy(p).project(C);a=Math.min(a,_hgFV.x);b=Math.max(b,_hgFV.x);c=Math.min(c,_hgFV.y);e=Math.max(e,_hgFV.y)}return{a,b,c,e}};
+ let d=14;for(let it=0;it<4;it++){let lo=4,hi=60;for(let i=0;i<22;i++){const m=(lo+hi)/2,q=test(m,T);(q.a>-X&&q.b<X&&q.c>Y0&&q.e<Y1)?hi=m:lo=m}d=hi;
+  // centra: corre el punto mirado según cuánto sobra de cada lado
+  const q=test(d,T),sx=(q.a+q.b)/2,sy=(q.c+q.e)/2-(Y0+Y1)/2;C.updateMatrixWorld(true);
+  const rt=V(1,0,0).applyQuaternion(C.quaternion),up=V(0,1,0).applyQuaternion(C.quaternion),k=d*Math.tan(fv*Math.PI/360);T.addScaledVector(rt,sx*k*asp).addScaledVector(up,sy*k);T.y=Math.max(.2,T.y)}
+ HG.fitK=key;HG.fit={t:T.clone(),p:T.clone().addScaledVector(dir,d)};return HG.fit}
 function hgCam(dt){hgTick(dt);const k=player;HG.t+=dt;const fv=36,tf=Math.tan(fv*Math.PI/360),asp=vpW/vpH;fovT=fv;
  if(HG.ov||!HG.dim){const sl=hgSlots(),l=sl[0].x-1.9,r=sl[sl.length-1].x+2.7,hw=(r-l)/2+1.1,tH=tf*asp,d=Math.max(hw/tH+.5,8),cx=(l+r)/2+Math.sin(HG.t*.18)*.3;
-  tLook.set(cx,.5,HG_ROW-.2);tPos.set(cx,0,0).add(_gV.set(0,.37,.93).normalize().multiplyScalar(d)).add(V(0,tLook.y,tLook.z));viewOffT=0;camRate=2.1}
+  // pantallas menos apaisadas que un teléfono (16:9, tabletas): la fila vista de frente queda chica y sobra piso.
+  // Ahí la cámara gira hacia un costado y mira la fila en diagonal, que entra en menos ancho y llena el cuadro
+  const w=clamp((2.02-asp)/.42,0,1);
+  HG.labZ=w>0?2.5:3.1;if(w>0){const f=hgFit(asp,fv,w);tLook.copy(f.t);tLook.x+=Math.sin(HG.t*.18)*.25;tPos.copy(f.p);tPos.x+=Math.sin(HG.t*.18)*.25}
+  else{tLook.set(cx,.5,HG_ROW-.2);tPos.set(cx,0,0).add(_gV.set(0,.37,.93).normalize().multiplyScalar(d)).add(V(0,tLook.y,tLook.z))}viewOffT=0;camRate=2.1}
  else{if((HG.gapT-=dt)<=0){HG.gap=hgMeasure()||HG.gap;HG.gapT=.4}const G=HG.gap||{l:vpW*.34,r:vpW*.66,t:60,b:vpH-10},D=HG.dim,F=k.T.type==='f';
   const gw=Math.max(140,G.r-G.l),hv=Math.max(140,G.b-G.t),tG=gw/vpH*tf,tV=hv/vpH*tf,hd=Math.hypot(D.x,D.z)/2,E=F?.2:.3;
   const dH=hd*Math.hypot(1,tG)/tG,dV=(D.y*Math.cos(E)+2*hd*Math.sin(E))/2/tV+hd*.5,d=Math.max(dH,dV,2.4)*1.03;

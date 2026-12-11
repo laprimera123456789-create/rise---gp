@@ -227,7 +227,7 @@ const HELM=['Franja','Rayo','Anillos','Picos','Mitad','Estrella'];
 
 /* ================= guardado ================= */
 const KEY='risegp.v4';
-const DSET={wk:0,gbox:0,btn:1,ssens:50,assist:true,steer:isTouch?1:0,tsens:50,tinv:false,auto:false,abs:false,line:false,diff:1,len:1,cam:0,mirror:false,hand:0,hud:1,unit:0,q:isTouch?2:1,qv:1,lang:'',eng:7,sfx:8,amb:6,mus:5,vib:true,ghost:1,quali:1,pod:1,tl:1,sv:2};
+const DSET={wk:0,gbox:0,btn:1,ssens:50,assist:true,steer:isTouch?1:0,tsens:50,tinv:false,auto:false,abs:false,line:false,diff:1,len:1,cam:0,mirror:false,hand:0,hud:1,unit:0,q:isTouch?2:1,qv:1,lang:'',eng:7,sfx:8,amb:6,mus:5,vib:true,ghost:1,quali:1,pod:1,tl:1,sv:2,fpsv:false};
 const DPIL={fn:'Alex',ln:'Romero',cc:'ar',num:17,hp:0,h1:1,h2:6,h3:2,vis:0,suit:1,made:false};
 // paleta del casco y el buzo: arranca con la de pintura (mismos índices que las partidas guardadas) y suma ocho tonos
 const HPAL=PAINT.concat([[0x101114,'Negro'],[0x14254f,'Azul marino'],[0x5b3cc4,'Violeta'],[0xe2417e,'Rosa'],[0x9ccc2c,'Lima'],[0x1fb5a8,'Turquesa'],[0xc9a13b,'Dorado'],[0xa9adb3,'Plata']]);
@@ -309,6 +309,9 @@ const texArmco=ctex(64,64,(g,w,h)=>{g.fillStyle='#7d828a';g.fillRect(0,0,w,h);fo
 const texFence=ctex(64,64,(g,w,h)=>{g.clearRect(0,0,w,h);g.strokeStyle='rgba(200,205,210,1)';g.lineWidth=2;for(let i=-64;i<128;i+=16){g.beginPath();g.moveTo(i,0);g.lineTo(i+64,64);g.stroke();g.beginPath();g.moveTo(i+64,0);g.lineTo(i,64);g.stroke()}},true);
 const texCrowd=ctex(256,64,(g,w,h)=>{g.fillStyle='#3a3f48';g.fillRect(0,0,w,h);const cs=['#e8321f','#1f4fd6','#f2c230','#f0f0f0','#16935a','#f07a1a','#2b2e34'];for(let i=0;i<1400;i++){g.fillStyle=cs[i%7];g.fillRect(rnd()*w,rnd()*h,2.5,3.2)}},true);
 const texBlob=ctex(64,64,g=>{const r=g.createRadialGradient(32,32,2,32,32,32);r.addColorStop(0,'rgba(0,0,0,.62)');r.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=r;g.fillRect(0,0,64,64)},false,false);
+// fogonazo: núcleo blanco azulado, cuerpo naranja; chispa: punto caliente chico
+const texFlame=ctex(64,64,g=>{const r=g.createRadialGradient(32,32,1,32,32,31);r.addColorStop(0,'rgba(235,245,255,1)');r.addColorStop(.22,'rgba(150,190,255,.95)');r.addColorStop(.45,'rgba(255,150,60,.75)');r.addColorStop(1,'rgba(255,80,20,0)');g.fillStyle=r;g.fillRect(0,0,64,64)},false,false);
+const texSpark=ctex(32,32,g=>{const r=g.createRadialGradient(16,16,0,16,16,15);r.addColorStop(0,'rgba(255,250,225,1)');r.addColorStop(.35,'rgba(255,196,90,.9)');r.addColorStop(1,'rgba(255,110,20,0)');g.fillStyle=r;g.fillRect(0,0,32,32)},false,false);
 const texPuff=ctex(64,64,g=>{const r=g.createRadialGradient(32,32,2,32,32,32);r.addColorStop(0,'rgba(255,255,255,.9)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64)},false,false);
 const texGlow=ctex(64,64,g=>{const r=g.createRadialGradient(32,32,1,32,32,32);r.addColorStop(0,'rgba(255,214,150,.8)');r.addColorStop(.5,'rgba(255,200,130,.25)');r.addColorStop(1,'rgba(255,200,130,0)');g.fillStyle=r;g.fillRect(0,0,64,64)},false,false);
 const texCont=ctex(64,64,(g,w,h)=>{g.fillStyle='#fff';g.fillRect(0,0,w,h);for(let x=0;x<w;x+=4){g.fillStyle='rgba(0,0,0,.16)';g.fillRect(x,0,1.5,h)}g.fillStyle='rgba(0,0,0,.25)';g.fillRect(0,0,w,3);g.fillRect(0,h-3,w,3)},true);

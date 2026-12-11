@@ -11,6 +11,12 @@ const _cr=V(),_cf=V();
 // pantallas de 120 Hz o más: en celular se dibuja un cuadro sí y otro no (60 por segundo). La física va aparte a 120 Hz,
 // así que el manejo no cambia, y el teléfono gasta la mitad de batería y calienta menos (lo que más tira abajo el rendimiento al rato de jugar)
 let rafN=0,rafA=0,rafHi=false,rafOdd=0,rafPrev=0;
+// cuadros por segundo: se cuentan cada medio segundo en carrera. Con el ajuste Mostrar FPS se ven en pantalla;
+// el promedio y el peor valor de la última carrera van en el mensaje de Enviar comentario
+const FPS={a:0,n:0,cur:0,sum:0,cnt:0,min:0,el:null};
+function fpsTick(dt){FPS.a+=dt;FPS.n++;if(FPS.a<.5)return;FPS.cur=FPS.n/FPS.a;FPS.a=0;FPS.n=0;if(raceT>4){FPS.sum+=FPS.cur;FPS.cnt++;FPS.min=FPS.cnt===1?FPS.cur:Math.min(FPS.min,FPS.cur)}
+ if(S.set.fpsv){FPS.el=FPS.el||$('#hFps');if(FPS.el)FPS.el.textContent=Math.round(FPS.cur)+' FPS'}}
+function fpsReset(){FPS.sum=0;FPS.cnt=0;FPS.min=0;FPS.a=0;FPS.n=0}
 function frame(now){requestAnimationFrame(frame);
  if(rafN<90){if(rafPrev){rafA+=now-rafPrev;rafN++;if(rafN===90)rafHi=isTouch&&rafA/90<9.6}rafPrev=now}
  if(rafHi&&(rafOdd^=1))return;
@@ -22,7 +28,8 @@ function frame(now){requestAnimationFrame(frame);
  const live=state!=='paused';
  if(state==='replay')repUpdate(dt);
  for(const k of karts)syncKart(k,live?dt:0);crewUpdate(live?dt:0);
- updPuffs(live?dt:0);if(state==='podium')podUpdate(dt);updCam(dt);
+ if(live&&['countdown','race','done'].includes(state))for(const k of karts)vfxKart(k,dt);
+ updPuffs(live?dt:0);updVfx(live?dt:0);if(state==='podium')podUpdate(dt);updCam(dt);
  if(['countdown','race','done'].includes(state)&&cur==='hud'){updHUD(dt);updTouchWidgets(dt)}
  // sonido según el estado
  if(AU.ac){const rp=state==='replay',mw=!racing&&!rp&&state!=='garage'&&state!=='paused';if(mw!==MUS.on)musicWant(mw);
@@ -30,9 +37,9 @@ function frame(now){requestAnimationFrame(frame);
   else if(rp&&!REP.pause){const k=karts[REP.ki]||player;cam.getWorldDirection(_cf);_cr.crossVectors(_cf,UP).normalize();audioFrame(dt,k,karts.filter(o=>o!==k),cam.position,_cr,_cf,0);audState='race'}
   else if(state==='garage'){if(audState!=='garage'){audioQuiet();audioVehicle(player.ci);audState='garage'}blip=Math.max(0,blip-dt*1.8);audioIdle(player,blip*blip)}
   else if(audState!=='quiet'){audioQuiet();audState='quiet'}}
- if(window.stuSync)stuSync();cockMirror();drawScene();renderMirror();
+ if(window.stuSync)stuSync();rimUpd();cockMirror();drawScene();renderMirror();
  // calidad adaptativa: si el teléfono no llega a 40 cuadros sostenidos, baja un escalón una sola vez
- if(racing&&state==='race'&&!document.hidden)dynRes(dt);
+ if(racing&&state==='race'&&!document.hidden){dynRes(dt);fpsTick(dt)}
  if(racing&&state==='race'){fpsAcc+=dt;fpsN++;if(fpsAcc>4){const fps=fpsN/fpsAcc;fpsAcc=0;fpsN=0;if(fps<38&&S.set.q<3&&fpsLow<1){fpsLow++;S.set.q++;save();applyQuality();flash('Calidad gráfica ajustada para más fluidez',1600)}}}}
 
 /* ================= arranque ================= */

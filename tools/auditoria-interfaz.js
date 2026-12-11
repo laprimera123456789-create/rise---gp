@@ -42,7 +42,7 @@ const GO={
  career:async p=>p.evaluate(()=>{if(!S.car){newSeason(0,1);S.car.team=S.car.team||null}state='career';renderCareer();show('career')}),
  intro:async p=>p.evaluate(()=>{openIntro(()=>toMenu(false));INTRO_ST.i=1;renderIntro()}),
  story:async p=>p.evaluate(()=>{openStory(storyIntro(),()=>toMenu(false))}),
- hud:async p=>{await p.evaluate(()=>{S.qs.cat=CATS.length-1;S.qs.mode='race';S.qs.quali=0;save();startRace({mode:'race',ci:S.qs.cat,ti:S.qs.tr,tod:0,laps:5,field:quickField(S.qs.cat)})});await p.waitForFunction(()=>state==='countdown'||state==='race',null,{timeout:60000});await p.evaluate(()=>{__apex.ff(4,false)})}};
+ hud:async p=>{await p.evaluate(()=>{S.qs.cat=CATS.length-1;S.qs.mode='race';S.qs.quali=0;save();startRace({mode:'race',ci:S.qs.cat,ti:S.qs.tr,tod:0,laps:5,field:quickField(S.qs.cat)})});await p.waitForFunction(()=>state==='countdown'||state==='race',null,{timeout:60000});await p.evaluate(()=>{__apex.ff(4,false);S.set.fpsv=true;applyHud();$('#hFps').textContent='60 FPS'})}};
 (async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});let total=0;const sum={};
  for(const sz of SIZES){const [wh,tz]=sz.split('@'),[W,H]=wh.split('x').map(Number),mob=W<1000||H>W;
   const c=await b.newContext({viewport:{width:W,height:H},isMobile:mob,hasTouch:mob});const p=await c.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));

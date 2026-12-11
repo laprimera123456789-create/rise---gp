@@ -303,15 +303,21 @@ function helmetTex(c1,c2,seed){return ctex(256,128,(g,w,h)=>{const p=seed%3,a=he
  g.fillStyle='rgba(0,0,0,.35)';g.fillRect(0,h*.62,w,h*.38)})}
 function numTex(n){return ctex(128,80,(g,w,h)=>{g.fillStyle='#f4f4f4';g.fillRect(0,0,w,h);g.fillStyle='#111';g.font='800 55px '+FD;g.fontStretch='semi-expanded';g.textAlign='center';g.textBaseline='middle';g.fillText(n,w/2,h/2+3)})}
 const blobM=new THREE.MeshBasicMaterial({map:texBlob,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-8});
+// luz de borde: un brillo frío en los contornos de la carrocería que la separa del asfalto en la pantalla chica,
+// sobre todo de noche. Un solo uniforme para todos los autos: el cuadro lo ajusta según la hora y lo apaga en el estudio
+const RIM={value:new THREE.Color(0,0,0)};
+function rimify(m){m.onBeforeCompile=sh=>{sh.uniforms.uRim=RIM;sh.fragmentShader='uniform vec3 uRim;\n'+sh.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n{float rf=1.0-saturate(dot(normalize(normal),normalize(vViewPosition)));totalEmissiveRadiance+=uRim*rf*rf*rf;}')};
+ m.customProgramCacheKey=()=>'rim';return m}
+function rimUpd(){const st=window.stuScene&&stuScene()!==scene;let v=0;if(!st&&trk)v=[.05,.04,.1,.2][trk.tod|0]??.05;RIM.value.setRGB(v*.85,v*.92,v)}
 function vehMats(c1,c2,num,seed){const hi=S.set.q<3,Ph=hi?THREE.MeshPhysicalMaterial:THREE.MeshStandardMaterial,cc=hi?{clearcoat:1,clearcoatRoughness:.06}:{};
  const liv=liveryTex(c1,c2,seed),hel=helmetTex(c2,c1,seed>>3),nt=numTex(num);
  const sc=C(c1);if(sc.r+sc.g+sc.b>2.2)sc.multiplyScalar(.75);
- return{atlas:atlasMat,paint:new Ph(Object.assign({map:liv,roughness:.34,metalness:0},cc)),paint2:new Ph(Object.assign({color:C(c2),roughness:.36,metalness:0},cc)),
+ return{atlas:atlasMat,paint:rimify(new Ph(Object.assign({map:liv,roughness:.34,metalness:0},cc))),paint2:rimify(new Ph(Object.assign({color:C(c2),roughness:.36,metalness:0},cc))),
   suit:new THREE.MeshStandardMaterial({color:sc,roughness:.8}),helm:new Ph(Object.assign({map:hel,roughness:.25,metalness:0},cc)),num:new THREE.MeshStandardMaterial({map:nt,roughness:.5}),_tex:[liv,hel,nt]}}
 function glbMats(M,c1,c2,num,seed,lo,kart,pil){const hi=S.set.q<3&&!lo,Ph=hi?THREE.MeshPhysicalMaterial:THREE.MeshStandardMaterial,cc=hi?{clearcoat:1,clearcoatRoughness:.08}:{},vc={vertexColors:true};
  M.paint.dispose();M.paint2.dispose();M.num.dispose();M._tex[0].dispose();M._tex[2].dispose();
  const liv=(kart?liveryTexK:liveryTexF)(c1,c2,seed),nt=numTexF(num);M._tex[0]=liv;M._tex[2]=nt;
- M.paint=new Ph(Object.assign({map:liv,roughness:.3,metalness:0,envMapIntensity:.7},cc,vc));M.paint2=new Ph(Object.assign({color:C(c2),roughness:.34,metalness:0,envMapIntensity:.7},cc,vc));
+ M.paint=rimify(new Ph(Object.assign({map:liv,roughness:.3,metalness:0,envMapIntensity:.7},cc,vc)));M.paint2=rimify(new Ph(Object.assign({color:C(c2),roughness:.34,metalness:0,envMapIntensity:.7},cc,vc)));
  M.num=new THREE.MeshStandardMaterial({map:nt,transparent:true,roughness:.4,polygonOffset:true,polygonOffsetFactor:-2,depthWrite:false,vertexColors:true});
  const hp=i=>HPAL[(i|0)%HPAL.length][0],hc=C(pil?hp(pil.h1):seed%2?c1:0xeeeeef);if(pil){M.suit.color.copy(C(hp(pil.suit)));M.hstripe=new Ph(Object.assign({color:C(hp(pil.h2??0)),roughness:.26,metalness:0},cc,vc));const v=VISP[(pil.vis|0)%VISP.length];M.visor=new THREE.MeshStandardMaterial({color:LC(...v[1]),roughness:v[2],metalness:v[3],vertexColors:true})}M.helmet=new Ph(Object.assign({color:hc,roughness:.22,metalness:0},cc,vc));M.vc=vcMat;M.suitb=new THREE.MeshStandardMaterial({color:M.suit.color,roughness:.78,vertexColors:true});return M}
 function makeVehicle(ci,c1,c2,num,seed,lo,pil){

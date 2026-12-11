@@ -286,6 +286,7 @@ html.h430 .tl .tt small{font-size:12px}html.h430 .tl.sm .tt small{display:none}h
 .podl{display:flex;gap:22px;align-items:center;font:600 15px var(--fb,inherit);color:#f2f3f5;text-shadow:0 1px 3px rgba(0,0,0,.6)}.podl em{font:700 18px var(--fd);font-style:normal;margin-right:7px;opacity:.75}.podl .ch{display:flex;flex-direction:column;gap:6px;font:800 italic 30px/1 var(--fd)}.podl .ch em{font:700 15px/1 var(--fd);opacity:1;color:#ff3b24}
 #timer{margin-top:3px;text-align:center;text-shadow:0 2px 8px rgba(0,0,0,.6);display:flex;align-items:baseline;gap:12px}
 #timer b{font:700 calc(17px*var(--hs))/1 var(--fd);font-variant-numeric:tabular-nums;font-stretch:112.5%}
+#hFps{display:none;color:#aab0b8!important;font-variant-numeric:tabular-nums}#hud.fpsv #hFps{display:inline-flex}
 #timer span{font:600 calc(12px*var(--hs))/1.3 RiseQS,Saira;color:#e6e8eb;white-space:nowrap}
 #hDelta{font:700 calc(13.9px*var(--hs))/1.2 var(--fd) !important;color:#7ff0a8 !important;font-stretch:112.5%}
 #hDelta.up{color:#ff8a78 !important}
@@ -373,8 +374,9 @@ html.h430 .tl .tt small{font-size:12px}html.h430 .tl.sm .tt small{display:none}h
 .svp{margin-top:14px;display:flex;flex-direction:column;gap:8px;pointer-events:auto}
 .svp textarea{width:100%;height:96px;resize:none;background:rgba(8,9,11,.92);color:#dfe2e6;border:1px solid var(--line);border-radius:6px;padding:8px;font:500 11px/1.35 ui-monospace,Menlo,Consolas,monospace;word-break:break-all}
 .svp textarea:focus{outline:2px solid #fff;outline-offset:1px}
-.svb{display:flex;gap:8px;flex-wrap:wrap}.svb button,.svf{flex:1;min-height:40px;padding:0 12px;border:1px solid rgba(255,255,255,.3);border-radius:6px;background:rgba(255,255,255,.06);color:#fff;font:700 13px RiseQS,Saira;display:grid;place-items:center;cursor:pointer}
+.svb{display:flex;gap:8px;flex-wrap:wrap}.svb button,.svf{flex:1 1 auto;white-space:nowrap;min-height:40px;padding:0 12px;border:1px solid rgba(255,255,255,.3);border-radius:6px;background:rgba(255,255,255,.06);color:#fff;font:700 13px RiseQS,Saira;display:grid;place-items:center;cursor:pointer}
 .svb button:first-child{background:#f4f5f7;color:#111;border-color:#f4f5f7}.svp small{color:var(--mute);font:500 12px/1.4 RiseQS,Saira}
+.svp .fbm{margin:0;color:#dfe2e6;font:500 14px/1.45 RiseQS,Saira}.svp .fbm b{color:#fff;font-weight:600;white-space:nowrap}
 html.app #svDl{display:none}
 #hVsc{display:none;margin-left:auto;padding:2px 9px;background:#ffd23a;color:#111;font:800 calc(13px*var(--hs))/1.25 var(--fd);letter-spacing:.04em}#hVsc.on{display:block}
 #hCar{display:none;width:calc(30px*var(--hs));margin:calc(16px*var(--hs)) 0 0;filter:drop-shadow(0 1px 3px rgba(0,0,0,.6))}#hCar.on{display:block}#hCar svg{display:block;width:100%;height:auto}#hCar svg *{fill:rgba(255,255,255,.9);transition:fill .25s}#hCar svg .b{fill:rgba(255,255,255,.55)}#hCar svg .y{fill:#f2c230}#hCar svg .r{fill:#ff4433}#hDmg{display:none;text-align:right;font:700 calc(11.5px*var(--hs))/1.2 RiseQS,Saira;color:#ff6a55;text-shadow:0 1px 6px rgba(0,0,0,.7)}#hDmg.on{display:block}#hud.rep #boxB{display:grid}
@@ -679,7 +681,7 @@ txFit();layoutVP();setTimeout(()=>{const t=TXS;txFit();if(Math.abs(TXS-t)>.02&&w
 
 <section id="hud" class="frame">
   <div id="tower"><div class="th"><b id="hPos">1/8</b><b id="hLap">Vuelta 1 de 3</b></div><div id="tRows"></div></div>
-  <div id="mirwrap"><div id="mir"></div><div id="timer"><b id="hTime">0:00.000</b><span id="hDelta"></span><span id="hBest"></span><span id="hTarget"></span></div><div id="secs" aria-label="Sectores"><i></i><i></i><i></i></div><div id="hNote"></div><div id="msg"><span></span></div></div>
+  <div id="mirwrap"><div id="mir"></div><div id="timer"><b id="hTime">0:00.000</b><span id="hDelta"></span><span id="hBest"></span><span id="hTarget"></span><span id="hFps"></span></div><div id="secs" aria-label="Sectores"><i></i><i></i><i></i></div><div id="hNote"></div><div id="msg"><span></span></div></div>
   <div id="trc"><div class="mmw"><canvas id="mm"></canvas></div><div class="hcol"><div id="hCar"></div><button id="boxB">Boxes<span class="brec">Recomendado</span></button></div><div class="hb"><button id="pauseB" aria-label="Pausa"><svg width="18" height="18" viewBox="0 0 18 18"><rect x="3" y="2" width="4" height="14" fill="#fff"/><rect x="11" y="2" width="4" height="14" fill="#fff"/></svg></button><button id="camB" aria-label="Cambiar cámara"><svg width="22" height="18" viewBox="0 0 22 18"><rect x="1" y="4" width="14" height="11" rx="1.5" fill="none" stroke="#fff" stroke-width="2"/><path d="M15 8l6-3v9l-6-3z" fill="#fff"/></svg></button></div><div class="mmx"><div id="tyre"><em id="hCmp">M</em><i><b id="hTyre"></b></i><span id="hTyreT"></span></div><div id="hDmg"></div><div id="hVsc">VSC</div><div id="pitG"><b></b><span></span></div><div id="pitw"></div><div id="tsel"><span id="tselL"></span><div class="tsr"><button data-t="0"><em>B</em><b></b><small></small></button><button data-t="1"><em>M</em><b></b><small></small></button><button data-t="2"><em>D</em><b></b><small></small></button></div></div></div></div>
   <div id="dash"><svg id="tach" viewBox="0 0 220 150" aria-hidden="true">
     <path d="M27.3 134.1A88 88 0 1 1 192.7 134.1" fill="none" stroke="rgba(11,12,15,.62)" stroke-width="22" stroke-linecap="butt"/>
