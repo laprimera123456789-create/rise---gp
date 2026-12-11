@@ -7,7 +7,7 @@ function addKart(slot,o){const gp=gridPos(slot),m=makeVehicle(o.ci,o.c1,o.c2,o.n
   draft:0,slip:0,rb:1,dmg:0,dmgT:-9,dmgS:1,st:o.st,cc:o.cc||'',name:o.n,short:o.sh,color:o.c1,ai:o.ai,id:o.id,wrongT:0,off:false,kerb:false,gv:false,rpm:en.idle,load:0,gear:1,cut:0,thr:0,brkIn:0,pthr:0,lock:false,drsOn:false,pit:0,pvf:0,dnf:false,tw:0,pitPh:0,pitReq:false,pitDone:false,pitT:0,tc:1,tu:0,tt:.7,used:[1],nextT:2,tcl:0,pen:0,tq:1,shReq:0,lim:false};
  dmReset(k);k.vt=vtFor(o.st);k.idx=locate(k);karts.push(k);syncKart(k,0);return k}
 function locate(k){const N=trk.N;let bi=k.idx,bd=1e12;for(let o=-15;o<=30;o++){const i=(k.idx+o+N)%N,dx=k.x-trk.px[i],dz=k.z-trk.pz[i],d=dx*dx+dz*dz;if(d<bd){bd=d;bi=i}}
- k.d=(k.x-trk.px[bi])*trk.nx[bi]+(k.z-trk.pz[bi])*trk.nz[bi];const ad=Math.abs(k.d);k.kerb=!!trk.kerb[bi]&&ad>trk.kin&&ad<trk.kout;k.off=ad>trk.W/2+.5&&!k.kerb;k.gv=k.off&&ad>trk.kout&&trk.gravel[bi]===Math.sign(k.d);if(k.pitPh){k.off=k.gv=k.kerb=false}return bi}
+ k.d=(k.x-trk.px[bi])*trk.nx[bi]+(k.z-trk.pz[bi])*trk.nz[bi];const ad=Math.abs(k.d);k.kerb=!!trk.kerb[bi]&&ad>trk.kin&&ad<trk.kout;k.off=ad>trk.W/2+.5&&!k.kerb;k.gv=k.off&&ad>trk.kout&&trk.gravel[bi]===Math.sign(k.d);if(k.pitPh){k.off=k.gv=k.kerb=false}else if(k.off&&trk.pit&&k.d*trk.pit.s>0){const P=trk.pit,r=P.road(bi),core=bi>=trk.N-P.n||bi<P.n;if(r&&ad<r-.3&&(!core||ad>P.wo+.4))k.off=k.gv=false}return bi}
 function stepKart(k,dt,inp){
  const st=k.st,isK=st.type==='kart',sp0=Math.abs(k.vf),gk=tyG(k)*(k.dmG||1),lat=latOf(st,sp0)*(k.gv?.35:k.off?.5:1)*gk;
  {const up=Math.abs(inp.steer)>Math.abs(k.steer)||inp.steer*k.steer<0;const isteer=clamp(inp.steer+(k.dmP||0)*Math.min(1,sp0/8),-1,1);k.steer+=(isteer-k.steer)*Math.min(1,dt*(up?(isK?15:12):(isK?11:9)))}
@@ -138,16 +138,17 @@ let fastLap={t:Infinity,k:null};
 const pbOff=k=>56-(k.pslot||0)*10;// cada auto tiene su propio box frente a los garages, a ambos lados de la línea de largada
 const PITV=22.2,manualBox=()=>S.set.gbox===1&&!!CATS[RC.ci].en.gears;
 const pitS=(k,i=k.idx)=>{const p=trk.pit,N=trk.N;return i>=N-p.n?i-(N-p.n):i<p.n?i+p.n:i>N/2?i-(N-p.n):i+p.n};
-// el jugador entra a mano: con la parada pedida se abre hacia el lado de boxes antes de la entrada y el auto toma el control
+// el jugador entra a mano: con la parada pedida, si se abre hacia boxes en los últimos 320 m el auto toma el control desde donde esté; si no, lo lleva solo desde 150 m antes de la calle
 const latOff=k=>{const i=k.idx;return(k.x-trk.px[i])*trk.nx[i]+(k.z-trk.pz[i])*trk.nz[i]};
 const pitRight=()=>{const p=trk.pit,i=(trk.N-p.n)%trk.N;return(-trk.tz[i]*trk.nx[i]+trk.tx[i]*trk.nz[i])*p.s>0};
-function pitArm(k){const p=trk.pit,N=trk.N,ds=trk.ds,i=k.idx,a=N-p.n-Math.round(170/ds),b=N-p.n-Math.round(45/ds);
- if(k===player&&!SIM&&!AUTOP){const bm=N-p.n-Math.round(80/ds),o=latOff(k);
-  if(i>=a&&i<=bm){if(o*p.s>trk.W*.12){k.pitPh=1;k.pitO0=o;k.pitI0=i;k.pitHint=0;flash(L({es:'Entrando a boxes',en:'Entering the pits'}),1300);updBoxB()}
-   else if(!k.pitHint){k.pitHint=1;flash(pitRight()?L({es:'Abrite a la derecha para entrar a boxes',en:'Move right to enter the pits'}):L({es:'Abrite a la izquierda para entrar a boxes',en:'Move left to enter the pits'}),1800,true)}}
-  else if(i>bm&&i<bm+Math.round(60/ds)&&k.pitHint===1){k.pitHint=2;flash(L({es:'Te pasaste la entrada: boxes en la próxima vuelta',en:'You missed the entry: pits next lap'}),1800,true)}
-  else if(i<a-5||i>bm+Math.round(60/ds))k.pitHint=0;return}
+function pitArm(k){const p=trk.pit,N=trk.N,ds=trk.ds,i=k.idx,L0=N-p.n,a=L0-Math.round(170/ds),b=L0-Math.round(45/ds);
+ if(k===player&&!SIM&&!AUTOP){const o=latOff(k),d=((L0-i)+N)%N*ds;
+  if(d>0&&d<=260&&(o*p.s>trk.W*.15&&d>=60||d<=150&&d>=105||d<105&&o*p.s>p.wo-1.5))pitGo(k,o);return}
  if(i>=a&&i<=b){k.pitPh=1;if(k===player&&!SIM){flash('Entrando a boxes',1300);updBoxB()}}}
+function pitGo(k,o){k.pitPh=1;k.pitO0=o;k.pitI0=k.idx;clearTimeout(pitToggle.t);k.tyOk=1;flash(L({es:'Entrando a boxes: el auto va solo',en:'Entering the pits: the car drives itself'}),1500);updBoxB();updTyreSel()}
+// si el jugador se mete en el carril de entrada sin haber pedido la parada, se toma como pedido
+function pitAuto(k){const p=trk.pit;if(!p||SIM||AUTOP)return;const N=trk.N,i=k.idx;if(!(i>=N-p.n-p.en&&i<N-p.n))return;const o=latOff(k);if(o*p.s<Math.max(p.sep(i)+1.1,trk.W/2+1.4))return;
+ if(!RC.pit&&!RC.box)return;k.pitReq=true;if(RC.pit)k.nextT=tyPick(k);pitGo(k,o)}
 function pitOff(k,i){const p=trk.pit,N=trk.N,ds=trk.ds,lane=p.s*(trk.W/2+9),box=p.s*(p.o-4.2),s=pitS(k,i),sb=p.n-Math.round(pbOff(k)/ds);
  if(k.pitPh===1){if(k.pitI0!=null){const len=Math.max(1,(N-p.n-k.pitI0+N)%N),t=clamp((((i-k.pitI0)+N)%N)/len,0,1);return lerp(k.pitO0,lane,sstep(0,1,t))}const a=N-p.n-Math.round(150/ds);const t=clamp((((i-a)+N)%N)/Math.round(120/ds),0,1);return lerp(trk.lo[i],lane,sstep(0,1,t))}
  if(k.pitPh===2||k.pitPh===3){const d=(sb-s)*ds;return d<32&&d>-5?lerp(lane,box,sstep(0,1,1-d/32)):lane}
@@ -215,7 +216,14 @@ function updTyreSel(){const el=$('#tsel');if(!el)return;const on=!!(RC&&RC.pit&&
   b.querySelector('small').textContent=!pre&&dur>=rem-.05?(en?'to the end':'hasta el final'):(()=>{const n=Math.floor(lp);return n<1?(en?'under a lap':'menos de 1 vuelta'):n===1?(en?'about 1 lap':'1 vuelta'):(en?`about ${n} laps`:`unas ${n} vueltas`)})();
   b.classList.toggle('on',i===v);b.disabled=!pre&&i===player.tc&&new Set(player.used).size<2})}
 function tySel(i){if(!RC||!RC.pit||!player)return;if(state==='countdown'){player.tc=i;player.used=[i]}else if(player.pitReq&&!player.pitPh){if(i===player.tc&&new Set(player.used).size<2){snd('deny');return}player.nextT=i}else return;snd('tab');HD.ty='';updTyreSel();tyreHud();const b=$$('#tsel button')[i];if(b)b.classList.add('pick');clearTimeout(tySel.t);tySel.t=setTimeout(()=>{player.tyOk=1;$$('#tsel button').forEach(x=>x.classList.remove('pick'));updTyreSel()},420)}
-function pitToggle(){if(!RC||!player||player.pitPh||state!=='race'||!(RC.pit||(RC.box&&(dmBoxWorth(player)||player.pitReq))))return;player.pitReq=!player.pitReq;player.tyOk=0;if(player.pitReq&&RC.pit)player.nextT=tyPick(player);clearTimeout(pitToggle.t);if(player.pitReq&&RC.pit)pitToggle.t=setTimeout(()=>{if(player&&player.pitReq&&!player.pitPh&&!player.tyOk){player.tyOk=1;updTyreSel()}},6500);updTyreSel();snd(player.pitReq?'ok':'back');flash(player.pitReq?(pitRight()?L({es:'Boxes pedidos: abrite a la derecha antes de la entrada',en:'Box requested: move right before the entry'}):L({es:'Boxes pedidos: abrite a la izquierda antes de la entrada',en:'Box requested: move left before the entry'})):'Parada cancelada',1600);updBoxB()}
+let pgK='';function pitGuide(){const el=$('#pitG');if(!el||!player)return;const k=player,p=trk&&trk.pit,on=!!(RC&&RC.box&&p&&state==='race'&&!k.fin&&!k.dnf&&(k.pitReq&&!k.pitPh||k.pitPh===1||k.pitPh===2));
+ if(!on){if(pgK){pgK='';el.className=''}return}const N=trk.N,ds=trk.ds,i=k.idx,dE=((N-p.n-p.en-i)+N)%N*ds,inT=i>=N-p.n-p.en&&i<N-p.n,R=pitRight();let a,b,cl='on';
+ if(k.pitPh){a=L({es:'Calle de boxes',en:'Pit lane'});b=L({es:'Límite 80 km/h',en:'80 km/h limit'})}
+ else if(inT||dE<1){a=L({es:'Entrada a boxes',en:'Pit entry'});b=R?L({es:'Abrite a la derecha',en:'Keep right'}):L({es:'Abrite a la izquierda',en:'Keep left'});cl+=' now'}
+ else if(dE>1500){a=L({es:'Boxes',en:'Pits'});b=L({es:'Entrada al final de la vuelta',en:'Entry at the end of the lap'})}
+ else{a=L({es:'Entrada a boxes en ',en:'Pit entry in '})+(Math.round(dE/10)*10)+' m';b=R?L({es:'por la derecha',en:'on the right'}):L({es:'por la izquierda',en:'on the left'});if(dE<350&&!k.tyOk){k.tyOk=1;updTyreSel()}}
+ const key=a+'|'+b+'|'+cl;if(key===pgK)return;pgK=key;el.className=cl+(R?' r':' l');el.firstElementChild.textContent=a;el.lastElementChild.textContent=b}
+function pitToggle(){if(!RC||!player||player.pitPh||state!=='race'||!(RC.pit||(RC.box&&(dmBoxWorth(player)||player.pitReq))))return;player.pitReq=!player.pitReq;player.tyOk=0;if(player.pitReq&&RC.pit)player.nextT=tyPick(player);clearTimeout(pitToggle.t);if(player.pitReq&&RC.pit)pitToggle.t=setTimeout(()=>{if(player&&player.pitReq&&!player.pitPh&&!player.tyOk){player.tyOk=1;updTyreSel()}},6500);updTyreSel();snd(player.pitReq?'ok':'back');flash(player.pitReq?(pitRight()?L({es:'Boxes pedidos: entrada por la derecha, el auto entra solo',en:'Box requested: entry on the right, the car drives in'}):L({es:'Boxes pedidos: entrada por la izquierda, el auto entra solo',en:'Box requested: entry on the left, the car drives in'})):'Parada cancelada',1600);updBoxB()}
 function updBoxB(){const b=$('#boxB');if(!b)return;$('#hud').classList.toggle('rep',!!(RC&&RC.box&&!RC.pit&&player&&(dmBoxWorth(player)||player.pitReq||player.pitPh)));b.classList.toggle('req',!!(player&&player.pitReq&&!player.pitPh));b.classList.toggle('done',!!(player&&player.pitDone));b.classList.toggle('in',!!(player&&player.pitPh));b.classList.toggle('rec',!!(player&&RC&&RC.box&&dmBoxWorth(player)&&!player.pitReq&&!player.pitPh&&!player.pitDone))}
 function shiftReq(d){if(!player||!RC||!CATS[RC.ci].en.gears||!manualBox()||state!=='race')return;player.shReq=d}
 const recKey=()=>trk.T.id+'|'+CATS[RC.ci].id;
@@ -317,6 +325,7 @@ function drawMap(){const dpr=Math.min(devicePixelRatio||1,2),w=mm.clientWidth,h=
  const b=trk.bounds,s=Math.min((w-16)/(b.maxx-b.minx),(h-16)/(b.maxz-b.minz)),ox=(w-(b.maxx-b.minx)*s)/2,oy=(h-(b.maxz-b.minz)*s)/2,P=(x,z)=>[(b.maxx-x)*s+ox,(b.maxz-z)*s+oy];
  mg.lineJoin='round';const st=Math.max(1,Math.round(trk.N/220)),path=()=>{mg.beginPath();for(let i=0;i<trk.N;i+=st){const[x,y]=P(trk.px[i],trk.pz[i]);i?mg.lineTo(x,y):mg.moveTo(x,y)}mg.closePath()};
  mg.strokeStyle='rgba(0,0,0,.55)';mg.lineWidth=6;path();mg.stroke();mg.strokeStyle='#fff';mg.lineWidth=2.5;path();mg.stroke();
+ {const p=trk.pit;if(p&&RC&&RC.box&&(player.pitReq||player.pitPh)&&!player.fin){const N=trk.N,i0=N-p.n-p.en,n=p.n+p.ex+p.n+p.en;mg.beginPath();for(let q=0;q<=n;q+=st){const i=(i0+q)%N,[x,y]=P(trk.px[i],trk.pz[i]);q?mg.lineTo(x,y):mg.moveTo(x,y)}mg.strokeStyle='rgba(0,0,0,.6)';mg.lineWidth=6.5;mg.stroke();mg.strokeStyle='#3d8bff';mg.lineWidth=4;mg.stroke();const[ex,ey]=P(trk.px[i0],trk.pz[i0]);mg.fillStyle='#3d8bff';mg.beginPath();mg.arc(ex,ey,3.6,0,7);mg.fill();mg.strokeStyle='#fff';mg.lineWidth=1.4;mg.stroke()}}
  const[sx,sy]=P(trk.px[0],trk.pz[0]);mg.fillStyle='#ff3b24';mg.fillRect(sx-3,sy-3,6,6);
  for(const k of karts){if(k===player)continue;const[x,y]=P(k.x,k.z);mg.fillStyle=hexs(k.color);mg.beginPath();mg.arc(x,y,3.4,0,7);mg.fill();mg.strokeStyle=k.ai&&k.ai.nem?'#f2c230':'rgba(0,0,0,.6)';mg.lineWidth=k.ai&&k.ai.nem?2:1;mg.stroke()}
  const[x,y]=P(player.x,player.z);mg.save();mg.translate(x,y);mg.rotate(-player.h);mg.fillStyle='#fff';mg.strokeStyle='#ff3b24';mg.lineWidth=2;mg.beginPath();mg.moveTo(0,-6);mg.lineTo(4.5,5);mg.lineTo(-4.5,5);mg.closePath();mg.fill();mg.stroke();mg.restore()}
@@ -350,7 +359,7 @@ function updHUD(dt){if(!player)return;
  if(HD.tp!==pct){HD.tp=pct;$('#tArc').setAttribute('stroke-dasharray',pct+' 100')}if(HD.tz!==zone){HD.tz=zone;$('#tArc').setAttribute('class',zone)}
  const gb=en.gears?(player.lim?'gbox lim':r>.94&&player.thr>.3?'gbox sh':'gbox'):'gbox';if(HD.gb!==gb){HD.gb=gb;$('.gbox').className=gb}
  $('#draft').classList.toggle('on',player.draft>0&&!player.drsOn);$('#drs').classList.toggle('on',!!player.drsOn);$('#drs').classList.toggle('av',!!player.drsAv&&!player.drsOn);
- if(RC.pit){tyreHud();pitWin();const k=player,tv=k.tt<.72||k.tw>.55||raceT-k.ls<5||!!k.pitReq||!!k.pitPh;if(HD.tv!==tv){HD.tv=tv;$('#tyre').classList.toggle('on',tv)}}
+ pitGuide();if(RC.pit){tyreHud();pitWin();const k=player,tv=k.tt<.72||k.tw>.55||raceT-k.ls<5||!!k.pitReq||!!k.pitPh;if(HD.tv!==tv){HD.tv=tv;$('#tyre').classList.toggle('on',tv)}}
  {const xo=tmSolo()&&(player.lap<1||raceT-player.ls<6||player.fin),cd=state==='countdown';if(HD.xo!==xo){HD.xo=xo;$('#timer').classList.toggle('xo',xo)}if(HD.cd!==cd){HD.cd=cd;$('#hud').classList.toggle('cd',cd)}}
  towT-=dt;if(towT<=0){towT=.2;if(RC.mode==='quali')qTower();else if(pracOn())pracTower();else if(karts.length>1)updTower();drawMap()}tmHud(dt);tmFrame()}
 const vib=ms=>{if(S.set.vib&&navigator.vibrate)try{navigator.vibrate(ms)}catch(e){}};
@@ -403,6 +412,7 @@ function raceTick(dt){
    if(k.ai&&k!==player&&!k.pitDone&&!k.pitReq&&!k.fin&&k.tw>1.06)k.pitReq=true;
    if(k.pitReq&&!k.pitPh&&!k.fin)pitArm(k)}
   if(RC.box&&state==='race'&&!k.fin&&!k.pitPh){if(k.ai&&k!==player&&dmBoxWorth(k)&&!k.pitReq&&!k.dnf)k.pitReq=true;if(!RC.pit&&k.pitReq)pitArm(k)}
+  if(RC.box&&state==='race'&&k===player&&!k.pitReq&&!k.pitPh&&!k.fin&&!k.dnf)pitAuto(k);
   if(!SIM&&((k.off&&Math.abs(k.vf)>6&&rnd()<.5)||(k.slip>2.4&&rnd()<.35)||(k.lock&&rnd()<.5)))emit(k.x-Math.sin(k.h)*.7,k.z-Math.cos(k.h)*.7,k.gv?0xc9b07a:k.off?0x9c8a62:0xe6e6e6,isF?1.6:1)}
  if(state==='race'&&!player.fin){const i=player.idx,dot=Math.sin(player.h)*trk.tx[i]+Math.cos(player.h)*trk.tz[i];player.wrongT=dot<-.3&&Math.abs(player.vf)>2?player.wrongT+dt:0;if(player.wrongT>1.2&&player.wrongT-dt<=1.2)flash('Sentido contrario',1500,true);if(player.kerb&&Math.abs(player.vf)>8)shake=Math.max(shake,.03)}
  vscTick(dt);pracTick();
