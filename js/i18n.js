@@ -5,7 +5,10 @@
    números o nombres adentro). Un observador traduce solo todo lo que el juego escribe en la página, así
    que el resto del código no cambia. Cambiar de idioma recarga el juego. */
 const LANGS=[['es','Español'],['en','English']];
-let LANG=(()=>{try{const o=JSON.parse(localStorage.getItem('apexkart.v4')||'null');if(o&&o.set&&(o.set.lang==='es'||o.set.lang==='en'))return o.set.lang}catch(e){}
+// el juego antes se llamaba Ápex Karting: lo guardado con el prefijo viejo pasa una sola vez al nuevo
+try{const old=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('apexkart.'))old.push(k)}
+ for(const k of old){const n='risegp.'+k.slice(9);if(localStorage.getItem(n)===null)localStorage.setItem(n,localStorage.getItem(k));localStorage.removeItem(k)}}catch(e){}
+let LANG=(()=>{try{const o=JSON.parse(localStorage.getItem('risegp.v4')||'null');if(o&&o.set&&(o.set.lang==='es'||o.set.lang==='en'))return o.set.lang}catch(e){}
  return'es'})();  // español por defecto; el inglés se elige en Ajustes
 if(!LANGS.some(l=>l[0]===LANG))LANG='es';
 const I18N={},I18R={};

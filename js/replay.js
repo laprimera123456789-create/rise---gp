@@ -83,5 +83,5 @@ $('#rpB').onclick=()=>{snd('move');repSeek(REP.t-10)};$('#rpF').onclick=()=>{snd
 $('#rpSpd').onclick=()=>{snd('move');repSpeed(REP.sp>=2?-3:1)};$('#rpCam').onclick=()=>{snd('move');repCamNext()};
 $('#rpPrev').onclick=()=>{snd('move');repFollow(-1)};$('#rpNext').onclick=()=>{snd('move');repFollow(1)};
 $('#rpExit').onclick=()=>{snd('back');repExit()};
-$('#rpBar').onpointerdown=e=>{const r=e.currentTarget.getBoundingClientRect(),u=clamp((e.clientX-r.left)/r.width,0,1);repSeek(REP.ts[0]+u*(repEnd()-REP.ts[0]))};
+$('#rpBar').onpointerdown=e=>{const r=lrect(e.currentTarget),u=clamp((lpt(e).x-r.left)/r.width,0,1);repSeek(REP.ts[0]+u*(repEnd()-REP.ts[0]))};
 $('#bRRep').onclick=()=>{snd('ok');through(repStart,200,320)};

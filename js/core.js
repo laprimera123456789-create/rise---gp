@@ -2,7 +2,7 @@
 /* ================= utilidades ================= */
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 // tipografía: Quicksilver (Hawtpixel, libre uso comercial) con tildes agregadas; Saira de respaldo
-const FD='ApexQS,Saira,sans-serif';
+const FD='RiseQS,Saira,sans-serif';
 const isTouch=matchMedia('(pointer:coarse)').matches;
 if(isTouch)document.body.classList.add('touch');
 if(!window.THREE){$('#ldt').textContent='No se pudo cargar el motor 3D. Revisá la conexión y recargá la página.';throw new Error('three')}
@@ -226,8 +226,8 @@ const code3=s=>{const t=s.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Z
 const HELM=['Franja','Rayo','Anillos','Picos','Mitad','Estrella'];
 
 /* ================= guardado ================= */
-const KEY='apexkart.v4';
-const DSET={wk:0,gbox:0,btn:1,ssens:50,assist:true,steer:isTouch?1:0,tsens:50,tinv:false,auto:false,abs:false,line:false,diff:1,len:1,cam:0,mirror:true,hand:0,hud:1,unit:0,q:isTouch?2:1,qv:1,lang:'',eng:7,sfx:8,amb:6,mus:5,vib:true,ghost:1,quali:1,pod:1,tl:1};
+const KEY='risegp.v4';
+const DSET={wk:0,gbox:0,btn:1,ssens:50,assist:true,steer:isTouch?1:0,tsens:50,tinv:false,auto:false,abs:false,line:false,diff:1,len:1,cam:0,mirror:false,hand:0,hud:1,unit:0,q:isTouch?2:1,qv:1,lang:'',eng:7,sfx:8,amb:6,mus:5,vib:true,ghost:1,quali:1,pod:1,tl:1};
 const DPIL={fn:'Alex',ln:'Romero',cc:'ar',num:17,hp:0,h1:1,h2:6,h3:2,vis:0,suit:1,made:false};
 // paleta del casco y el buzo: arranca con la de pintura (mismos índices que las partidas guardadas) y suma ocho tonos
 const HPAL=PAINT.concat([[0x101114,'Negro'],[0x14254f,'Azul marino'],[0x5b3cc4,'Violeta'],[0xe2417e,'Rosa'],[0x9ccc2c,'Lima'],[0x1fb5a8,'Turquesa'],[0xc9a13b,'Dorado'],[0xa9adb3,'Plata']]);
@@ -237,9 +237,9 @@ let PILD=null;// borrador del piloto mientras se edita; null fuera del editor
 const DEF={coins:600,ups:{},color:0,det:0,best:{},bs:{},qs:{cat:0,tr:0,mode:'race',tod:-1,quali:1,pd:1},gcat:0,maxCat:0,car:null,set:DSET,pilot:DPIL};
 let S;
 try{let o=JSON.parse(localStorage.getItem(KEY)||'null');
- if(!o){const v3=JSON.parse(localStorage.getItem('apexkart.v3')||'{}');o={coins:v3.coins,ups:v3.ups,color:v3.color,det:v3.det,gcat:v3.gcat,maxCat:v3.maxCat,set:v3.set};for(const k in o)if(o[k]===undefined)delete o[k]}
+ if(!o){const v3=JSON.parse(localStorage.getItem('risegp.v3')||'{}');o={coins:v3.coins,ups:v3.ups,color:v3.color,det:v3.det,gcat:v3.gcat,maxCat:v3.maxCat,set:v3.set};for(const k in o)if(o[k]===undefined)delete o[k]}
  S=Object.assign(JSON.parse(JSON.stringify(DEF)),o);S.set=Object.assign({},DSET,o.set);S.qs=Object.assign({},DEF.qs,o.qs);S.ups=Object.assign({},o.ups);S.best=Object.assign({},o.best);S.bs=Object.assign({},o.bs);S.pilot=Object.assign({},DPIL,o.pilot);
- if(!o.set||o.set.qv===undefined){S.set.q=Math.min(3,(o.set&&o.set.q!==undefined?o.set.q:DSET.q-1)+1);S.set.qv=1}if(S.set.steer===3)S.set.steer=1;if(S.set.ssens<=2)S.set.ssens=[25,50,75][S.set.ssens]??50;if(S.set.tsens<=2)S.set.tsens=[25,50,75][S.set.tsens]??50;if(S.color>=PAINT.length)S.color=0;if(S.det>=DETC.length)S.det=0;if(!TRACKS[S.qs.tr])S.qs.tr=0}catch(e){S=JSON.parse(JSON.stringify(DEF))}
+ if(!o.set||o.set.qv===undefined){S.set.q=Math.min(3,(o.set&&o.set.q!==undefined?o.set.q:DSET.q-1)+1);S.set.qv=1}if(S.set.steer===3)S.set.steer=1;if(!S.set.hv){S.set.mirror=false;S.set.hv=1}if(S.set.ssens<=2)S.set.ssens=[25,50,75][S.set.ssens]??50;if(S.set.tsens<=2)S.set.tsens=[25,50,75][S.set.tsens]??50;if(S.color>=PAINT.length)S.color=0;if(S.det>=DETC.length)S.det=0;if(!TRACKS[S.qs.tr])S.qs.tr=0}catch(e){S=JSON.parse(JSON.stringify(DEF))}
 // lo guardado puede venir de un código importado: los textos no pueden traer marcado y los números tienen que ser números
 (function cl(o,d){if(d>8)return;for(const k in o){const v=o[k];if(typeof v==='string')o[k]=v.replace(/[<>"`\\]/g,'').slice(0,200);else if(v&&typeof v==='object')cl(v,d+1)}})(S,0);
 S.pilot.num=clamp(parseInt(S.pilot.num,10)||17,2,99);S.coins=Math.max(0,+S.coins||0);if(!['','es','en'].includes(S.set.lang))S.set.lang='';
@@ -255,6 +255,22 @@ const costOf=(ci,l)=>Math.round(COST[l]*CATS[ci].mult*(teamOf(ci)?.upg??1)/10)*1
 const C=h=>new THREE.Color(h).convertSRGBToLinear();
 const V=(x,y,z)=>new THREE.Vector3(x,y,z),UP=V(0,1,0);
 const R=new THREE.WebGLRenderer({canvas:$('#gl'),antialias:true,powerPreference:'high-performance'});
+/* Android puede quitarle el contexto gráfico al juego (captura, cortina de notificaciones, cambio de app). Al volver,
+   three.js arma un contexto nuevo pero las texturas ya subidas quedan huérfanas: se marcan todas para volver a subirse
+   y se recompilan los materiales. Si había carrera, queda en pausa para no perder la curva. */
+let GLLOST=false;
+function glRefresh(){const seen=new Set(),tx=t=>{if(t&&t.isTexture&&t.image)t.needsUpdate=true};
+ const fix=m=>{if(!m||seen.has(m))return;seen.add(m);m.needsUpdate=true;for(const k in m)tx(m[k]);if(m.uniforms)for(const k in m.uniforms)tx(m.uniforms[k]&&m.uniforms[k].value)};
+ const walk=o=>{if(o&&o.traverse)o.traverse(x=>{if(x.material)[].concat(x.material).forEach(fix)})};
+ if(typeof scene!=='undefined'){walk(scene);tx(scene.background)}
+ if(typeof STU!=='undefined'&&STU.sc){walk(STU.sc);tx(STU.sc.background)}
+ if(typeof PBR!=='undefined')Object.values(PBR.t).forEach(tx);if(typeof texMacro!=='undefined')tx(texMacro)}
+R.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();GLLOST=true;
+ try{if((state==='race'||state==='countdown')&&typeof pause==='function')pause()}catch(_){}},false);
+R.domElement.addEventListener('webglcontextrestored',()=>{GLLOST=false;glRefresh();
+ try{if(typeof STU!=='undefined'&&STU.sc&&typeof stuEnvMap==='function'){STU.env=stuEnvMap();STU.sc.environment=STU.env.texture}}catch(e){}
+ // la pista se rearma entera: es lo único que garantiza materiales sanos en todos los navegadores
+ try{if(typeof trk!=='undefined'&&trk&&!SIM){const vis=trk.lineMesh?trk.lineMesh.visible:false;buildTrack(trk.ti,trk.tod);if(player){paintLine(player.st);trk.lineMesh.visible=vis}}}catch(e){console.warn('gl restore',e)}},false);
 R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.08;
 R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
 const scene=new THREE.Scene();

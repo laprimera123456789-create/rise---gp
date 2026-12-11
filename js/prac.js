@@ -8,7 +8,7 @@ const PRAC_MIN=[5,10,15];
 const pracOn=()=>RC&&RC.mode==='prac';
 function pracCfg(ci,ti,tod){return{mode:'prac',ci,ti,tod,laps:99,dur:PRAC_MIN[S.qs.pd??1]*60,field:quickField(ci).slice(0,5)}}
 // el jugador sale como en clasificación; los rivales, repartidos a lo largo de la vuelta y ya lanzados
-function pracPlace(){qPlace();const N=trk.N,ai=karts.filter(k=>k!==player),n=ai.length;
+function pracPlace(){qPlace(false);const N=trk.N,ai=karts.filter(k=>k!==player),n=ai.length;
  ai.forEach((k,j)=>{const i=(player.idx+Math.round((j+1)*N/(n+1)))%N,o=trk.lo[i];k.x=trk.px[i]+trk.nx[i]*o;k.z=trk.pz[i]+trk.nz[i]*o;k.h=Math.atan2(trk.tx[i],trk.tz[i]);
   k.idx=i;k.idx=locate(k);k.prog=k.prog0=k.idx;k.lap=0;k.cp=false;const v=Math.max(8,(k.vt?k.vt[i]:k.st.vmax*.5)*.75);k.vf=v;k.vx=Math.sin(k.h)*v;k.vz=Math.cos(k.h)*v;k.x0=k.x;k.z0=k.z;k.h0=k.h;syncKart(k,0)})}
 function pracTick(){if(!pracOn()||state!=='race'||RC.chk)return;if(raceT>=RC.dur){RC.chk=1;laps=Math.max(1,player.lap);for(const k of karts)if(k!==player)k.fin=k.lap>laps;

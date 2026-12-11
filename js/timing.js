@@ -5,7 +5,7 @@
    y clasificación con el formato real de cada categoría. */
 
 /* ---------- medallas ---------- */
-const MEDALS=[{n:'Ápex',f:1,c:'#ff5236'},{n:'Oro',f:1.03,c:'#e5b84a'},{n:'Plata',f:1.06,c:'#bfc5cc'},{n:'Bronce',f:1.1,c:'#c17a47'}];
+const MEDALS=[{n:'Rise',f:1,c:'#ff5236'},{n:'Oro',f:1.03,c:'#e5b84a'},{n:'Plata',f:1.06,c:'#bfc5cc'},{n:'Bronce',f:1.1,c:'#c17a47'}];
 const medalIx=(t,ref)=>{if(!ref||!isFinite(t))return -1;for(let i=0;i<MEDALS.length;i++)if(t<=ref*MEDALS[i].f+5e-4)return i;return -1};
 const medalOf=(tid,cid)=>medalIx(S.best[tid+'|'+cid]??Infinity,refT(tid,cid));
 const medalSvg=(i,sz=18)=>i<0?'':`<svg class="medal m${i}" width="${sz}" height="${sz}" viewBox="0 0 20 20" role="img" aria-label="${tr(MEDALS[i].n)}"><path d="M4.5 0h4.2l2.3 6.2H6.8zM15.5 0h-4.2L9 6.2h4.2z" fill="${MEDALS[i].c}" opacity=".5"/><circle cx="10" cy="12.6" r="6.6" fill="${MEDALS[i].c}"/><circle cx="10" cy="12.6" r="4.4" fill="none" stroke="rgba(0,0,0,.3)" stroke-width="1.1"/>${i===0?'<path d="M10 9.6l.9 1.9 2 .2-1.5 1.4.4 2-1.8-1-1.8 1 .4-2-1.5-1.4 2-.2z" fill="rgba(0,0,0,.42)"/>':''}</svg>`;
@@ -15,7 +15,7 @@ function medalCount(){const c=[0,0,0,0];for(const T of TRACKS)for(const C of CAT
 /* ---------- referencia guardada (fantasma + telemetría de la mejor vuelta) ---------- */
 const b64=u8=>{let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s)};
 const unb64=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u};
-const GKEY=k=>'apexkart.ref.'+k;
+const GKEY=k=>'risegp.ref.'+k;
 function packLap(L){const n=L.g.x.length,g=new Int16Array(n*3);for(let i=0;i<n;i++){g[i*3]=Math.round(L.g.x[i]*10);g[i*3+1]=Math.round(L.g.z[i]*10);let h=L.g.h[i];h=Math.atan2(Math.sin(h),Math.cos(h));g[i*3+2]=Math.round(h*10000)}
  const N=L.tr.length,tl=new Uint16Array(N),vb=new Uint8Array(N*2);for(let i=0;i<N;i++){tl[i]=isNaN(L.tr[i])?65535:Math.min(65534,Math.round(L.tr[i]*100));vb[i*2]=clamp(Math.round((L.v[i]||0)*2),0,255);vb[i*2+1]=clamp(Math.round((L.b[i]||0)*255),0,255)}
  return JSON.stringify({t:L.t,sec:L.sec,n:N,g:b64(new Uint8Array(g.buffer)),tl:b64(new Uint8Array(tl.buffer)),vb:b64(vb)})}
@@ -107,6 +107,12 @@ function tmWhy(w){const en=LANG==='en',c='';
   if(w.dv>.9)return c+(en?'Too fast on entry, you lost the exit':'Entraste muy rápido y perdiste la salida');
   return c+(en?'Lost on the line through the corner':'Perdiste en la trazada')}
  return c+(w.db>6?(en?`You braked ${Math.round(w.db)} m later`:`Frenaste ${Math.round(w.db)} m más tarde`):w.dv>.9?(en?`${kmhD(w.dv)} faster at the apex`:`Pasaste ${kmhD(w.dv)} más rápido por el vértice`):(en?'Better exit':'Mejor salida'))}
+// vuelta modelo: la velocidad límite de cada punto (agarre y frenada, ya en vtFor) acotada además por la aceleración del auto
+function tmModelLap(){if(!player||!trk)return null;const N=trk.N,ds=trk.ds,st=player.st,vt=player.vt,v=new Float32Array(N),b=new Float32Array(N),tr=new Float32Array(N);
+ const a0=st.acc*.62;let u=Math.min(vt[0],st.vmax*.8);for(let p=0;p<2;p++)for(let i=0;i<N;i++){u=Math.min(vt[i],Math.sqrt(u*u+2*a0*Math.max(.15,1-u/st.vmax)*ds));v[i]=u}
+ let t=0;for(let i=0;i<N;i++){tr[i]=t;t+=ds/Math.max(3,v[i]);b[i]=v[(i+3)%N]<v[i]-.4?1:0}
+ // se lleva al tiempo de referencia del circuito para la categoría (el de la medalla más alta), así la vara es real
+ const rf=refT(trk.T.id,CATS[RC.ci].id);if(rf&&isFinite(rf)){const f=rf/t;for(let i=0;i<N;i++){tr[i]*=f;v[i]/=f}t=rf}return{t,tr,v,b}}
 const idealOf=a=>a&&a.every(isFinite)?a[0]+a[1]+a[2]:1/0;
 
 /* ---------- HUD de tiempos ---------- */
@@ -119,7 +125,7 @@ function tmHud(dt){if(TM.noteT>0){TM.noteT-=dt;if(TM.noteT<=0){const n=$('#hNote
  if(player&&player.lap>=1&&!isFinite(player.s1)&&TM.chips[0]&&raceT-player.ls<.5){TM.chips=[0,0,0];tmChips()}}
 function tmTargetUpd(){const tg=$('#hTarget');if(!tg||!RC)return;if(!tmSolo()){tg.textContent='';return}
  const T=trk.T,C=CATS[RC.ci],b=Math.min(S.best[recKey()]??1/0,player&&isFinite(player.best)?player.best:1/0),m=medalIx(b,refT(T.id,C.id)),tg2=medalTargets(T.id,C.id);
- const nx=m<0?tg2[3]:m>0?tg2[m-1]:null;tg.innerHTML=nx?medalSvg(nx.i,13)+' '+tr(nx.n)+' '+fmt(nx.t):m===0?medalSvg(0,13)+' Ápex':''}
+ const nx=m<0?tg2[3]:m>0?tg2[m-1]:null;tg.innerHTML=nx?medalSvg(nx.i,13)+' '+tr(nx.n)+' '+fmt(nx.t):m===0?medalSvg(0,13)+' Rise':''}
 
 /* ================= clasificación =================
    Karting: cronometrada (una sesión, el mejor tiempo arma la grilla). F4, Regional, F3 y F2: sesión única.
@@ -135,7 +141,12 @@ function startQuali(){const Q=QW,R=Q.race,ref=refT(TRACKS[R.ti].id,CATS[R.ci].id
   let t=base*(1+((rnd()+rnd()+rnd())/3-.5)*.012);if(rnd()<.1)t+=ref*.01*(1+rnd());return{r,t:Math.round(t*1000)/1000,at:(.35+rnd()*.95)*ref}});
  startRace({mode:'quali',ci:R.ci,ti:R.ti,tod:R.tod,laps:2,field:[],q:Q})}
 // en la sesión el auto sale desde un tramo antes de la línea, con la pista libre
-function qPlace(){const N=trk.N,i=(N-Math.round(Math.min(trk.L*.22,380)/trk.ds))%N,k=player;k.x=trk.px[i]+trk.nx[i]*trk.lo[i]*.5;k.z=trk.pz[i]+trk.nz[i]*trk.lo[i]*.5;k.h=Math.atan2(trk.tx[i],trk.tz[i]);k.idx=locate(k);k.prog=k.prog0=k.idx;k.x0=k.x;k.z0=k.z;k.h0=k.h;syncKart(k,0);camH=k.h}
+function qPlace(roll=true){const N=trk.N,ds=trk.ds,mx=Math.round(Math.min(trk.L*.22,380)/ds),mn=Math.round(120/ds),k=player;
+ // se busca la recta que termina en la línea: el auto sale alineado, sin curva por delante
+ let b=0;while(b<mx&&Math.abs(trk.k[(N-1-b)%N])<.0035)b++;const back=b>=mn?Math.max(mn,b-Math.round(10/ds)):mx;
+ const i=(N-back)%N,j=(i+2)%N;k.x=trk.px[i];k.z=trk.pz[i];k.h=Math.atan2(trk.px[j]-trk.px[i],trk.pz[j]-trk.pz[i]);k.idx=locate(k);k.prog=k.prog0=k.idx;k.x0=k.x;k.z0=k.z;k.h0=k.h;k.steer=0;
+ if(roll){const en=CATS[k.ci].en,vm=k.st.vmax,v=vm*.42;k.vf=v;k.vx=Math.sin(k.h)*v;k.vz=Math.cos(k.h)*v;if(en.gears){const G=en.gears;let g=1;while(g<G&&v>vm*(.3+.7*Math.pow(g/G,.8))*.82)g++;k.gear=g;k.rpm=en.red*v/(vm*(.3+.7*Math.pow(g/G,.8)))}}
+ syncKart(k,0);camH=k.h}
 function qRows(){const Q=QW,me={n:pilName(),sh:pilShort(),cc:S.pilot.cc,me:true,t:player&&isFinite(player.best)?player.best:1/0};
  const ai=Q.ai.map(a=>({n:a.r.n,sh:a.r.sh,cc:a.r.cc,c1:a.r.c1,t:raceT>=a.at||state==='results'?a.t:1/0}));
  return[me,...ai].sort((a,b)=>a.t-b.t)}
@@ -144,7 +155,7 @@ function qTowerBuild(){const r=$('#tRows');r.innerHTML='';const Q=QW;const all=[
  $('#tower').classList.remove('solo');const n=hudCompact?Math.min(3,all.length):all.length;$('#tRows').style.height=`calc(${n*23}px*var(--hs))`}
 function qTower(){const Q=QW;if(!Q||!Q.rowEl)return;const rows=qRows(),pi0=rows.findIndex(x=>x.me),cut=Q.f.ko&&Q.stage<2?rows.length-Q.f.out[Q.stage]:99;let lo=0;if(hudCompact)lo=clamp(pi0-1,0,Math.max(0,rows.length-3));
  rows.forEach((x,i)=>{const el=Q.rowEl[x.me?'me':x.n];if(!el)return;const vis=!hudCompact||(i>=lo&&i<lo+3);el.style.opacity=vis?1:0;el.style.transform=`translateY(${(i-lo)*100}%)`;el.children[0].textContent=i+1;el.classList.toggle('ko',i>=cut);
-  el.children[3].textContent=!isFinite(x.t)?(LANG==='en'?'No time':'Sin tiempo'):i===0?fmt(x.t):'+'+dec(x.t-rows[0].t,3)});
+  el.children[3].textContent=!isFinite(x.t)?(hudCompact?'—':LANG==='en'?'No time':'Sin tiempo'):i===0?fmt(x.t):'+'+dec(x.t-rows[0].t,3)});
  setT('#hPos',(pi0+1)+'/'+rows.length);setT('#hLap',(QW.f.ko?QW.f.ses[QW.stage]:tr(CATS[RC.ci].type==='kart'?'Crono':'Clasif.'))+' '+clamp(player.lap,1,laps)+'/'+laps)}
 // fin de una sesión: tabla con la zona de eliminación y la grilla que va quedando
 function qFinish(){const Q=QW,rows=qRows(),ko=Q.f.ko&&Q.stage<2,out=ko?Q.f.out[Q.stage]:0,cut=rows.length-out;
@@ -165,13 +176,19 @@ function tmAnaHTML(){const en=LANG==='en',B=TM.best,key=recKey();let h='';
   `<div><span>${en?'Best today':'Tu mejor de hoy'}</span>${TM.me.map((t,j)=>cell(t,j,'me')).join('')}<b>${fmt(idealOf(TM.me))}</b></div>`+
   `<div><span>${en?'All-time best':'Tu mejor histórico'}</span>${TM.at.map((t,j)=>cell(t,j,'at')).join('')}<b>${fmt(idealOf(TM.at))}</b></div></div>`;
  // curvas: la mejor vuelta de hoy contra tu récord anterior; si no había, la última vuelta contra la mejor
- let A=null,lbl='';const valid=TM.laps.filter(l=>!l.inv&&l.tr);
+ let A=null,lbl='';const valid=TM.laps.filter(l=>!l.inv&&l.tr),any=TM.laps.filter(l=>l.tr);
  if(B&&TM.ref0&&TM.ref0.tr){A=tmAnalyze(B,TM.ref0);lbl=B.t<TM.ref0.t?(en?`Best lap against your previous record (${fmt(TM.ref0.t)})`:`Tu mejor vuelta contra tu récord anterior (${fmt(TM.ref0.t)})`):(en?`Best lap against your record (${fmt(TM.ref0.t)})`:`Tu mejor vuelta contra tu récord (${fmt(TM.ref0.t)})`)}
  else if(B&&valid.length>1){const o=valid.filter(l=>l!==B).pop();A=tmAnalyze(o,B);lbl=en?`Lap ${fmt(o.t)} against your best (${fmt(B.t)})`:`Vuelta de ${fmt(o.t)} contra tu mejor (${fmt(B.t)})`}
+ // sin dos vueltas limpias: también cuentan las anuladas; con una sola (o ninguna completa), contra la vuelta modelo del auto
+ if(!A||!A.length){const inv=any.some(l=>l.inv),srt=any.slice().sort((a,b)=>a.t-b.t),nt=en?' Includes deleted laps.':' Incluye vueltas anuladas.';
+  if(any.length>1){const b=srt[0],o=any.filter(l=>l!==b).pop();A=tmAnalyze(o,b);lbl=(en?`Lap ${fmt(o.t)} against your fastest (${fmt(b.t)}).`:`Vuelta de ${fmt(o.t)} contra tu más rápida (${fmt(b.t)}).`)+(inv?nt:'')}
+  else{const one=any[0]||(curTrace&&TM.cv?{tr:curTrace,v:TM.cv,b:TM.cb,part:1}:null),Mo=one&&tmModelLap();
+   if(one&&TM.ref0&&TM.ref0.tr&&!one.part){A=tmAnalyze(one,TM.ref0);lbl=en?`Your lap against your record (${fmt(TM.ref0.t)})`:`Tu vuelta contra tu récord (${fmt(TM.ref0.t)})`}
+   else if(one&&Mo){A=tmAnalyze(one,Mo).map(w=>Object.assign(w,{model:1}));lbl=(one.part?(en?'The corners you completed':'Las curvas que llegaste a hacer'):(en?'Your lap':'Tu vuelta'))+(en?` against the reference lap (${fmt(Mo.t)}).`:` contra la vuelta de referencia (${fmt(Mo.t)}).`)}}}
  h+=`<h3>${en?'Corner by corner':'Curva por curva'}</h3>`;
  if(A&&A.length){const L2=A.slice().sort((a,b)=>Math.abs(b.d)-Math.abs(a.d)).slice(0,5),mx=Math.max(.05,...L2.map(x=>Math.abs(x.d)));
   h+=`<p class="anote">${lbl}</p>`+L2.map(w=>{const p=Math.min(50,Math.abs(w.d)/mx*50),lost=w.d>0;return`<div class="cn"><b>${en?'Turn':'Curva'} ${w.n}</b><div class="bar"><i style="${lost?`left:50%;width:${p}%;background:#ff6a52`:`right:50%;width:${p}%;background:#33e07a`}"></i></div><em>${(lost?'+':'−')+dec(Math.abs(w.d),2)}</em><small>${tmWhy(w)}</small></div>`}).join('')}
- else h+=`<p class="anote">${en?'Finish at least two clean laps, or set a record first: next time you will see where you gain and lose time.':'Completá al menos dos vueltas limpias o marcá un récord: la próxima vez vas a ver dónde ganás y dónde perdés tiempo.'}</p>`;
+ else h+=`<p class="anote">${en?'No corner data yet: drive through at least one corner to see where you gain and lose time.':'Todavía no hay datos de curvas: pasá por lo menos una curva para ver dónde ganás y dónde perdés tiempo.'}</p>`;
  const T=trk.T,C=CATS[RC.ci],tg=medalTargets(T.id,C.id),bb=S.best[key]??1/0,m=medalIx(bb,refT(T.id,C.id));
  if(tg.length)h+=`<h3>${en?'Medals':'Medallas'}</h3><div class="mdl">`+tg.map(x=>`<div class="${m>=0&&m<=x.i?'got':''}">${medalSvg(x.i,16)}<b>${tr(x.n)}</b>${fmt(x.t)}</div>`).join('')+'</div>';
  return h}

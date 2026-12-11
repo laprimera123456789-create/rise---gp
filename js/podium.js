@@ -41,7 +41,7 @@ function podRank(){const rk=karts.slice();rk.sort((a,b)=>raceEstimate(a)-raceEst
 function podWant(){if(!POD.txt||SIM||!RC||['tt','quali','prac','preview'].includes(RC.mode)||karts.length<3)return false;const m=S.set.pod??1;if(m===2)return false;return m===0||podRank().indexOf(player)<3||champClinch()}
 function podFig(){return new Promise((res,rej)=>new THREE.GLTFLoader().parse(POD.txt,'models/',res,rej))}
 function podTex(n){const c=document.createElement('canvas');c.width=128;c.height=128;const x=c.getContext('2d');x.fillStyle='#2b2f36';x.fillRect(0,0,128,128);
- x.fillStyle='#e9ebee';x.font='700 92px ApexQS,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(String(n),64,70);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return t}
+ x.fillStyle='#e9ebee';x.font='700 92px RiseQS,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(String(n),64,70);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return t}
 function podDot(){const c=document.createElement('canvas');c.width=c.height=32;const x=c.getContext('2d'),g=x.createRadialGradient(16,16,0,16,16,15);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.45,'rgba(255,255,255,.75)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,32,32);return new THREE.CanvasTexture(c)}
 async function podStart(){if(POD.on)return;POD.on=true;state='podium';calm();
  const rk0=podRank().slice(0,3);POD.champ=champClinch();POD.only=POD.champ&&!rk0.includes(player);const rk=POD.only?[player]:rk0,p=trk.pit,ds=trk.ds,N=trk.N,i=Math.round(12/ds)%N;

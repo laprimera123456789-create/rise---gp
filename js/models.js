@@ -208,7 +208,7 @@ const GM={};function gmat(k,mark){const id=k==='tyreMark'?k+mark:k;if(GM[id])ret
  else{const b=GBASE[k]||GBASE.black;m=new THREE.MeshStandardMaterial({color:b[0],roughness:b[1],metalness:b[2],vertexColors:true,envMapIntensity:b[3]??1});if(k==='tail')m.emissive=LC(1,.05,.02)}
  return GM[id]=m}
 function decalTex(k){const tyre=k==='tyreTxt';return nfy(ctex(tyre?2048:512,tyre?64:112,(g,w,h)=>{g.clearRect(0,0,w,h);g.fillStyle='#f2f2f2';g.textBaseline='middle';
- if(tyre){g.font='700 40px '+FD;g.fontStretch='semi-expanded';g.textAlign='center';for(const x of[.25,.75])g.fillText('APEX   RACING TYRES',w*x,h/2)}
+ if(tyre){g.font='700 40px '+FD;g.fontStretch='semi-expanded';g.textAlign='center';for(const x of[.25,.75])g.fillText('RISE GP   RACING TYRES',w*x,h/2)}
  else{g.font='800 83px '+FD;g.fontStretch='semi-expanded';g.textAlign='center';g.setTransform(1,0,-.18,1,10,0);g.fillText(k==='spon1'?'RISE GP':'CÓNDOR',w/2,h/2+4,w-24)}}))}
 // AO horneado: se suaviza para que no ensucie bajo luz de juego
 function glbGeo(m){const g=m.geometry.clone();g.deleteAttribute('uv2');const c=g.attributes.color;if(c){const n=c.count,A=new Float32Array(n*3),dv=c.normalized?(c.array instanceof Uint16Array?65535:c.array instanceof Uint8Array?255:1):1;for(let i=0;i<n;i++){const v=.38+.62*Math.pow(c.array[i*c.itemSize]/dv,.8);A[i*3]=A[i*3+1]=A[i*3+2]=v}g.setAttribute('color',new THREE.BufferAttribute(A,3))}return g}
