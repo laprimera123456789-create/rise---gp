@@ -7,14 +7,22 @@ def junitVersion = rootProject.ext.junitVersion
 def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 
+// firma de publicación (clave de subida de Google Play): se lee de un archivo FUERA del repositorio.
+// Ruta en la variable RISEGP_KEYSTORE_PROPS (o keystore.properties junto a este proyecto, ignorado por git).
+// Sin ese archivo, la variante release queda sin firmar y nada se rompe.
+def ksPath = System.getenv('RISEGP_KEYSTORE_PROPS')
+def ksFile = ksPath ? file(ksPath) : rootProject.file('keystore.properties')
+def ks = new Properties()
+if (ksFile.exists()) { ksFile.withInputStream { ks.load(it) } }
+
 android {
     namespace = "com.risegp.game"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
         applicationId "com.risegp.game"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 5
-        versionName "1.4"
+        versionCode 6
+        versionName "1.5"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -22,9 +30,20 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        release {
+            if (ksFile.exists()) {
+                storeFile file(ks['storeFile'])
+                storePassword ks['storePassword']
+                keyAlias ks['keyAlias']
+                keyPassword ks['keyPassword']
+            }
+        }
+    }
     buildTypes {
         release {
-            minifyEnabled true
+            if (ksFile.exists()) { signingConfig signingConfigs.release }
+            minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }

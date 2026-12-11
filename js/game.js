@@ -132,7 +132,7 @@ function onLap(k){
  k.ls=raceT;k.tlInv=false;if(k===player){curTrace=new Float32Array(trk.N).fill(NaN);tmLapStart()}
  if(k.lap>laps&&!k.fin){k.fin=true;k.ft=raceT+(k.tlPen||0);if(RC.pit&&new Set(k.used).size<2){k.pen=20;k.ft+=20;if(k===player&&!SIM)setTimeout(()=>flash(L({es:'No usaste dos compuestos: 20 s de penalización',en:'You did not use two compounds: 20 s penalty'}),2600,true),2700)}if(k===player){state='done';endT=3.4;if(!SIM){flash(RC.mode==='quali'?'Fin de la sesión':'Bandera a cuadros',2600,true);snd('flag');snd('cheer');$('#ctl').classList.remove('on')}player.ai={off:0,tOff:0,skill:.8}}}
  else if(k===player&&k.lap===laps&&laps>1&&!SIM)setTimeout(()=>{if(state==='race')flash(RC.pit&&new Set(k.used).size<2&&!k.pitReq?L({es:'Última vuelta: te falta parar y cambiar de compuesto',en:'Last lap: you still have to pit and change compound'}):'Última vuelta',1800,true)},1900)}
-/* ================= boxes (Fórmula 1) =================
+/* ================= boxes (Fórmula Mundial) =================
    Calle de boxes paralela a la recta principal. La entrada, la detención y la salida las maneja el auto
    solo, con limitador a 80 km/h; la parada cambia los cuatro neumáticos. Es obligatoria: sin parar, 20 s de penalización. */
 let fastLap={t:Infinity,k:null};
@@ -147,7 +147,7 @@ function pitArm(k){const p=trk.pit,N=trk.N,ds=trk.ds,i=k.idx,L0=N-p.n,a=L0-Math.
   if(d>0&&d<=260&&(o*p.s>trk.W*.15&&d>=60||d<=150&&d>=105||d<105&&o*p.s>p.wo-1.5))pitGo(k,o);return}
  if(i>=a&&i<=b){k.pitPh=1;if(k===player&&!SIM){flash('Entrando a boxes',1300);updBoxB()}}}
 function pitGo(k,o){k.pitPh=1;k.pitO0=o;k.pitI0=k.idx;clearTimeout(pitToggle.t);k.tyOk=1;flash(L({es:'Entrando a boxes: el auto va solo',en:'Entering the pits: the car drives itself'}),1500);updBoxB();updTyreSel()}
-// si el jugador se mete en el carril de entrada sin haber pedido la parada, se toma como pedido
+// (ya no se usa: sin pedir la parada, la entrada a boxes está cerrada; ver wallContact)
 function pitAuto(k){const p=trk.pit;if(!p||SIM||AUTOP)return;const N=trk.N,i=k.idx;if(!(i>=N-p.n-p.en&&i<N-p.n))return;const o=latOff(k);if(o*p.s<Math.max(p.sep(i)+1.1,trk.W/2+1.4))return;
  if(!RC.pit&&!RC.box)return;k.pitReq=true;if(RC.pit)k.nextT=tyPick(k);pitGo(k,o)}
 function pitOff(k,i){const p=trk.pit,N=trk.N,ds=trk.ds,lane=p.s*(trk.W/2+9),box=p.s*(p.o-4.2),s=pitS(k,i),sb=p.n-Math.round(pbOff(k)/ds);
@@ -263,7 +263,7 @@ function updCam(dt){
  else if(state==='pilot'){// primer plano del casco: vaivén lento a tres cuartos de frente, se puede girar arrastrando
   const hp=k.m.hd.getWorldPosition(_pv);if(!pilDrag)pilA+=dt*.32;const a=Math.atan2(Math.cos(k.h),Math.sin(k.h))+.5+Math.sin(pilA)*.7+pilOff,r=1.85;
   tPos.set(hp.x+Math.cos(a)*r,hp.y+.1,hp.z+Math.sin(a)*r);tLook.set(hp.x,hp.y-.14,hp.z);viewOffT=vpW/vpH>1.25?-.21:0;fovT=30;camRate=4;sunAt(k.x,k.z,5)}
- else if(state==='garage'){orbit+=dt*.2;const r=(F?6.6:3.3)*(vpW/vpH>2?1.12:1);tPos.set(k.x+Math.cos(orbit)*r,(F?1.25:1)+Math.sin(orbit*.5)*.18,k.z+Math.sin(orbit)*r);tLook.set(k.x,F?.45:.36,k.z);viewOffT=0;fovT=38;camRate=2.6;sunAt(k.x,k.z,F?9:6)}
+ else if(state==='garage'){if(HG.on)hgCam(dt);else{orbit+=dt*.2;const r=(F?6.6:3.3)*(vpW/vpH>2?1.12:1);tPos.set(k.x+Math.cos(orbit)*r,(F?1.25:1)+Math.sin(orbit*.5)*.18,k.z+Math.sin(orbit)*r);tLook.set(k.x,F?.45:.36,k.z);viewOffT=0;fovT=38;camRate=2.6}sunAt(k.x,k.z,F?9:6)}
  else if(state!=='paused'&&state!=='settings'){
   let dh=k.h-camH;while(dh>Math.PI)dh-=2*Math.PI;while(dh<-Math.PI)dh+=2*Math.PI;camH+=dh*Math.min(1,dt*(S.set.cam===2||S.set.cam===3?12:F?5:5.5));
   const fx=Math.sin(camH),fz=Math.cos(camH),cm=S.set.cam;
@@ -415,7 +415,7 @@ function raceTick(dt){
    if(k.ai&&k!==player&&!k.pitDone&&!k.pitReq&&!k.fin&&k.tw>1.06)k.pitReq=true;
    if(k.pitReq&&!k.pitPh&&!k.fin)pitArm(k)}
   if(RC.box&&state==='race'&&!k.fin&&!k.pitPh){if(k.ai&&k!==player&&dmBoxWorth(k)&&!k.pitReq&&!k.dnf)k.pitReq=true;if(!RC.pit&&k.pitReq)pitArm(k)}
-  if(RC.box&&state==='race'&&k===player&&!k.pitReq&&!k.pitPh&&!k.fin&&!k.dnf)pitAuto(k);
+
   if(!SIM&&((k.off&&Math.abs(k.vf)>6&&rnd()<.5)||(k.slip>2.4&&rnd()<.35)||(k.lock&&rnd()<.5)))emit(k.x-Math.sin(k.h)*.7,k.z-Math.cos(k.h)*.7,k.gv?0xc9b07a:k.off?0x9c8a62:0xe6e6e6,isF?1.6:1)}
  if(state==='race'&&!player.fin){const i=player.idx,dot=Math.sin(player.h)*trk.tx[i]+Math.cos(player.h)*trk.tz[i];player.wrongT=dot<-.3&&Math.abs(player.vf)>2?player.wrongT+dt:0;if(player.wrongT>1.2&&player.wrongT-dt<=1.2)flash('Sentido contrario',1500,true);if(player.kerb&&Math.abs(player.vf)>8)shake=Math.max(shake,.03)}
  vscTick(dt);pracTick();

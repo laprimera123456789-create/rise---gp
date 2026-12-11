@@ -25,7 +25,7 @@ function makeTrophy(kind,metal){const M=trophyMats(),g=new THREE.Group(),mt=M[me
  else{const y0=base(.06,.06);const r=new THREE.Mesh(new THREE.TorusGeometry(.13,.022,16,48),mt);r.position.y=y0+.16;r.castShadow=true;g.add(r);
   const st=tLathe([[0,y0],[.03,y0],[.014,y0+.035],[0,y0+.04]],mt);g.add(st);const d=new THREE.Mesh(new THREE.CircleGeometry(.108,40),M.glass);d.position.y=y0+.16;g.add(d)}
  g.scale.setScalar(kind==='champ'?1.15:1.3);return g}
-// trofeo según categoría y fecha: Fórmula 1 por Gran Premio; F2 y F3 plata; F4, Regional y karting copa dorada
+// trofeo según categoría y fecha: Fórmula Mundial por Gran Premio; F2 y F3 plata; F4, Regional y karting copa dorada
 function trophyFor(pos){const cid=CATS[RC.ci].id,tid=trk.T.id,metal=pos===0?'gold':'silver';
  if(cid==='fm'){const k=TROPHY_GP[tid]||'spire';return makeTrophy(k,k==='ring'||k==='spire'?(pos===0?'gold':'silver'):metal)}
  if(cid==='f2'||cid==='f3')return makeTrophy('spire',metal);return makeTrophy('cup',metal)}

@@ -5,14 +5,14 @@
    Cadete: WSK Super Master Series (Mini). Junior: Europeo FIA OK-Junior. Senior: Europeo FIA OK y Mundial.
    F4: F4 italiana. Regional: Europeo de Fórmula Regional. F3, F2 y Mundial: los campeonatos FIA. */
 const SEASON={
- cad:{s:{es:'Super Master Series, clase Mini',en:'Super Master Series, Mini class'},r:[['laconca','01-25'],['sarno','02-08'],['viterbo','02-22'],['lonato','03-08'],['franciacorta','03-22']]},
+ cad:{s:{es:'Serie invernal italiana, clase Mini',en:'Italian winter series, Mini class'},r:[['laconca','01-25'],['sarno','02-08'],['viterbo','02-22'],['lonato','03-08'],['franciacorta','03-22']]},
  jun:{s:{es:'Campeonato Europeo, OK-Junior',en:'European Championship, OK-Junior'},r:[['laconca','04-12'],['valencia','05-10'],['mulsen','06-14'],['kristianstad','08-02']]},
  sen:{s:{es:'Campeonato Europeo OK y Mundial',en:'OK European Championship and World Championship'},r:[['laconca','04-12'],['valencia','05-10'],['mulsen','06-14'],['kristianstad','08-02'],['laconca','11-08',{wc:1}]]},
  f4:{s:{es:'Fórmula 4 italiana',en:'Italian F4'},r:[['misano','05-10'],['vallelunga','05-24'],['monza','06-21'],['mugello','07-26'],['imola','09-06'],['misano','09-20'],['mugello','11-01']]},
- freg:{s:{es:'Europeo de Fórmula Regional',en:'Formula Regional European Championship'},r:[['spielberg','04-26',{r3:1}],['zandvoort','05-24'],['spa','05-31',{r3:1}],['monza','06-21',{r3:1}],['mogyorod','07-05'],['ricard','07-19'],['imola','09-06',{r3:1}],['hockenheim','09-13']]},
+ freg:{s:{es:'Campeonato Europeo Regional',en:'European Regional Championship'},r:[['spielberg','04-26',{r3:1}],['zandvoort','05-24'],['spa','05-31',{r3:1}],['monza','06-21',{r3:1}],['mogyorod','07-05'],['ricard','07-19'],['imola','09-06',{r3:1}],['hockenheim','09-13']]},
  f3:{s:{es:'Campeonato de Fórmula 3',en:'Formula 3 Championship'},r:[['melbourne','03-08'],['monaco','06-07'],['montmelo','06-14'],['spielberg','06-28'],['silverstone','07-05'],['spa','07-19'],['mogyorod','07-26'],['monza','09-06'],['madrid','09-13',{f2x:1}]]},
  f2:{s:{es:'Campeonato de Fórmula 2',en:'Formula 2 Championship'},r:[['melbourne','03-08'],['miami','05-03'],['montreal','05-24'],['monaco','06-07'],['montmelo','06-14'],['spielberg','06-28'],['silverstone','07-05'],['spa','07-19'],['mogyorod','07-26'],['monza','09-06'],['madrid','09-13'],['baku','09-26'],['lusail','11-29'],['abudhabi','12-06']]},
- fm:{s:{es:'Campeonato Mundial de Fórmula 1',en:'Formula 1 World Championship'},r:[['melbourne','03-08'],['shanghai','03-15',{sp:1}],['suzuka','03-29'],['miami','05-03',{sp:1}],['montreal','05-24',{sp:1}],['monaco','06-07'],['montmelo','06-14'],['spielberg','06-28'],['silverstone','07-05',{sp:1}],
+ fm:{s:{es:'Campeonato Mundial de Fórmula',en:'World Formula Championship'},r:[['melbourne','03-08'],['shanghai','03-15',{sp:1}],['suzuka','03-29'],['miami','05-03',{sp:1}],['montreal','05-24',{sp:1}],['monaco','06-07'],['montmelo','06-14'],['spielberg','06-28'],['silverstone','07-05',{sp:1}],
   ['spa','07-19'],['mogyorod','07-26'],['zandvoort','08-23',{sp:1}],['monza','09-06'],['madrid','09-13'],['baku','09-26'],['sepang','10-04',{gp:{es:'Gran Premio de Baréin en Malasia',en:'Bahrain Grand Prix in Malaysia'}}],['singapur','10-11',{sp:1}],
   ['austin','10-25'],['mexico','11-01'],['interlagos','11-08'],['vegas','11-21'],['lusail','11-29'],['abudhabi','12-06']]}};
 const P25=[25,18,15,12,10,8,6,4,2,1],PF1S=[8,7,6,5,4,3,2,1],PF2S=[10,8,6,5,4,3,2,1],PF3S=[10,9,8,7,6,5,4,3,2,1],

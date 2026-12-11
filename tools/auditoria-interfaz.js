@@ -6,7 +6,7 @@
 // uso: node tools/auditoria-interfaz.js [tamaños WxH[@tz],...] [pantallas,...] [capturas 0|1]
 const {chromium}=require('playwright');
 const SIZES=(process.argv[2]||'360x640,360x780,375x667,390x844,393x851,412x915,414x896,430x932,460x900,393x851@1.15,412x915@1.3,768x1024,800x1280,1280x720,1366x768,1920x1080').split(',');
-const SCREENS=(process.argv[3]||'menu,play.race,play.tt,play.prac,play.chal,set.0,set.1,set.2,set.3,set.4,garage,pilot,career,intro,story,hud').split(',');
+const SCREENS=(process.argv[3]||'menu,play.race,play.tt,play.prac,play.chal,set.0,set.1,set.2,set.3,set.4,garage,gared,pilot,career,intro,story,hud').split(',');
 const SHOT=process.argv[4]==='1';
 const AUDIT=()=>{const vis=e=>{for(let x=e;x&&x!==document.documentElement;x=x.parentElement){const s=getComputedStyle(x);if(s.display==='none'||s.visibility==='hidden'||+s.opacity<.05)return false}return true};
  const R=e=>lrect(e);
@@ -36,6 +36,8 @@ const GO={
  play:async(p,m)=>p.evaluate(m=>{S.qs.mode=m;save();openPlay()},m),
  set:async(p,t)=>p.evaluate(t=>{backTo='menu';openSettings();sTab=+t;renderTabs();renderSets()},t),
  garage:async p=>p.evaluate(()=>{backTo='play';openGarage()}),
+ // hangar con un auto elegido: lista y panel de datos a la vista
+ gared:async p=>{await p.evaluate(()=>{backTo='play';openGarage()});await p.waitForTimeout(1200);await p.evaluate(()=>{hgPick(CATS.length-1)});await p.waitForTimeout(1500);await p.evaluate(()=>{const it=$$('#gList .it').find(x=>x.dataset.k==='tires');if(it){selIx.garage=$$('#gList .it').indexOf(it);gk='tires';renderGInfo()}})},
  pilot:async p=>p.evaluate(()=>{openPilot()}),
  career:async p=>p.evaluate(()=>{if(!S.car){newSeason(0,1);S.car.team=S.car.team||null}state='career';renderCareer();show('career')}),
  intro:async p=>p.evaluate(()=>{openIntro(()=>toMenu(false));INTRO_ST.i=1;renderIntro()}),

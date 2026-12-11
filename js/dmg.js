@@ -77,11 +77,16 @@ function carContact(A,B){if(Math.abs((A.y||0)-(B.y||0))>2)return;
  if(hit>3){const loc=(k)=>{const dx2=cx-k.x,dz2=cz-k.z,fx=Math.sin(k.h),fz=Math.cos(k.h);return[dx2*fz-dz2*fx,dx2*fx+dz2*fz]};const la=loc(A),lb=loc(B);dmHit(A,la[0],la[1],hit,1);dmHit(B,lb[0],lb[1],hit,1)}}
 
 /* ---------- muro: la esquina del auto que más se pasa define el choque ---------- */
+let pitHint=-1;
 function wallContact(k){const WL=trk.wall,i=k.idx,ux=trk.nx[i],uz=trk.nz[i],hl=k.T.len/2,hw=k.T.width/2,fx=Math.sin(k.h),fz=Math.cos(k.h),rx=fz,rz=-fx;
  // zona de boxes: el muro exterior se corre hasta los garajes y el muro de boxes separa la calle de la pista desde los dos lados
- let lo=WL,hi=WL,inr=0;const P=trk.pit;if(P){const N=trk.N,core=i>=N-P.n||i<P.n;if(core||i>=N-P.n-P.en||i<P.n+P.ex){let lim;if(core){const ln=k.d*P.s>P.wo+.25;lim=ln?P.o+4.4:P.wo;if(ln)inr=P.wo+.5}else lim=Math.max(WL,P.road(i)+.4);if(P.s>0)hi=lim;else lo=lim}}
+ let lo=WL,hi=WL,inr=0,shut=false;const P=trk.pit;if(P){const N=trk.N,core=i>=N-P.n||i<P.n;if(core||i>=N-P.n-P.en||i<P.n+P.ex){let lim;
+  // la calle de boxes solo se abre con la parada pedida: sin pedirla, la línea blanca de la entrada (y de la salida) hace de muro
+  shut=!k.pitReq&&!k.pitPh&&RC&&RC.box&&state==='race';
+  if(core){const ln=!shut&&k.d*P.s>P.wo+.25;lim=ln?P.o+4.4:P.wo;if(ln)inr=P.wo+.5}else lim=shut?Math.min(WL,Math.max(trk.W/2+1.2,P.sep(i)-.3)):Math.max(WL,P.road(i)+.4);if(P.s>0)hi=lim;else lo=lim}}
  let ex=0,s=0,ca=0,cb=0;for(const a of[1,-1])for(const b of[1,-1]){const o=(fx*hl*a+rx*hw*b)*ux+(fz*hl*a+rz*hw*b)*uz,dl=k.d+o,Lm=dl>0?hi:lo;if(Math.abs(dl)-Lm>ex){ex=Math.abs(dl)-Lm;s=Math.sign(dl);ca=a;cb=b}if(inr&&inr-dl*P.s>ex){ex=inr-dl*P.s;s=-P.s;ca=a;cb=b}}
  if(ex<=0)return;k.x-=ux*s*ex;k.z-=uz*s*ex;k.d-=s*ex;const vn=(k.vx*ux+k.vz*uz)*s;if(vn<=0)return;
+ if(shut&&s===P.s&&Math.abs(k.d)<WL-1){k.vx-=ux*s*vn;k.vz-=uz*s*vn;if(k===player&&!SIM&&pitHint!==k.lap){pitHint=k.lap;flash(L({es:'Para entrar a boxes, tocá Boxes',en:'To enter the pits, tap Box'}),1800,true)}return}
  k.vx-=ux*s*vn*1.3;k.vz-=uz*s*vn*1.3;k.vx*=.82;k.vz*=.82;
  // el golpe en una esquina hace girar el auto contra el muro
  const lever=(fx*hl*ca+rx*hw*cb)*(-uz*s)-(fz*hl*ca+rz*hw*cb)*(-ux*s);k.h+=clamp(-lever*vn*.004,-.12,.12);

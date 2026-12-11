@@ -38,7 +38,7 @@ const CATS=[
  {id:'f2',n:'Fórmula 2',sh:'F2',type:'f',spec:'3.4 V6 turbo, unos 620 CV, DRS, llantas de 18 pulgadas',age:'Desde 17 años',kmh:335,drs:1,
   st:{vmax:92,acc:10.2,lat:16,brk:15.5,df:.0033},en:{fir:3,idle:4000,red:8750,gears:6,v:'v6t'},mult:5.2,
   car:{v:3,L:5.28,wb:3.135,Wd:1.9,tf:[.36,.27],tr:[.36,.35],rim:'rimS'}},
- {id:'fm',n:'Fórmula 1',sh:'F1',type:'f',spec:'1.6 V6 turbo híbrido con la mitad de la potencia eléctrica y aerodinámica activa',age:'Superlicencia',kmh:345,ovt:1,pit:1,
+ {id:'fm',n:'Fórmula Mundial',sh:'Mundial',type:'f',spec:'1.6 V6 turbo híbrido con la mitad de la potencia eléctrica y aerodinámica activa',age:'Superlicencia',kmh:345,ovt:1,pit:1,
   st:{vmax:95,acc:11.5,lat:18,brk:17,df:.0045},en:{fir:3,idle:4500,red:12000,gears:8,v:'v6h'},mult:6.5,
   car:{v:4,L:5.4,wb:3.4,Wd:1.9,tf:[.36,.29],tr:[.36,.37],rim:'rimB'}}];
 const CATI=Object.fromEntries(CATS.map((c,i)=>[c.id,i]));

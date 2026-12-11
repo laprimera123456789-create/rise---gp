@@ -24,3 +24,21 @@ cd android && ./gradlew assembleDebug
 El instalable de prueba queda en `android/app/build/outputs/apk/debug/app-debug.apk`.
 
 Las claves para firmar la versión de la tienda nunca van al repositorio.
+
+## Versión para Google Play
+La versión de la tienda se firma con la clave de subida, que vive fuera del repositorio. Gradle lee sus datos de un archivo `keystore.properties` (ignorado por git) en `android/`, o de la ruta que indique la variable `RISEGP_KEYSTORE_PROPS`:
+
+```properties
+storeFile=/ruta/a/upload.jks
+storePassword=...
+keyAlias=risegp-upload
+keyPassword=...
+```
+
+```bash
+npm run sync
+cd android && ./gradlew bundleRelease
+```
+
+El paquete queda en `android/app/build/outputs/bundle/release/app-release.aab`. Sin `keystore.properties` el AAB sale sin firmar y Play lo rechaza.
+Antes de cada subida hay que aumentar `versionCode` en `android/app/build.gradle`.

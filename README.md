@@ -1,6 +1,6 @@
 # Rise GP
 
-Juego de carreras en 3D para el navegador, pensado primero para el celular. Arrancás en karting cadete y subís categoría por categoría hasta la Fórmula 1: calendario real, clasificación, boxes, neumáticos, daños y escuderías que te ofrecen contrato según cómo corrés.
+Juego de carreras en 3D para el navegador, pensado primero para el celular. Arrancás en karting cadete y subís categoría por categoría hasta la Fórmula Mundial: calendario real, clasificación, boxes, neumáticos, daños y escuderías que te ofrecen contrato según cómo corrés.
 
 **Jugar:** https://laprimera123456789-create.github.io/rise---gp/
 

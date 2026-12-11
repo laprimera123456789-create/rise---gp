@@ -7,13 +7,13 @@ function introSlides(){const en=LANG==='en',cad=SEASON.cad.r,fm=SEASON.fm.r;
  const kmh=v=>S.set.unit?Math.round(v/1.609)+' mph':v+' km/h';
  const fl=id=>{const T=TRACKS[TRI[id]];return T?flagEl(T.cc):''};
  return[
-  {t:L({es:'Del kart a la Fórmula 1',en:'From karts to Formula 1'}),
+  {t:L({es:'Del kart a la Fórmula Mundial',en:'From karts to World Formula'}),
    p:L({es:'Ocho categorías, una escalera. Empezás en un kart de 60 cc. Si terminás el campeonato entre los tres primeros, subís un escalón.',en:'Eight categories, one ladder. You start in a 60 cc kart. Finish the championship in the top three and you move up a step.'}),
    g:`<div class="ig lad8">${CATS.map((C2,i)=>`<div style="--i:${i};--h:${18+i*10}%"><i></i><b>${tr(C2.sh)}</b><em>${kmh(C2.kmh)}</em></div>`).join('')}<span class="me17">${S.pilot.num}</span></div>`},
   {t:L({es:'El calendario de verdad',en:'The real calendar'}),
-   p:L({es:`Cada categoría corre su campeonato de 2026, con los mismos circuitos, países y fechas. En Cadete son ${cad.length} fechas en Italia; en la Fórmula 1, ${fm.length} Grandes Premios.`,en:`Each category runs its 2026 championship, with the same tracks, countries and dates. Cadet has ${cad.length} rounds in Italy; Formula 1 has ${fm.length} Grands Prix.`}),
+   p:L({es:`Cada categoría corre su campeonato de 2026, con los mismos circuitos, países y fechas. En Cadete son ${cad.length} fechas en Italia; en la Fórmula Mundial, ${fm.length} Grandes Premios.`,en:`Each category runs its 2026 championship, with the same tracks, countries and dates. Cadet has ${cad.length} rounds in Italy; World Formula has ${fm.length} Grands Prix.`}),
    g:`<div class="ig cal2"><div class="c1">${cad.map((r,i)=>`<div style="--i:${i}">${fl(r[0])}<b>${esc(TRACKS[TRI[r[0]]]?.n||r[0])}</b><em>${fmtDate(r[1])}</em></div>`).join('')}</div>
-     <div class="c2"><div class="fl23">${fm.map((r,i)=>`<span style="--i:${i}">${fl(r[0])}</span>`).join('')}</div><b class="n23">${fm.length}</b><em>${L({es:'fechas en la Fórmula 1',en:'rounds in Formula 1'})}</em></div></div>`},
+     <div class="c2"><div class="fl23">${fm.map((r,i)=>`<span style="--i:${i}">${fl(r[0])}</span>`).join('')}</div><b class="n23">${fm.length}</b><em>${L({es:'fechas en la Fórmula Mundial',en:'rounds in World Formula'})}</em></div></div>`},
   {t:L({es:'Un fin de semana completo',en:'A full race weekend'}),
    p:L({es:'Clasificación, sprint con grilla invertida y carrera principal, como en cada categoría real. Los puntos son los oficiales: 25 al ganador y hasta el décimo.',en:'Qualifying, a reversed-grid sprint and the feature race, as in each real category. Points are the official ones: 25 to the winner, down to tenth.'}),
    g:`<div class="ig wk3"><div class="tl">${[L({es:'Clasificación',en:'Qualifying'}),'Sprint',L({es:'Carrera principal',en:'Feature race'})].map((n,i)=>`<div style="--i:${i}"><i></i><b>${n}</b><em>${[L({es:'Define la grilla',en:'Sets the grid'}),L({es:'Los 10 primeros, al revés',en:'Top 10 reversed'}),L({es:'La que más puntos da',en:'Worth the most points'})][i]}</em></div>`).join('')}</div>

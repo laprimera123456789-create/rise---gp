@@ -6,7 +6,7 @@
 <title>Rise GP</title>
 <link rel="icon" href="img/icon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#0d0e11">
-<meta name="claude:search" content="Juego de carreras en 3D para celular y computadora: modo historia que arranca en Kart Cadete y sube por Junior, Senior, Fórmula 4, Regional, Fórmula 3 y Fórmula 2 hasta la Fórmula 1, con campeonatos de cuatro fechas, puntos y ascenso. Karts y monoplazas modelados a escala con piloto, 18 circuitos de día, de noche y al atardecer, carrera rápida y contrarreloj, en español o inglés, con calidad gráfica elegible y siempre apaisado. Dirección con flechas, volante táctil, inclinación del teléfono o gamepad, pedales en pantalla, retrovisor, caja secuencial, DRS, sonido de motor sintetizado según las revoluciones, garage de mejoras y ajustes de dificultad.">
+<meta name="claude:search" content="Juego de carreras en 3D para celular y computadora: modo historia que arranca en Kart Cadete y sube por Junior, Senior, Fórmula 4, Regional, Fórmula 3 y Fórmula 2 hasta la Fórmula Mundial, con campeonatos de cuatro fechas, puntos y ascenso. Karts y monoplazas modelados a escala con piloto, 18 circuitos de día, de noche y al atardecer, carrera rápida y contrarreloj, en español o inglés, con calidad gráfica elegible y siempre apaisado. Dirección con flechas, volante táctil, inclinación del teléfono o gamepad, pedales en pantalla, retrovisor, caja secuencial, DRS, sonido de motor sintetizado según las revoluciones, garage de mejoras y ajustes de dificultad.">
 <style>
 @font-face{font-family:RiseQS;src:url(fonts/quicksilver.woff2) format("woff2");font-weight:100 900;font-style:normal;font-display:swap;size-adjust:86%}
 @font-face{font-family:RiseQS;src:url(fonts/quicksilver-italic.woff2) format("woff2");font-weight:100 900;font-style:italic;font-display:swap;size-adjust:86%}
@@ -32,7 +32,13 @@ button:focus-visible{outline:2px solid #fff;outline-offset:3px}
 .scrim2::before{background:linear-gradient(180deg,rgba(9,10,12,.5) 0,rgba(9,10,12,0) 24%),linear-gradient(90deg,rgba(9,10,12,.94) 0,rgba(9,10,12,.84) 36%,rgba(9,10,12,.22) 46%,rgba(9,10,12,.22) 54%,rgba(9,10,12,.86) 62%,rgba(9,10,12,.94) 100%)}
 .dim::before{background:rgba(9,10,12,.8)}
 .scrimG::before{background:linear-gradient(180deg,rgba(9,10,12,.5) 0,rgba(9,10,12,0) 24%),linear-gradient(90deg,rgba(9,10,12,.94) 0,rgba(9,10,12,.82) 33%,rgba(9,10,12,.08) 40%,rgba(9,10,12,.08) 60%,rgba(9,10,12,.84) 66%,rgba(9,10,12,.94) 100%)}
-#garage .list{width:min(400px,calc(36*var(--vw)))}#garage .info{width:min(380px,calc(33*var(--vw)))}
+#garage .list{width:min(340px,calc(31*var(--vw)))}#garage .info{width:min(330px,calc(30*var(--vw)))}
+#garage.scrimG::before{background:linear-gradient(180deg,rgba(9,10,12,.5) 0,rgba(9,10,12,0) 24%),linear-gradient(90deg,rgba(9,10,12,.94) 0,rgba(9,10,12,.86) calc(var(--gl,34%) - 6px),rgba(9,10,12,0) calc(var(--gl,34%) + 16px),rgba(9,10,12,0) calc(var(--gr,66%) - 16px),rgba(9,10,12,.86) calc(var(--gr,66%) + 6px),rgba(9,10,12,.94) 100%)}
+#garage.hov.scrimG::before{background:linear-gradient(180deg,rgba(9,10,12,.55) 0,rgba(9,10,12,0) 22%,rgba(9,10,12,0) 78%,rgba(9,10,12,.5) 100%)}
+#garage.hov .main{visibility:hidden}
+.ghint{display:none;position:absolute;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);margin:0;padding:10px 18px;background:rgba(9,10,12,.74);border-radius:4px;color:#fff;font-size:17px;white-space:nowrap;pointer-events:none}
+#garage.hov .ghint{display:block}
+.glab{display:none;position:absolute;left:0;top:0;color:rgba(255,255,255,.72);font-size:14px;white-space:nowrap;pointer-events:none;text-shadow:0 1px 2px rgba(0,0,0,.8)}.glab.on{color:#fff}#garage.hov .glab{display:block}#garage.hov .hints{border-top-color:transparent}
 .dim2::before{background:linear-gradient(90deg,rgba(9,10,12,.94) 0,rgba(9,10,12,.86) 60%,rgba(9,10,12,.66) 100%)}
 .low::before{background:linear-gradient(0deg,rgba(9,10,12,.95) 0,rgba(9,10,12,.82) 42%,rgba(9,10,12,.15) 75%,rgba(9,10,12,0) 100%)}
 .top{display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:50px;padding-bottom:10px;border-bottom:1px solid var(--line)}
@@ -479,7 +485,7 @@ tr.nem td:nth-child(2){font-weight:700}
 .cn small{grid-column:2/4;color:var(--mute);font-size:12.5px}
 .mdl{display:flex;gap:6px;flex-wrap:wrap}.mdl div{display:flex;align-items:center;gap:6px;padding:6px 10px;background:rgba(255,255,255,.05);font:600 13.5px/1 RiseQS,Saira;font-variant-numeric:tabular-nums}.mdl div.got{background:rgba(255,255,255,.14)}.mdl div.got b{color:#fff}.mdl b{font-family:var(--fd);font-stretch:112.5%;color:var(--mute)}
 .anote{color:var(--mute);font:500 14px/1.4 RiseQS,Saira;margin:4px 0}
-#load{align-items:center;justify-content:center}
+#load{align-items:center;justify-content:center;background:#0d0e11;z-index:6}
 #load .ld{width:min(320px,calc(80*var(--vw)))}.ldlogo{display:block;width:100%;height:auto;margin:0 0 18px}.wm img{display:block;height:30px;width:auto}
 #load b{display:block;font:800 27.9px/1 var(--fd);margin-bottom:14px;font-stretch:112.5%}
 #load .lb{height:4px;background:rgba(255,255,255,.14)}#load .lb i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
@@ -658,6 +664,7 @@ txFit();layoutVP();setTimeout(()=>{const t=TXS;txFit();if(Math.abs(TXS-t)>.02&&w
     <nav class="list" data-nav id="gList"><span class="cur"></span></nav>
     <aside class="info" id="gInfo"></aside>
   </div>
+  <p id="gHint" class="ghint"></p>
   <footer class="hints"><div class="kb"></div></footer>
 </section>
 

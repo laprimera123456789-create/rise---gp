@@ -129,7 +129,7 @@ function tmTargetUpd(){const tg=$('#hTarget');if(!tg||!RC)return;if(!tmSolo()){t
 
 /* ================= clasificación =================
    Karting: cronometrada (una sesión, el mejor tiempo arma la grilla). F4, Regional, F3 y F2: sesión única.
-   Fórmula 1: Q1, Q2 y Q3 con eliminación, como en la máxima categoría. Cada sesión son dos vueltas lanzadas
+   Fórmula Mundial: Q1, Q2 y Q3 con eliminación, como en la máxima categoría. Cada sesión son dos vueltas lanzadas
    precedidas de un tramo de lanzamiento; los rivales marcan sus tiempos durante la sesión. */
 let QW=null;
 const qFmt=ci=>CATS[ci].id==='fm'?{ko:true,ses:['Q1','Q2','Q3'],out:[3,3]}:{ko:false,ses:[CATS[ci].type==='kart'?'Cronometrada':'Clasificación']};
@@ -144,7 +144,7 @@ function startQuali(){const Q=QW,R=Q.race,ref=refT(TRACKS[R.ti].id,CATS[R.ci].id
 function qPlace(roll=true){const N=trk.N,ds=trk.ds,mx=Math.round(Math.min(trk.L*.22,380)/ds),mn=Math.round(120/ds),k=player;
  // se busca la recta que termina en la línea: el auto sale alineado, sin curva por delante
  let b=0;while(b<mx&&Math.abs(trk.k[(N-1-b)%N])<.0035)b++;const back=b>=mn?Math.max(mn,b-Math.round(10/ds)):mx;
- const i=(N-back)%N,j=(i+2)%N;k.x=trk.px[i];k.z=trk.pz[i];k.h=Math.atan2(trk.px[j]-trk.px[i],trk.pz[j]-trk.pz[i]);k.idx=locate(k);k.prog=k.prog0=k.idx;k.x0=k.x;k.z0=k.z;k.h0=k.h;k.steer=0;
+ const i=(N-back)%N,j=(i+2)%N;k.x=trk.px[i];k.z=trk.pz[i];k.h=Math.atan2(trk.px[j]-trk.px[i],trk.pz[j]-trk.pz[i]);k.idx=i;k.idx=locate(k);k.d=0;k.prog=k.prog0=k.idx;k.x0=k.x;k.z0=k.z;k.h0=k.h;k.steer=0;
  if(roll){const en=CATS[k.ci].en,vm=k.st.vmax,v=vm*.42;k.vf=v;k.vx=Math.sin(k.h)*v;k.vz=Math.cos(k.h)*v;if(en.gears){const G=en.gears;let g=1;while(g<G&&v>vm*(.3+.7*Math.pow(g/G,.8))*.82)g++;k.gear=g;k.rpm=en.red*v/(vm*(.3+.7*Math.pow(g/G,.8)))}}
  syncKart(k,0);camH=k.h}
 function qRows(){const Q=QW,me={n:pilName(),sh:pilShort(),cc:S.pilot.cc,me:true,t:player&&isFinite(player.best)?player.best:1/0};

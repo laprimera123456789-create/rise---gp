@@ -317,9 +317,9 @@ function glbMats(M,c1,c2,num,seed,lo,kart,pil){const hi=S.set.q<3&&!lo,Ph=hi?THR
 function makeVehicle(ci,c1,c2,num,seed,lo,pil){
  const T=tpl(ci,lo),M=vehMats(c1,c2,num,seed),g=new THREE.Group(),b=new THREE.Group();g.add(b);if(T.glb)glbMats(M,c1,c2,num,seed,T.lo,!!T.kart,pil);
  if(T.glb&&T.type!=='kart'){M.tail=gmat('tail').clone();M.tail.emissive=new THREE.Color(1,.06,.02);M.tail.emissiveIntensity=0}
- const mk=(geos,par,cast=true,rm)=>{for(const k in geos){const m=new THREE.Mesh(geos[k],(rm&&M[rm[k]])||M[k]||gmat(k,['tyreY','tyreR','tyreW'][ci%3]));if(k==='num'||k==='spon1'||k==='spon2'||k==='tyreTxt')m.renderOrder=1;m.castShadow=cast;m.receiveShadow=true;par.add(m)}};
+ const mk=(geos,par,cast=true,rm)=>{for(const k in geos){const m=new THREE.Mesh(geos[k],(rm&&M[rm[k]])||M[k]||gmat(k,['tyreY','tyreR','tyreW'][ci%3]));if(k==='num'||k==='spon1'||k==='spon2'||k==='tyreTxt')m.renderOrder=1;m.name=k;m.castShadow=cast;m.receiveShadow=true;par.add(m)}};
  const PK2=T.type==='kart'&&T.glb&&PIL&&DRVK[CATS[ci].id];
- mk(T.stat,b);if(T.drv&&!PK2)mk(T.drv,b);
+ mk(T.stat,b);let drvM=null;if(T.drv&&!PK2){const n0=b.children.length;mk(T.drv,b);drvM=b.children.slice(n0)}
  let nose=null;if(T.nose&&Object.keys(T.nose).length){nose=new THREE.Group();nose.position.set(0,.22,T.noseZ);const ni=new THREE.Group();ni.position.set(0,-.22,-T.noseZ);mk(T.nose,ni);nose.add(ni);b.add(nose)}
  const fw=[];for(const s of[1,-1]){const pv=new THREE.Group();pv.position.set(s*T.fx,T.fr,T.fz);const w=new THREE.Group();mk(T.wf,w);if(s<0)w.rotation.y=Math.PI;pv.add(w);g.add(pv);fw.push({pv,w})}
  const rw=new THREE.Group();rw.position.set(0,T.rr,T.rz);mk(T.wr,rw);g.add(rw);
@@ -331,7 +331,7 @@ function makeVehicle(ci,c1,c2,num,seed,lo,pil){
   b.add(u,f,h);arms.push({u,f,h,s:i?-1:1,g:!!A})}}
  let flap=null;if(T.flap){flap=new THREE.Group();flap.position.copy(T.flapP);mk(T.flap,flap);flap.rotation.x=T.flapC??.55;b.add(flap)}
  const sh=new THREE.Mesh(G('blob',()=>new THREE.PlaneGeometry(1,1)),blobM);sh.rotation.x=-Math.PI/2;sh.scale.set(T.blob[0],T.blob[1],1);sh.position.y=.03;g.add(sh);
- const m={g,b,fw,rw,sw:swi,swo:sw,hd,arms,flap,nose,M,T,ci,pil:pk};if(arms)poseArms(m,0);return m}
+ const m={g,b,fw,rw,sw:swi,swo:sw,hd,arms,flap,nose,M,T,ci,pil:pk,drvM};if(arms)poseArms(m,0);return m}
 function disposeVehicle(m){if(m.mirG)m.mirG.geometry.dispose();if(m.M._sk)m.M._sk.forEach(x=>x.dispose());for(const k of['paint','paint2','suit','helm','num','helmet','suitb','hstripe','visor','tail'])if(m.M[k])m.M[k].dispose();m.M._tex.forEach(t=>t.dispose())}
 
 /* ================= piloto con esqueleto =================
@@ -392,7 +392,29 @@ function pilKart(T,ci,M,c2,b,hd){const D=(T.lo&&PILL)||PIL,P=skClone(D.sc),PK=DR
  Object.defineProperty(hel,'visible',{get:()=>hd.visible,set(){}});b.add(P);const bone=n=>P.getObjectByName(n);
  if(D.col){const mm=new THREE.MeshStandardMaterial({color:M.suitb.color,roughness:.78,side:THREE.DoubleSide}),mt=new THREE.MeshStandardMaterial({color:C(c2),roughness:.7,side:THREE.DoubleSide});M._sk.push(mm,mt);
   const nk=bone('neck_01');for(const [g,mat] of [[D.col.main,mm],[D.col.trim,mt]]){const o=new THREE.Mesh(g,mat);o.castShadow=true;o.name='collar';Object.defineProperty(o,'visible',{get:()=>hd.visible,set(){}});nk.add(o)}}
+ // butaca de kart: envuelve espalda y cadera hasta los omóplatos, con la forma tomada del cuerpo del piloto (no se ve la espalda desnuda de atrás)
+ {if(!T.seatG)T.seatG=kSeatG(P,b);const sm=new THREE.Mesh(T.seatG,M.kseat||(M.kseat=(()=>{const m=gmat('seat').clone();m.side=THREE.DoubleSide;return m})()));sm.name='kseat';sm.castShadow=true;b.add(sm)}
  return{P,D,hel,head:bone('Head'),A:[['l',1],['r',-1]].map(([S,s])=>({s,d:D.arm[S],u:bone('upperarm_'+S),l:bone('lowerarm_'+S),h:bone('hand_'+S),qh0:null}))}}
+function kSeatG(P,b){b.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(b.matrixWorld).invert(),w=n=>new THREE.Vector3().setFromMatrixPosition(P.getObjectByName(n).matrixWorld).applyMatrix4(inv);
+ const pel=w('pelvis'),sp3=w('spine_03'),ua=w('upperarm_l'),pts=[],v=new THREE.Vector3();
+ P.traverse(o=>{if(!o.isSkinnedMesh)return;const pos=o.geometry.attributes.position;for(let i=0;i<pos.count;i+=2){v.fromBufferAttribute(pos,i);o.boneTransform(i,v);v.applyMatrix4(o.matrixWorld).applyMatrix4(inv);pts.push(v.x,v.y,v.z)}});
+ const y0=pel.y-.07,y1=ua.y-.05,NS=10,NA=22,g=.022,TH=.014,spZ=y=>pel.z+(sp3.z-pel.z)*clamp((y-pel.y)/(sp3.y-pel.y),0,1.3),R=[];let pr=null,ph=null;
+ for(let r=0;r<NS;r++){const y=y0+(y1-y0)*r/(NS-1),zc=spZ(y)+.05;let rear=1e9,hw=0;
+  for(let i=0;i<pts.length;i+=3){if(Math.abs(pts[i+1]-y)>.03||pts[i+2]>zc-.03)continue;rear=Math.min(rear,pts[i+2]);hw=Math.max(hw,Math.abs(pts[i]))}
+  if(rear>1e8){rear=pr??spZ(y)-.12;hw=ph??.16}pr=rear;ph=hw;R.push({y,zc,rear,hw,fl:1+.04*(r/(NS-1))**2})}
+ // los brazos entran en el muestreo de los hombros: el ancho no supera 1,12 veces el de la zona lumbar
+ {const lim=R[Math.round((NS-1)*.35)].hw*1.12;for(const q of R)q.hw=Math.min(q.hw,lim)}
+ // casco de butaca de fibra: dos pieles separadas TH, borde superior redondeado y laterales más bajos que el respaldo
+ const pos=[],idx=[],nR=NA+1,P3=(o,r,a)=>{const q=R[r],t=-Math.PI/2+Math.PI*a/NA,s=Math.sin(t),c=Math.cos(t),u=r/(NS-1),y=y0+(q.y-y0)*(1-.3*s*s*u*u);
+   pos.push(s*(q.hw+g+o)*q.fl,y,q.zc-(q.zc-(q.rear-g-o))*c)};
+ for(const o of [0,TH])for(let r=0;r<NS;r++)for(let a=0;a<=NA;a++)P3(o,r,a);
+ const LIP=pos.length/3;for(let a=0;a<=NA;a++){const i=((NS-1)*nR+a)*3,j=(NS*nR+(NS-1)*nR+a)*3;pos.push((pos[i]+pos[j])/2*1.004,pos[i+1]+TH*.55,(pos[i+2]+pos[j+2])/2-.002)}
+ const O=NS*nR,q4=(i,j,k,l)=>idx.push(i,j,k,k,j,l);
+ for(let r=0;r<NS-1;r++)for(let a=0;a<NA;a++){const i=r*nR+a,j=i+nR;q4(i,i+1,j,j+1);q4(O+i,O+j,O+i+1,O+j+1)}
+ for(let a=0;a<NA;a++){const i=(NS-1)*nR+a;q4(i,i+1,LIP+a,LIP+a+1);q4(O+i,LIP+a,O+i+1,LIP+a+1)}
+ for(const a of [0,NA])for(let r=0;r<NS-1;r++){const i=r*nR+a,j=i+nR;a?q4(i,j,O+i,O+j):q4(i,O+i,j,O+j)}
+ for(const a of [0,NA]){const i=(NS-1)*nR+a;a?idx.push(i,LIP+a,O+i):idx.push(i,O+i,LIP+a)}
+ const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));G.setIndex(idx);G.computeVertexNormals();return G}
 const _q1=new THREE.Quaternion(),_q2=new THREE.Quaternion(),_q3=new THREE.Quaternion(),_qw=new THREE.Quaternion(),_qe=new THREE.Euler(),_ZA=V(0,0,1);
 function poseSk(m,steer){const T=m.T,K=m.pil,P=K.P,sc=P.scale.x;
  // cabeza: el giro y la visibilidad que game.js le da al grupo hd

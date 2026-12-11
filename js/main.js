@@ -41,7 +41,9 @@ function boot(){$('#ldp').style.width='55%';$('#ldt').textContent='Armando la pi
  if(S.car&&S.car.round>=4)S.car.round=3;
  applyQuality();
  setTimeout(()=>{preview(homeCat(),homeTrack());state='menu';updCam(.016);snapCam();warmGPU();state='load';$('#ldp').style.width='100%';
-  setTimeout(()=>{state='menu';renderMenu();show('menu');requestAnimationFrame(t=>{lastT=t;frame(t)})},220)},40)}
+  setTimeout(()=>{state='menu';renderMenu();requestAnimationFrame(t=>{lastT=t;frame(t);
+   // el menú (y la salida de la pantalla de carga, que es opaca) recién cuando su fondo ya está dibujado: sin pantallazo de la pista que precalienta la GPU
+   requestAnimationFrame(()=>requestAnimationFrame(()=>{if(state==='menu'&&(cur==='load'||!cur))show('menu')}))})},220)},40)}
 (document.fonts&&document.fonts.ready?Promise.race([Promise.all([document.fonts.ready,...['800 40px','700 40px','600 20px'].map(f=>document.fonts.load(f+' '+FD).catch(()=>0))]),new Promise(r=>setTimeout(r,2500))]):Promise.resolve()).then(()=>{$('#ldp').style.width='30%';$('#ldt').textContent='Cargando autos';return Promise.race([loadGLBs(homeCat()),new Promise(r=>setTimeout(r,15000))])}).then(()=>setTimeout(boot,30));
 
 /* ================= ganchos de prueba ================= */
