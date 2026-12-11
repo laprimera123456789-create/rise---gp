@@ -137,7 +137,7 @@ SCR.career={sel(e){renderCInfo(e.dataset.c)},act(e){const c=e.dataset.c;if(c==='
 function renderCareer(){const c=S.car,ci=c.ci,T=TRACKS[c.tracks[c.round]],st=standings(),me=st.findIndex(r=>r.me);
  $('#cCat').textContent=tr(CATS[ci].n)+L({es:', temporada ',en:', season '})+c.season+(teamOf(ci)?', '+teamOf(ci).n:'');
  $('#cList').innerHTML='<span class="cur"></span>'+[
-  ['run',L({es:'Fecha ',en:'Round '})+(c.round+1)+L({es:' de ',en:' of '})+c.tracks.length,tr(wkSes(c).n)],['garage','Garage',c.dev&&c.round===0?L({es:'Desarrollo abierto',en:'Development open'}):upgSum(ci)],['cal',L({es:'Calendario',en:'Calendar'}),SEASON[CATS[ci].id].s[LANG==='en'?'en':'es']],['champ','Campeonato',Object.keys(c.pts).length?ord(me+1)+L({es:' con ',en:' with '})+st[me].p:'Sin carreras'],['lad','Escalera',CATS[ci].sh]]
+  ['run',L({es:'Fecha ',en:'Round '})+(c.round+1)+L({es:' de ',en:' of '})+c.tracks.length,tr(wkSes(c).n)],['garage','Garage',c.dev&&c.round===0?L({es:'Desarrollo abierto',en:'Development open'}):upgSum(ci)],['cal',L({es:'Calendario',en:'Calendar'}),c.tracks.length+L({es:' fechas',en:' rounds'})],['champ','Campeonato',Object.keys(c.pts).length?ord(me+1)+L({es:' con ',en:' with '})+st[me].p:'Sin carreras'],['lad','Escalera',CATS[ci].sh]]
   .map(([k,a,b])=>`<button class="it" data-c="${k}">${a}<span class="v">${b}</span></button>`).join('');
  const i=selIx.career??0;$$('#cList .it').forEach((e,j)=>{e.classList.toggle('sel',j===i);e.style.setProperty('--i',j)});renderCInfo(['run','garage','cal','champ','lad'][i])}
 const upgSum=ci=>{const u=upsOf(ci),n=u.motor+u.trans+u.tires+u.brakes;return n?n+L({es:' de 20 mejoras',en:' of 20 upgrades'}):'Sin mejoras'};
@@ -182,6 +182,8 @@ function renderQTracks(){const tr=typeTracks(CATS[S.qs.cat].type),ci=S.qs.cat;
  $('#qTracks').innerHTML=tr.map(ti=>{const T=TRACKS[ti],b=S.best[T.id+'|'+CATS[ci].id];const md=medalOf(T.id,CATS[ci].id);return `<button class="it qt${ti===S.qs.tr?' on':''}" data-t="${ti}">${svgOf(T,'qmap')}<b>${T.n}</b><small>${flagEl(T.cc)}${dec(T.len/1000,2)} km</small><em>${medalSvg(md,15)}${b?'Récord '+fmt(b):'Sin récord'}</em></button>`}).join('');
  const on=$('#qTracks .on');if(on)requestAnimationFrame(()=>scrollIn(on,'center'))}
 // la columna derecha nunca se mete debajo de Largar: si no entra se compacta en pasos y, como último recurso, se desplaza
+function markMore(){for(const e of $$('.frame.on .info,.frame.on .qside,#sList')){const m=e.scrollHeight>e.clientHeight+4&&e.scrollTop+e.clientHeight<e.scrollHeight-4;e.classList.toggle('more-b',m);if(!e._mm){e._mm=1;e.addEventListener('scroll',markMore,{passive:true})}}}
+setInterval(()=>{if(state!=='race'&&state!=='countdown')markMore()},700);
 function fitQSide(){const q=$('#qSide');if(!q||cur!=='play')return;q.classList.remove('c1','c2','c3');
  for(const c of['c1','c2','c3']){if(q.scrollHeight<=q.clientHeight+1)break;q.classList.add(c)}}
 function renderQFacts(){try{rqf()}finally{requestAnimationFrame(fitQSide)}}

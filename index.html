@@ -16,7 +16,7 @@
    PICTURE: la escena 3D siempre a pantalla completa; la UI son listas y datos sobre un oscurecido
    COLOUR and TYPE: grafito, blanco y un solo acento rojo bandera #ff3b24; Quicksilver (RiseQS) para todo, Saira solo de respaldo
    LAYOUT: lista a la izquierda con cursor inclinado que se desliza, datos a la derecha, barra de teclas abajo */
-:root{color-scheme:dark;--vw:1vw;--vh:1vh;--ink:#f4f5f7;--mute:#a7adb6;--dim:#6d737c;--line:rgba(255,255,255,.15);--acc:#ff3b24;--e:cubic-bezier(.2,.8,.2,1);--hs:1}
+:root{color-scheme:dark;--vw:1vw;--vh:1vh;--ink:#f4f5f7;--mute:#a7adb6;--lo1:rgba(236,238,242,.5);--lo2:rgba(236,238,242,.5);--dim:#6d737c;--line:rgba(255,255,255,.15);--acc:#ff3b24;--e:cubic-bezier(.2,.8,.2,1);--hs:1}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;overflow:hidden;background:#0d0e11;color:var(--ink);font:500 16px/1.45 RiseQS,Saira,system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:none;overscroll-behavior:none}
 #gl{position:fixed;inset:0;width:100%;height:100%;display:block}
@@ -39,7 +39,19 @@ button:focus-visible{outline:2px solid #fff;outline-offset:3px}
 .wm{display:flex;align-items:center;gap:10px;font:800 22.1px/1 var(--fd);font-stretch:112.5%}
 .crumb{display:flex;align-items:center;gap:14px;font:700 19.7px/1 var(--fd);white-space:nowrap;font-stretch:112.5%}
 .crumb span{color:var(--mute);font-weight:600}
-.cr{display:flex;align-items:baseline;gap:10px;white-space:nowrap}.cr span{color:var(--mute);font-size:14px}.cr b{font:700 21.3px/1 var(--fd);font-variant-numeric:tabular-nums;font-stretch:112.5%}
+.cr{display:flex;align-items:baseline;gap:10px;white-space:nowrap}
+.top .crumb{min-width:0;flex:0 1 auto}.crumb>*{min-width:0;overflow:hidden;text-overflow:ellipsis}.crumb>.back{flex:none}.top .cr{flex:none}
+.it .v{min-width:0;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis}
+/* jerarquía por valor: la opción elegida y la sección actual van a valor pleno; el resto, un escalón abajo
+   (el recuadro rojo ya no es la única señal de dónde estás) */
+.list .it:not(.sel):not(.tl),#sList .it:not(.sel),#paList .it:not(.sel){color:var(--lo1)}
+.list .it:not(.sel) .v,#sList .it:not(.sel) .v,#paList .it:not(.sel) .v{color:var(--lo2)}
+.it.sel .v{color:#fff}
+.tab:not(.on){color:var(--lo1)}.tab:not(.on):hover{color:#fff}
+.crumb>span{color:var(--lo1)}.crumb>b{color:#fff}.top .cr>span{color:var(--lo1)}
+/* panel con más contenido abajo: se desvanece el borde para que se note que sigue */
+.more-b{-webkit-mask-image:linear-gradient(#000 calc(100% - 30px),transparent);mask-image:linear-gradient(#000 calc(100% - 30px),transparent)}
+html.w760 #cList .it{font-size:22px;min-height:46px;gap:10px;padding:4px 16px 4px 18px}html.w760 #cList .it .v{font-size:13px}html.w760 #career .crumb>span{display:none}.cr span{color:var(--mute);font-size:14px}.cr b{font:700 21.3px/1 var(--fd);font-variant-numeric:tabular-nums;font-stretch:112.5%}
 .back{border:1px solid var(--line);background:rgba(255,255,255,.04);min-height:40px;padding:0 14px;border-radius:2px;font:600 15px RiseQS,Saira;color:var(--ink)}
 .main{flex:1;display:flex;flex-direction:column;justify-content:center;gap:16px;min-height:0;position:relative}
 .split{flex-direction:row;align-items:center;justify-content:space-between;gap:24px}
@@ -98,7 +110,7 @@ kbd{display:inline-block;min-width:26px;padding:2px 7px;margin-right:6px;border:
 .tl .tt{position:absolute;left:16px;right:14px;bottom:12px;z-index:1;display:flex;flex-direction:column;gap:3px}
 .tl .tt b{font:800 clamp(21.3px,calc(4.2*var(--vw)),36.1px)/.95 var(--fd);letter-spacing:.005em;text-shadow:0 2px 14px rgba(0,0,0,.5);font-stretch:112.5%}
 .tl.sm .tt{left:12px;bottom:8px;gap:1px}.tl.sm .tt b{font-size:clamp(20px,calc(2.6*var(--vw)),30px)}
-.tl .tt small{font:500 13px/1.3 RiseQS,Saira;color:#d7dade;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tl .tt small{font:500 13px/1.3 RiseQS,Saira;color:#d7dade;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal}
 .it.tl.sel{transform:scale(1.035);filter:none;outline-color:#fff;z-index:2}
 .it.tl.sel img{transform:scale(1.08)}
 .it.tl:active{transform:scale(1.01)}
