@@ -1,9 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
-<rect width="1024" height="1024" fill="#0d0e11"/>
-<g fill="#f4f5f7">
-<path transform="translate(240.1,302.0) scale(2.5) skewX(-12)" d="M0 0 H136 Q178 0 178 42 V84 Q178 120 146 128 L182 200 H126 L94 132 H50 V200 H0 Z M50 46 H120 Q130 46 130 56 V76 Q130 86 120 86 H50 Z"/>
-</g>
-<g fill="#ff3b24">
-<path transform="translate(240.1,302.0) scale(2.5) skewX(-12)" d="M208.0 200.0 L260.0 200.0 L260.0 -70.0 L208.0 -44.0 Z"/>
-</g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-209.6 -255 670 670">
+<rect x="-209.6" y="-255" width="670" height="670" fill="#0d0e11"/>
+<g transform="skewX(-24)"><g fill="#f4f5f7" fill-rule="evenodd"><path d="M0 0 H188 Q232 0 232 44 V84 Q232 128 188 128 H84 V200 H0 Z M84 52 H136 Q148 52 148 64 V64 Q148 76 136 76 H84 Z"/><path d="M104.0 126.0 L180.0 126.0 L242.0 200.0 L162.0 200.0 Z"/></g><path fill="#ff3b24" d="M268 -40 L322 -40 L322 200 L268 200 Z"/></g>
 </svg>
