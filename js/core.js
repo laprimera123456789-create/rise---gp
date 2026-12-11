@@ -227,7 +227,7 @@ const HELM=['Franja','Rayo','Anillos','Picos','Mitad','Estrella'];
 
 /* ================= guardado ================= */
 const KEY='risegp.v4';
-const DSET={wk:0,gbox:0,btn:1,ssens:50,assist:true,steer:isTouch?1:0,tsens:50,tinv:false,auto:false,abs:false,line:false,diff:1,len:1,cam:0,mirror:false,hand:0,hud:1,unit:0,q:isTouch?2:1,qv:1,lang:'',eng:7,sfx:8,amb:6,mus:5,vib:true,ghost:1,quali:1,pod:1,tl:1};
+const DSET={wk:0,gbox:0,btn:1,ssens:50,assist:true,steer:isTouch?1:0,tsens:50,tinv:false,auto:false,abs:false,line:false,diff:1,len:1,cam:0,mirror:false,hand:0,hud:1,unit:0,q:isTouch?2:1,qv:1,lang:'',eng:7,sfx:8,amb:6,mus:5,vib:true,ghost:1,quali:1,pod:1,tl:1,sv:2};
 const DPIL={fn:'Alex',ln:'Romero',cc:'ar',num:17,hp:0,h1:1,h2:6,h3:2,vis:0,suit:1,made:false};
 // paleta del casco y el buzo: arranca con la de pintura (mismos índices que las partidas guardadas) y suma ocho tonos
 const HPAL=PAINT.concat([[0x101114,'Negro'],[0x14254f,'Azul marino'],[0x5b3cc4,'Violeta'],[0xe2417e,'Rosa'],[0x9ccc2c,'Lima'],[0x1fb5a8,'Turquesa'],[0xc9a13b,'Dorado'],[0xa9adb3,'Plata']]);
@@ -239,7 +239,7 @@ let S;
 try{let o=JSON.parse(localStorage.getItem(KEY)||'null');
  if(!o){const v3=JSON.parse(localStorage.getItem('risegp.v3')||'{}');o={coins:v3.coins,ups:v3.ups,color:v3.color,det:v3.det,gcat:v3.gcat,maxCat:v3.maxCat,set:v3.set};for(const k in o)if(o[k]===undefined)delete o[k]}
  S=Object.assign(JSON.parse(JSON.stringify(DEF)),o);S.set=Object.assign({},DSET,o.set);S.qs=Object.assign({},DEF.qs,o.qs);S.ups=Object.assign({},o.ups);S.qups=o.qups?Object.assign({},o.qups):JSON.parse(JSON.stringify(S.ups));S.best=Object.assign({},o.best);S.bs=Object.assign({},o.bs);S.pilot=Object.assign({},DPIL,o.pilot);
- if(!o.set||o.set.qv===undefined){S.set.q=Math.min(3,(o.set&&o.set.q!==undefined?o.set.q:DSET.q-1)+1);S.set.qv=1}if(S.set.steer===3)S.set.steer=1;if(!S.set.hv){S.set.mirror=false;S.set.hv=1}if(S.set.ssens<=2)S.set.ssens=[25,50,75][S.set.ssens]??50;if(S.set.tsens<=2)S.set.tsens=[25,50,75][S.set.tsens]??50;if(S.color>=PAINT.length)S.color=0;if(S.det>=DETC.length)S.det=0;if(!TRACKS[S.qs.tr])S.qs.tr=0}catch(e){S=JSON.parse(JSON.stringify(DEF))}
+ if(!o.set||o.set.qv===undefined){S.set.q=Math.min(3,(o.set&&o.set.q!==undefined?o.set.q:DSET.q-1)+1);S.set.qv=1}if(S.set.steer===3)S.set.steer=1;if(!S.set.hv){S.set.mirror=false;S.set.hv=1}if(o.set&&o.set.sv===undefined){if(S.set.ssens<=2)S.set.ssens=[25,50,75][S.set.ssens]??50;if(S.set.tsens<=2)S.set.tsens=[25,50,75][S.set.tsens]??50;S.set.ssens=Math.max(1,Math.round(S.set.ssens*.8))}S.set.sv=2;S.set.ssens=Math.min(100,Math.max(1,Math.round(+S.set.ssens)||50));S.set.tsens=Math.min(100,Math.max(1,Math.round(+S.set.tsens)||50));if(S.color>=PAINT.length)S.color=0;if(S.det>=DETC.length)S.det=0;if(!TRACKS[S.qs.tr])S.qs.tr=0}catch(e){S=JSON.parse(JSON.stringify(DEF))}
 // lo guardado puede venir de un código importado: los textos no pueden traer marcado y los números tienen que ser números
 (function cl(o,d){if(d>8)return;for(const k in o){const v=o[k];if(typeof v==='string')o[k]=v.replace(/[<>"`\\]/g,'').slice(0,200);else if(v&&typeof v==='object')cl(v,d+1)}})(S,0);
 S.pilot.num=clamp(parseInt(S.pilot.num,10)||17,2,99);S.coins=Math.max(0,+S.coins||0);if(!['','es','en'].includes(S.set.lang))S.set.lang='';

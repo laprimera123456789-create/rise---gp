@@ -68,10 +68,11 @@ const pad={steer:0,gas:0,brake:0,on:false,prev:[]};
 let arrowT=0,arrowD=0,arrowS=0;
 /* dirección del jugador, en tres etapas (como los esquemas táctiles de GRID Autosport y Real Racing):
    1) entrada: flechas digitales con rampa, volante y deslizar analógicos, inclinación o joystick;
-   2) sensibilidad 1–100 %: acorta la rampa de las flechas, endereza la curva de respuesta analógica y reduce los grados de inclinación;
+   2) sensibilidad 1–100 % (80 = tope de la escala vieja): acorta la rampa de las flechas, endereza la curva de respuesta analógica y reduce los grados de inclinación;
    3) velocidad: a baja velocidad la rampa es más corta (horquillas), a fondo más larga (estabilidad). La física ya limita el giro al agarre disponible,
       así que tope de dirección a alta velocidad = curva al límite, nunca un trompo por pulsar de más. */
-const sensF=()=>clamp((S.set.ssens??50)/100,.01,1);
+// escala recalibrada (v19): 80 % equivale al tope anterior; de 80 a 100 sigue la misma curva, más rápida, para quien la quiera
+const sensF=()=>clamp((S.set.ssens??50)/80,.0125,1.25);
 const SSN=()=>{const s=sensF();return{ramp:2.0*Math.pow(.3/2.0,s),ex:2.0-s,gain:Math.pow(100/55,s)}};
 const curveS=(v,ex)=>Math.sign(v)*Math.pow(Math.abs(v),ex);
 function tiltSteer(){if(!tilt.ok)return null;let a=tilt.ang-(tilt.ref??0);while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;a*=180/Math.PI;if(S.set.tinv)a=-a;const mx=34-22*clamp((S.set.tsens??50)/100,0,1);return clamp((Math.abs(a)<1.2?0:a-Math.sign(a)*1.2)/mx,-1,1)}

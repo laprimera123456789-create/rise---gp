@@ -359,7 +359,16 @@ function pilPrep(g){const sc=g.scene;sc.updateMatrixWorld(true);
    au:la.position.clone().normalize(),al:ha.position.clone().normalize(),l1:la.position.length(),l2:ha.position.length()}};
  const hd=sc.getObjectByName('Head');
  sc.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false}});
- return{sc,HG,hb,shm,hc,arm:{l:arm('l'),r:arm('r')},hq0:hd.quaternion.clone(),hqw:hd.getWorldQuaternion(new THREE.Quaternion())}}
+ return{sc,HG,hb,shm,hc,arm:{l:arm('l'),r:arm('r')},hq0:hd.quaternion.clone(),hqw:hd.getWorldQuaternion(new THREE.Quaternion()),col:pilCollar(sc)}}
+/* cuello del buzo: el modelo deja la nuca abierta en V hasta los omóplatos y desde atrás se veía el cuello y la espalda.
+   Un buzo de competición cierra con un cuello alto todo alrededor; este anillo elíptico (medido sobre el cuello del modelo, en su pose de
+   referencia) va colgado del hueso del cuello, así acompaña el cuerpo sin deformarse. Base metida dentro de los hombros, ribete arriba. */
+function pilCollar(sc){let sk=null;sc.traverse(o=>{if(o.isSkinnedMesh&&!sk)sk=o.skeleton});const i=sk.bones.findIndex(b=>b.name==='neck_01');if(i<0)return null;
+ const inv=sk.boneInverses[i],cz=-.05,N=32;
+ const ring=prof=>{const pos=[],idx=[];prof.forEach(([y,rx,rz],r)=>{for(let k=0;k<=N;k++){const a=k/N*Math.PI*2;pos.push(Math.sin(a)*rx,y,cz+Math.cos(a)*rz)}
+   if(r)for(let k=0;k<N;k++){const a=(r-1)*(N+1)+k,b=a+N+1;idx.push(a,b,a+1,a+1,b,b+1)}});
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.applyMatrix4(inv);g.computeVertexNormals();return g};
+ return{main:ring([[1.47,.118,.106],[1.5,.112,.1],[1.55,.1,.09],[1.6,.093,.084],[1.613,.092,.083]]),trim:ring([[1.611,.092,.083],[1.628,.09,.081]])}}
 // clon con esqueleto propio (mismo criterio que SkeletonUtils.clone)
 function skClone(src){const c=src.clone(),bm={},sm=[];c.traverse(o=>{if(o.isBone)bm[o.name]=o});src.traverse(o=>{if(o.isSkinnedMesh)sm.push(o)});let i=0;
  c.traverse(o=>{if(o.isSkinnedMesh){const s=sm[i++];o.bind(new THREE.Skeleton(s.skeleton.bones.map(b=>bm[b.name]),s.skeleton.boneInverses),s.bindMatrix)}});return c}
@@ -377,10 +386,12 @@ function pilKart(T,ci,M,c2,b,hd){const D=(T.lo&&PILL)||PIL,P=skClone(D.sc),PK=DR
  P.scale.setScalar(T.pilK.k*ks);P.position.copy(T.pilK.off).multiplyScalar(ks);
  const su=M.suitb.clone();su.skinning=true;const col=new THREE.MeshStandardMaterial({color:C(c2),roughness:.7,skinning:true,vertexColors:true});M._sk=[su,col];
  let hel=null;P.traverse(o=>{if(o.name==='helmet')hel=o;if(!o.isMesh)return;const n=o.material.name;
-  if(o.isSkinnedMesh)o.material=n==='suitb'?su:n==='paint2'?col:n==='glove'?skMat('glove',0x0b0c0e,.8):n==='bala'?skMat('bala',0x17181b,.9):skMat('boot',0x0c0c0e,.5);
+  if(o.isSkinnedMesh)o.material=n==='suitb'||n==='paint2'&&D.col?su:n==='paint2'?col:n==='glove'?skMat('glove',0x0b0c0e,.8):n==='bala'?skMat('bala',0x0b0c0e,.95):skMat('boot',0x0c0c0e,.5);
   else o.material=n==='helmet'?M.helmet:n==='paint2'?(M.hstripe||M.paint2):n==='visor'?(M.visor||gmat('visor')):gmat('black')});
  // el casco sigue la visibilidad del grupo hd (cámara a bordo, espejos, repetición)
  Object.defineProperty(hel,'visible',{get:()=>hd.visible,set(){}});b.add(P);const bone=n=>P.getObjectByName(n);
+ if(D.col){const mm=new THREE.MeshStandardMaterial({color:M.suitb.color,roughness:.78,side:THREE.DoubleSide}),mt=new THREE.MeshStandardMaterial({color:C(c2),roughness:.7,side:THREE.DoubleSide});M._sk.push(mm,mt);
+  const nk=bone('neck_01');for(const [g,mat] of [[D.col.main,mm],[D.col.trim,mt]]){const o=new THREE.Mesh(g,mat);o.castShadow=true;o.name='collar';Object.defineProperty(o,'visible',{get:()=>hd.visible,set(){}});nk.add(o)}}
  return{P,D,hel,head:bone('Head'),A:[['l',1],['r',-1]].map(([S,s])=>({s,d:D.arm[S],u:bone('upperarm_'+S),l:bone('lowerarm_'+S),h:bone('hand_'+S),qh0:null}))}}
 const _q1=new THREE.Quaternion(),_q2=new THREE.Quaternion(),_q3=new THREE.Quaternion(),_qw=new THREE.Quaternion(),_qe=new THREE.Euler(),_ZA=V(0,0,1);
 function poseSk(m,steer){const T=m.T,K=m.pil,P=K.P,sc=P.scale.x;
