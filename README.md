@@ -1,0 +1,56 @@
+# Rise GP
+
+Juego de carreras en 3D para el navegador, pensado primero para el celular. Arrancás en karting cadete y subís categoría por categoría hasta la Fórmula 1: calendario real, clasificación, boxes, neumáticos, daños y escuderías que te ofrecen contrato según cómo corrés.
+
+**Jugar:** https://laprimera123456789-create.github.io/rise---gp/
+
+Se juega con el celular en horizontal. En la compu se juega con teclado o con joystick.
+
+## Controles en el celular
+
+Los modos y la sensibilidad se cambian en **Ajustes › Controles**.
+
+| Modo | Cómo se maneja |
+|---|---|
+| Flechas | Tocás izquierda o derecha. El giro crece mientras mantenés, y toques cortos dan correcciones finas. |
+| Volante | Arrastrás el volante en pantalla. |
+| Inclinación | Inclinás el celular. |
+
+La sensibilidad va de 1 % a 100 %. El 50 % es el punto de partida recomendado.
+
+## Estructura
+
+| Carpeta | Contenido |
+|---|---|
+| `index.html` | Página del juego, estilos e interfaz |
+| `js/` | Lógica: física, pistas, carrera, interfaz, sonido |
+| `lib/` | Three.js r128 y sus módulos de ejemplo (copias locales sin cambios) |
+| `models/` | Autos, karts, piloto y tribunas (glTF en formato compacto propio) |
+| `tex/`, `img/` | Texturas, logo, fotos del menú y banderas |
+| `snd/` | Música del menú |
+| `fonts/` | Tipografía Quicksilver en formato web |
+| `licenses/` | Textos de licencia de componentes de terceros |
+
+No hace falta compilar nada. Para probarlo en tu compu servís la carpeta con cualquier servidor estático, por ejemplo `python3 -m http.server`, y abrís `http://localhost:8000`.
+
+## Partidas guardadas
+
+El progreso queda en el navegador (localStorage). Desde **Ajustes › Datos** se puede exportar como código o archivo y cargarlo en otro dispositivo. Al cargar, el juego descarta cualquier texto con marcado y valida los números.
+
+## Créditos y licencias de terceros
+
+| Recurso | Autor | Licencia |
+|---|---|---|
+| Three.js r128 | three.js authors | MIT, ver `licenses/three.js-MIT.txt` |
+| Cuerpo del piloto: «Universal Base Characters» | Quaternius | CC0 |
+| Casco: «Racing helmet» (visera, franja y colores modificados) | mizucorp4, Sketchfab | CC BY 4.0 |
+| Texturas de superficie | Poly Haven | CC0 |
+| Trazados de los circuitos de Fórmula: bacinger/f1-circuits | Tomislav Bacinger | MIT, ver `licenses/f1-circuits-MIT.txt` |
+| Trazados de kartódromos y tribunas | colaboradores de OpenStreetMap | ODbL |
+| Tipografía Quicksilver (con tildes y ñ agregadas) | Darrell Flood | Uso personal y comercial libre. No se permite redistribuir los archivos de la fuente por separado. |
+
+La música, los modelos de los autos y karts, el logo y el resto del código son propios del juego.
+
+Los nombres de circuitos y categorías se usan solo como referencia. El juego no tiene relación con la FIA, la Fórmula 1 ni ninguna otra organización.
+
+© 2026 Rise GP. Todos los derechos reservados, salvo los componentes de terceros listados arriba.

@@ -1,0 +1,39 @@
+'use strict';
+/* ================= dirección de carrera: auto de seguridad virtual y límites de pista =================
+   VSC: cuando un auto pierde la nariz y quedan restos en la pista, Dirección de Carrera neutraliza la carrera.
+   Todos quedan limitados a ~50 % de su velocidad máxima (el tope solo pesa en rectas y curvas rápidas, como el delta real),
+   sin DRS. Parar en boxes cuesta menos tiempo relativo, así que la IA con neumáticos gastados aprovecha.
+   Límites de pista: cada salida con ventaja (sin perder velocidad, sin pasar por la grava) es una advertencia.
+   Tres advertencias = bandera blanca y negra; desde la cuarta, 5 s cada una. La vuelta con salida no cuenta como récord. */
+const VSC={on:false,t:0,f:.5,n:0,warn:false};
+const vscOk=()=>RC&&RC.dmg&&(RC.mode==='race'||RC.mode==='career')&&state==='race'&&!SIM;
+function vscReset(){VSC.on=false;VSC.t=0;VSC.n=0;VSC.warn=false;vscHud()}
+function vscDebris(k){if(!vscOk()||VSC.on||raceT<6)return;const lead=ranking()[0];if(lead&&lead.lap>=laps)return;
+ if(VSC.n>=2||rnd()>.75)return;// no siempre: a veces los restos quedan fuera de la trazada
+ setTimeout(()=>{if(!vscOk()||VSC.on)return;vscStart()},1200+rnd()*900)}
+function vscStart(){VSC.on=true;VSC.n++;VSC.t=16+rnd()*7;VSC.warn=false;
+ flash(L({es:'Auto de seguridad virtual: bajá el ritmo',en:'Virtual safety car: slow down'}),2400,true);snd('deny');vscHud();
+ // con la carrera neutralizada, la parada cuesta menos: la IA con desgaste entra en esta vuelta
+ if(RC.pit)for(const k of karts){if(k.ai&&k!==player&&!k.pitDone&&!k.pitReq&&!k.fin&&k.tw>.45&&k.lap<laps)k.pitReq=true}
+ if(RC.pit&&player&&!player.pitDone&&!player.pitReq&&player.lap<laps)setTimeout(()=>{if(VSC.on&&state==='race'&&!player.pitReq&&!player.pitPh)flash(L({es:'Parada barata: tocá Boxes',en:'Cheap stop: tap Pits'}),2000,true)},2600)}
+function vscTick(dt){if(!VSC.on)return;if(state!=='race'&&state!=='done'){return}VSC.t-=dt;
+ if(VSC.t<3.2&&!VSC.warn){VSC.warn=true;if(!SIM)flash(L({es:'El VSC termina',en:'VSC ending'}),1600,true)}
+ if(VSC.t<=0){VSC.on=false;debClear();if(!SIM){flash(L({es:'Bandera verde',en:'Green flag'}),1500,true);snd('go')}vscHud()}}
+function vscCap(k,vmax){return VSC.on&&!k.pitPh?Math.min(vmax,k.st.vmax*VSC.f):vmax}
+function vscHud(){const e=document.getElementById('hVsc');if(e)e.classList.toggle('on',VSC.on);const h=document.getElementById('hud');if(h)h.classList.toggle('vsc',VSC.on)}
+
+// límites de pista. Nivel: 0 sin control, 1 normal (fuera del piano), 2 estricto (las cuatro ruedas pasan la línea blanca)
+const tlLevel=()=>RC&&(RC.mode==='race'||RC.mode==='career')?(S.set.tl??1):0;
+function tlCheck(k,dt){const lv=tlLevel();if(!lv||state!=='race'||k.pitPh||k.fin||k.lap<1)return;
+ const ad=Math.abs(k.d),hw=k.T.type==='kart'?.62:.95,out=lv===2?ad>trk.W/2+hw+.12:k.off,back=ad<trk.W/2+(lv===2?hw:.3),v=Math.abs(k.vf);
+ if(!k.tlx){if(out&&v>9){k.tlx={t:0,v0:v,gv:false}}return}
+ const x=k.tlx;x.t+=dt;if(k.gv)x.gv=true;
+ if(back){k.tlx=null;if(x.t>=.25&&!x.gv&&v>x.v0*.6)tlStrike(k)}
+ else if(x.t>6)k.tlx=null}
+function tlStrike(k){k.tlN=(k.tlN||0)+1;k.tlInv=true;const n=k.tlN;
+ if(n>=4)k.tlPen=(k.tlPen||0)+5;
+ if(k!==player||SIM)return;
+ if(n<3)flash(L({es:`Límites de pista: advertencia ${n} de 3`,en:`Track limits: warning ${n} of 3`}),1700,true);
+ else if(n===3)flash(L({es:'Bandera blanca y negra: una más y son 5 s',en:'Black and white flag: one more is 5 s'}),2200,true);
+ else flash(L({es:`Penalización de 5 s por límites de pista (${k.tlPen} s)`,en:`5 s penalty for track limits (${k.tlPen} s)`}),2200,true);
+ vib(40)}

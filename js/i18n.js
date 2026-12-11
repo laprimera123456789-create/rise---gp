@@ -1,0 +1,27 @@
+'use strict';
+/* ================= idioma =================
+   El juego está escrito en español. Para otro idioma, cada texto que aparece en pantalla pasa por tr():
+   primero se busca la frase exacta en el diccionario y, si no está, se prueban los patrones (frases con
+   números o nombres adentro). Un observador traduce solo todo lo que el juego escribe en la página, así
+   que el resto del código no cambia. Cambiar de idioma recarga el juego. */
+const LANGS=[['es','Español'],['en','English']];
+let LANG=(()=>{try{const o=JSON.parse(localStorage.getItem('apexkart.v4')||'null');if(o&&o.set&&(o.set.lang==='es'||o.set.lang==='en'))return o.set.lang}catch(e){}
+ return'es'})();  // español por defecto; el inglés se elige en Ajustes
+if(!LANGS.some(l=>l[0]===LANG))LANG='es';
+const I18N={},I18R={};
+const MISS=new Set();
+function tr(s){if(LANG==='es'||typeof s!=='string')return s;const k=s.trim();if(!k||!/[A-Za-zÁÉÍÓÚáéíóúÑñ]/.test(k))return s;
+ const d=I18N[LANG];if(d){const v=d[k];if(v!==undefined)return v===k?s:s.replace(k,v)}
+ const R=I18R[LANG];if(R)for(const[re,f]of R){const m=k.match(re);if(m)return s.replace(k,typeof f==='function'?f(...m):k.replace(re,f))}
+ MISS.add(k);return s}
+// texto armado en el código con variables: L({es:`...`,en:`...`})
+const L=o=>o[LANG]??o.es;
+// traducción automática del DOM
+const TRA=['placeholder','title','aria-label'];
+function trNode(n){if(LANG==='es')return;if(n.nodeType===3){if(n.__tr===n.data)return;const t=tr(n.data);if(t!==n.data)n.data=t;n.__tr=n.data;return}
+ if(n.nodeType!==1||n.tagName==='SCRIPT'||n.tagName==='STYLE')return;for(const a of TRA)if(n.hasAttribute&&n.hasAttribute(a)){const v=n.getAttribute(a),t=tr(v);if(t!==v)n.setAttribute(a,t)}
+ for(let c=n.firstChild;c;c=c.nextSibling)trNode(c)}
+function i18nStart(){if(LANG==='es')return;document.documentElement.lang=LANG;trNode(document.body);document.title=tr(document.title);
+ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')trNode(m.target);else for(const n of m.addedNodes)trNode(n)}}).observe(document.body,{childList:true,subtree:true,characterData:true})}
+// ordinales: 1º, 2º… en español; 1st, 2nd… en inglés
+function ordL(n){if(LANG==='en'){const s=n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th';return n+s}return n+'º'}

@@ -1,0 +1,59 @@
+'use strict';
+/* ================= bucle principal ================= */
+let lastT=performance.now(),audState='',fpsAcc=0,fpsN=0,fpsLow=0,dynS=1,dynA=0,dynN=0,dynHi=0;
+// resolución dinámica: baja de a 10 % si no llega a 50 cuadros y vuelve a subir cuando sobra margen
+// resolución dinámica: mide de a 2 s; baja 10 % tras dos ventanas lentas seguidas y sube solo con mucho margen.
+// cambiar el tamaño del lienzo cuesta un cuadro, así que se hace pocas veces y nunca en las curvas de los primeros segundos
+let dynLo=0;function dynRes(dt){if(raceT<4)return;dynA+=dt;dynN++;if(dynA<2)return;const fps=dynN/dynA;dynA=0;dynN=0;let n=dynS;
+ if(fps<(S.set.fps60===false?27:50)){if(++dynLo>=2){dynLo=0;n=Math.max(.6,dynS-.1)}}else dynLo=0;
+ if(fps>58&&dynS<1){if(++dynHi>=4){dynHi=0;n=Math.min(1,dynS+.1)}}else dynHi=0;if(n!==dynS){dynS=n;R.setPixelRatio(PR*dynS);fxResize()}}
+const _cr=V(),_cf=V();
+// pantallas de 120 Hz o más: en celular se dibuja un cuadro sí y otro no (60 por segundo). La física va aparte a 120 Hz,
+// así que el manejo no cambia, y el teléfono gasta la mitad de batería y calienta menos (lo que más tira abajo el rendimiento al rato de jugar)
+let rafN=0,rafA=0,rafHi=false,rafOdd=0,rafPrev=0;
+function frame(now){requestAnimationFrame(frame);
+ if(rafN<90){if(rafPrev){rafA+=now-rafPrev;rafN++;if(rafN===90)rafHi=isTouch&&rafA/90<9.6}rafPrev=now}
+ if(rafHi&&(rafOdd^=1))return;
+ const dt=Math.min(.05,(now-lastT)/1000);lastT=now;
+ interpOff();pollPad();if(!trk||!player)return;
+ const racing=['countdown','race','done','results'].includes(state);
+ if(state==='countdown'){updCountdown(dt);const i=playerInput(dt);player.thr=i.thr;for(const k of karts)if(k.ai)k.thr=0}
+ if(racing){raceTick(dt);interpOn()}
+ const live=state!=='paused';
+ if(state==='replay')repUpdate(dt);
+ for(const k of karts)syncKart(k,live?dt:0);crewUpdate(live?dt:0);
+ updPuffs(live?dt:0);if(state==='podium')podUpdate(dt);updCam(dt);
+ if(['countdown','race','done'].includes(state)&&cur==='hud'){updHUD(dt);updTouchWidgets(dt)}
+ // sonido según el estado
+ if(AU.ac){const rp=state==='replay',mw=!racing&&!rp&&state!=='garage'&&state!=='paused';if(mw!==MUS.on)musicWant(mw);
+  if(racing&&cur!=='pause'){cam.getWorldDirection(_cf);_cr.crossVectors(_cf,UP).normalize();audioFrame(dt,player,karts.filter(k=>k!==player),cam.position,_cr,_cf,state==='results'?.12:0);audState='race'}
+  else if(rp&&!REP.pause){const k=karts[REP.ki]||player;cam.getWorldDirection(_cf);_cr.crossVectors(_cf,UP).normalize();audioFrame(dt,k,karts.filter(o=>o!==k),cam.position,_cr,_cf,0);audState='race'}
+  else if(state==='garage'){if(audState!=='garage'){audioQuiet();audioVehicle(player.ci);audState='garage'}blip=Math.max(0,blip-dt*1.8);audioIdle(player,blip*blip)}
+  else if(audState!=='quiet'){audioQuiet();audState='quiet'}}
+ if(window.stuSync)stuSync();cockMirror();drawScene();renderMirror();
+ // calidad adaptativa: si el teléfono no llega a 40 cuadros sostenidos, baja un escalón una sola vez
+ if(racing&&state==='race'&&!document.hidden)dynRes(dt);
+ if(racing&&state==='race'){fpsAcc+=dt;fpsN++;if(fpsAcc>4){const fps=fpsN/fpsAcc;fpsAcc=0;fpsN=0;if(fps<38&&S.set.q<3&&fpsLow<1){fpsLow++;S.set.q++;save();applyQuality();flash('Calidad gráfica ajustada para más fluidez',1600)}}}}
+
+/* ================= arranque ================= */
+i18nStart();
+function boot(){$('#ldp').style.width='55%';$('#ldt').textContent='Armando la pista';
+ if(S.car&&S.car.round>=4)S.car.round=3;
+ applyQuality();
+ setTimeout(()=>{preview(homeCat(),homeTrack());state='menu';updCam(.016);snapCam();$('#ldp').style.width='100%';
+  setTimeout(()=>{renderMenu();show('menu');requestAnimationFrame(t=>{lastT=t;frame(t)})},220)},40)}
+(document.fonts&&document.fonts.ready?Promise.race([Promise.all([document.fonts.ready,...['800 40px','700 40px','600 20px'].map(f=>document.fonts.load(f+' '+FD).catch(()=>0))]),new Promise(r=>setTimeout(r,2500))]):Promise.resolve()).then(()=>{$('#ldp').style.width='30%';$('#ldt').textContent='Cargando autos';return Promise.race([loadGLBs(homeCat()),new Promise(r=>setTimeout(r,15000))])}).then(()=>setTimeout(boot,30));
+
+/* ================= ganchos de prueba ================= */
+// sim(ti,ci,diff,skill): corre una carrera completa sin dibujar, con el jugador manejado por la IA
+if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)||/[?&]dev\b/.test(location.search))window.__apex={get state(){return state},get karts(){return karts},get trk(){return trk},get S(){return S},get player(){return player},CATS,TRACKS,
+ startRace,finishRace,toMenu,openPlay,openGarage,openCareer,openSettings:()=>{backTo='menu';openSettings()},pause,careerNext,nav,
+ ff(sec,auto=true){AUTOP=auto;if(auto)player.ai=player.ai||{off:0,tOff:0,skill:.96};if(state==='countdown'){cdT=.001;updCountdown(.01)}for(let i=0;i<sec*60;i++)raceTick(1/60);for(const k of karts)syncKart(k,1/60);raceCamT=5;for(let i=0;i<30;i++)updCam(.1);snapCam();AUTOP=false;if(!player.fin&&auto)player.ai=null},
+ sim(ti,ci,diff=1,skill=.95,lapsN){const sd=S.set.diff;S.set.diff=diff;SIM=true;
+  try{startRace({mode:'race',ci,ti,laps:lapsN||lapsFor(ci,ti),field:makeField(ci,hashS('sim'+ti+ci+diff))});state='race';raceT=0;player.ai={off:0,tOff:0,skill};
+   let t=0,off=0;while(!player.fin&&t<900){raceTick(1/60);t+=1/60;if(player.off)off+=1/60;if(state==='done')state='race'}
+   while(karts.some(k=>!k.fin)&&t<1200){raceTick(1/60);t+=1/60}
+   const rk=karts.slice().sort((a,b)=>raceEstimate(a)-raceEstimate(b));
+   return{track:TRACKS[ti].id,cat:CATS[ci].id,diff,skill,pos:rk.indexOf(player)+1,best:+player.best.toFixed(3),total:+player.ft.toFixed(2),win:+raceEstimate(rk[0]).toFixed(2),winner:rk[0].name,
+    order:rk.map(k=>k.short).join(' '),lapLen:Math.round(trk.L),off:+off.toFixed(1)}}
+  finally{SIM=false;S.set.diff=sd;state='menu';preview(homeCat());}}};
