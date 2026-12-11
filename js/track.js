@@ -142,8 +142,8 @@ function buildTrack(ti,tod){
   // carteles PIT con flecha hacia el lado de boxes: 300, 200 y 100 m antes de que se abra el carril, y en la nariz
   const rgt=(-tz[pL0]*nx[pL0]+tx[pL0]*nz[pL0])*sg>0,bG=G('pitBrd2',()=>new THREE.BoxGeometry(4.4,2.5,.16)),lgG=G('pitLeg2',()=>new THREE.BoxGeometry(.16,3.4,.16));
   for(const d of[300,200,100,0]){const i=d?(pL0-pEN-Math.round(d/ds)+N)%N:pL0,off=d?Math.max(WV+2.6,pRoad(i)+3.2):wo+.25,o=sg*off,x=px[i]+nx[i]*o,z=pz[i]+nz[i]*o;if(d&&near(x,z,24)<off-1.5)continue;
-   const tm=lam(0xffffff,{map:pitTex((rgt?'r':'l')+d)}),b=mesh(bG,[stl,stl,stl,stl,tm,stl],true,false);b.userData.keep=true;b.position.set(x,H[i]+(d?4.6:3.6),z);b.rotation.y=Math.atan2(tx[i],tz[i])+Math.PI;
-   for(const q of[-1.6,1.6]){const lg=mesh(lgG,stl,false,false);lg.userData.keep=true;lg.scale.y=d?1:.75;lg.position.set(x+nx[i]*q,H[i]+(d?1.7:1.28),z+nz[i]*q)}}
+   const tm=lam(0xffffff,{map:pitTex((rgt?'r':'l')+d)}),b=mesh(bG,[stl,stl,stl,stl,tm,stl],true,false);b.userData.keep=true;const k=d?1:.5;b.scale.set(k,k,1);b.position.set(x,H[i]+(d?4.6:2.45),z);b.rotation.y=Math.atan2(tx[i],tz[i])+Math.PI;
+   for(const q of d?[-1.6,1.6]:[-.48,.48]){const lg=mesh(lgG,stl,false,false);lg.userData.keep=true;lg.scale.y=d?1:.75;lg.position.set(x+nx[i]*q,H[i]+(d?1.7:1.28),z+nz[i]*q)}}
   // PIT pintado sobre el carril de entrada
   {const i=(pL0-Math.round(pEN*.22))%N,o=sg*(pSep(i)+pRoad(i))/2,m=mesh(G('pitPaint',()=>new THREE.PlaneGeometry(3,6.4)),new THREE.MeshLambertMaterial({map:pitTex('paint'),transparent:true,depthWrite:false,...po(-4,-6)}),false,true);m.userData.keep=true;m.rotation.order='YXZ';m.rotation.set(-Math.PI/2,Math.atan2(tx[i],tz[i])+Math.PI,0);m.position.set(px[i]+nx[i]*o,H[i]+.05,pz[i]+nz[i]*o)}}
  // largada: línea, grilla y pórtico con semáforo
@@ -162,9 +162,13 @@ function buildTrack(ti,tod){
   for(let x2=-wd/2+1;x2<=wd/2-1;x2+=Math.max(8,wd/4)){const p=new THREE.Mesh(new THREE.BoxGeometry(.35,rows*.7+3.4,.35),steel);p.position.set(x2,(rows*.7+3.4)/2,-rows*1.2+.4);p.castShadow=true;tb.add(p)}
   const roof=new THREE.Mesh(new THREE.BoxGeometry(wd+2,.3,rows*1.2+3.5),lam(rc));roof.position.set(0,rows*.7+3.5,-rows*.6+.3);roof.rotation.x=-.06;roof.castShadow=true;tb.add(roof);return tb};
  // tribunas reales del circuito (OpenStreetMap): todas en dos mallas (estructura y público) para no sumar llamadas de dibujo
+ // toda tribuna (real o generada): la huella entera, con escalones, columnas y el techo que vuela 2 m al frente, tiene que quedar detrás del muro
+ // y lejos de cualquier otro tramo; si no entra se corre hacia atrás (hasta 30 m) y, si tampoco, no se pone
+ const clr=W/2+RUN+1.5,fits=(x0,z0,ln,dp,ry)=>{const c=Math.cos(ry),s=Math.sin(ry);for(let a=-ln/2-1;a<=ln/2+1.01;a+=Math.max(2,ln/24))for(let b=-dp-1;b<=2.21;b+=Math.max(1.5,(dp+3.2)/8))if(near(x0+a*c+b*s,z0-a*s+b*c,clr+2)<clr)return false;return true};
+ const fitBack=(x,z,ln,dp,ry)=>{for(let back=0;back<=30;back+=3){const x0=x-Math.sin(ry)*back,z0=z-Math.cos(ry)*back;if(fits(x0,z0,ln,dp,ry))return[x0,z0]}return null};
  const RS=typeof STANDS!=='undefined'&&STANDS[T.id];
  if(RS&&RS.length){const sp=[],cp=[],cu=[],e4=new THREE.Matrix4(),eq=new THREE.Quaternion(),UPV=V(0,1,0);let bi=1e9;
-  for(const[fx,fz,ln,dp,ry,hh]of RS){if(near(fx,fz,30)<W/2+RUN+.5)continue;const rows=Math.max(2,Math.min(isF?18:6,Math.round(dp/1.25))),rd=dp/rows,rh=Math.max(.55,Math.min(.8,(hh||rows*.9)/rows/1.35)),top=rows*rh,rc=roofC[Math.abs(Math.round(fx*7+fz*3))%4];
+    for(let[fx,fz,ln,dp,ry,hh]of RS){const fb=fitBack(fx,fz,ln,dp,ry);if(!fb)continue;[fx,fz]=fb;const rows=Math.max(2,Math.min(isF?18:6,Math.round(dp/1.25))),rd=dp/rows,rh=Math.max(.55,Math.min(.8,(hh||rows*.9)/rows/1.35)),top=rows*rh,rc=roofC[Math.abs(Math.round(fx*7+fz*3))%4];
    eq.setFromAxisAngle(UPV,ry);e4.compose(V(fx,0,fz),eq,V(1,1,1));const add=(g,c)=>{g.applyMatrix4(e4);sp.push([g,c])};
    for(let r=0;r<rows;r++)add(new THREE.BoxGeometry(ln,rh*(r+1),rd).translate(0,rh*(r+1)/2,-rd*(r+.5)),0xb9bcc2);
    add(new THREE.BoxGeometry(ln,top+2.2,.4).translate(0,(top+2.2)/2,-dp),0xb0b3b8);
@@ -177,20 +181,26 @@ function buildTrack(ti,tod){
   if(stand&&bi>(isF?300:120))stand=null}
  else{
  {const so=W/2+RUN+11,sG=-pitS||place(so,36,10);
-  if(sG){const o=sG*so,x=px[0]+nx[0]*o,z=pz[0]+nz[0]*o;mkStand(x,z,head+sG*Math.PI/2,isF?90:34,isF?8:6,0xff3b24);excl.push([x,z,isF?52:30]);stand=[x,z]}}
+  if(sG){const o=sG*so,ry=head+sG*Math.PI/2,rows=isF?8:6;let put=null;
+   // en una recta curva (Mónaco) la tribuna larga no entra: se acorta antes de resignarla
+   for(const wd of isF?[90,70,50,36]:[34,26,20]){const fb=fitBack(px[0]+nx[0]*o,pz[0]+nz[0]*o,wd,rows*1.2,ry);if(fb){put=[fb[0],fb[1],wd];break}}
+   if(put){mkStand(put[0],put[1],ry,put[2],rows,0xff3b24);excl.push([put[0],put[1],put[2]*.58]);stand=[put[0],put[1]]}}}
  const cs=brakeZ.slice().sort((a,b)=>b.a-a.a);let nst=0;
  for(const b of cs){if(nst>=(RS?0:isF?5:2))break;const i=(b.i+Math.round((isF?30:10)/ds))%N,s=-b.s,off=WV+(isF?14:9),x=px[i]+nx[i]*s*off,z=pz[i]+nz[i]*s*off,wd=isF?50:22;
-  if(near(x,z,80)<off-3||excl.some(e=>Math.hypot(x-e[0],z-e[1])<e[2]+wd/2))continue;let ok=true;for(const t of[-wd/2,wd/2]){if(near(x+tx[i]*t,z+tz[i]*t,80)<off-6)ok=false}if(!ok)continue;
-  mkStand(x,z,Math.atan2(-nx[i]*s,-nz[i]*s),wd,isF?7:5,roofC[nst%4]);excl.push([x,z,wd*.6]);nst++}}
+  if(near(x,z,80)<off-3||excl.some(e=>Math.hypot(x-e[0],z-e[1])<e[2]+wd/2))continue;const ry=Math.atan2(-nx[i]*s,-nz[i]*s),rows=isF?7:5,fb=fitBack(x,z,wd,rows*1.2,ry);if(!fb)continue;
+  mkStand(fb[0],fb[1],ry,wd,rows,roofC[nst%4]);excl.push([fb[0],fb[1],wd*.6]);nst++}}
  // edificio de boxes
  let pitBld=false;const sP=isF?pitS:(-(stand?Math.sign((stand[0]-px[0])*nx[0]+(stand[1]-pz[0])*nz[0]):0)||place(pitO,40,9));
- if(sP&&near(px[0]+nx[0]*sP*(pitO+5),pz[0]+nz[0]*sP*(pitO+5),60)>=pitO-2){const pb=new THREE.Group(),o=sP*(pitO+4.5);pitBld=isF&&sP===pitS;pb.position.set(px[0]+nx[0]*o,0,pz[0]+nz[0]*o);pb.rotation.y=head+sP*Math.PI/2;grp.add(pb);excl.push([pb.position.x,pb.position.z,isF?90:26]);
-  const wd=isF?160:40,hh=isF?7:4.4,wall=lam(0xeceef0),dark=lam(0x1d2026),b=new THREE.Mesh(new THREE.BoxGeometry(wd,hh,12),wall);b.position.set(0,hh/2,-6);b.castShadow=b.receiveShadow=true;pb.add(b);
+ // ancho del edificio: el más grande cuya huella (con el alero) no pise ningún tramo de la pista
+ const pbW=(()=>{if(!sP)return 0;const o=sP*(pitO+4.5),bx=px[0]+nx[0]*o,bz=pz[0]+nz[0]*o,ry=head+sP*Math.PI/2,c=Math.cos(ry),sn=Math.sin(ry);
+  for(let w=isF?160:40;w>=(isF?60:24);w-=isF?20:8){let ok=true;for(let a=-w/2-1;a<=w/2+1.01&&ok;a+=4)for(const b of[1.5,-6,-12.5])if(near(bx+a*c+b*sn,bz-a*sn+b*c,pitO+6)<pitO+2.5){ok=false;break}if(ok)return w}return 0})();
+ if(pbW){const pb=new THREE.Group(),o=sP*(pitO+4.5);pitBld=isF&&sP===pitS&&pbW>=124;pb.position.set(px[0]+nx[0]*o,0,pz[0]+nz[0]*o);pb.rotation.y=head+sP*Math.PI/2;grp.add(pb);excl.push([pb.position.x,pb.position.z,isF?90:26]);
+  const wd=pbW,hh=isF?7:4.4,wall=lam(0xeceef0),dark=lam(0x1d2026),b=new THREE.Mesh(new THREE.BoxGeometry(wd,hh,12),wall);b.position.set(0,hh/2,-6);b.castShadow=b.receiveShadow=true;pb.add(b);
   const nd=Math.floor(wd/5.2),tc=[0xff3b24,0x1f4fd6,0x16935a,0xf2c230,0x2b2e34,0xf07a1a,0x0d7f8c,0xeceef0];for(let i=0;i<nd;i++){const d=new THREE.Mesh(new THREE.PlaneGeometry(4.3,3.4),dark);d.position.set(-wd/2+2.6+i*5.2,1.7,.02);pb.add(d);if(isF){const t=new THREE.Mesh(new THREE.PlaneGeometry(4.3,.7),lam(tc[(i>>1)%8]));t.position.set(-wd/2+2.6+i*5.2,3.9,.02);pb.add(t)}}
   const r2=new THREE.Mesh(new THREE.BoxGeometry(wd+2,.35,14),lam(0x2b2e34));r2.position.set(0,hh+.15,-5.5);r2.castShadow=true;pb.add(r2);
   if(isF){const up=new THREE.Mesh(new THREE.BoxGeometry(wd*.6,4,8),lam(0xdfe2e6));up.position.set(0,hh+2.3,-7);up.castShadow=true;pb.add(up);const gl=new THREE.Mesh(new THREE.PlaneGeometry(wd*.6-1,2.4),std(0x2a3442,.15,.6));gl.position.set(0,hh+2.4,-2.98);pb.add(gl)}
   const st=new THREE.Mesh(new THREE.BoxGeometry(wd,.12,.9),lam(0xff3b24));st.position.set(0,hh-.6,.1);pb.add(st)}
- if(pitS){const cw=i=>inPit(i,pitS)&&(!pitBld||Math.min(i,N-i)*ds>82)&&wallOK(i,pitS,pitO+5.6);vwall(pitS,pitO+5.1,1.05,conM,cw,4);vwall(pitS,pitO+5.3,3.6,fM,cw,1.6).castShadow=false}
+ if(pitS){const cw=i=>inPit(i,pitS)&&(!pitBld||Math.min(i,N-i)*ds>pbW/2+2)&&wallOK(i,pitS,pitO+5.6);vwall(pitS,pitO+5.1,1.05,conM,cw,4);vwall(pitS,pitO+5.3,3.6,fM,cw,1.6).castShadow=false}
  // alambrado frente a la tribuna principal, carteles de frenado, puestos de banderilleros y publicidad
  for(const s of[-1,1]){const ok=i=>(i<Math.round(80/ds)||i>N-Math.round(80/ds))&&wallOK(i,s,WV+1.7)&&!inPitX(i,s);vwall(s,WV+1.2,isF?4:3.4,fM,ok,1.6).castShadow=false}
  if(isF){const bG=G('brdG',()=>new THREE.BoxGeometry(1.3,1.3,.12)),legG=G('brdL',()=>new THREE.BoxGeometry(.1,1.1,.1)),bms={};
@@ -225,7 +235,7 @@ function buildTrack(ti,tod){
  const nTree=Math.round(T.tree*(E.dense||1)*(night?.5:1)*(S.set.q===3?.55:S.set.q===0?1.25:1)),spread=isF?260:100;
  const spot=()=>{if(rr()<.75){const i=rr()*N|0,s=rr()<.5?1:-1,o=s*(WV+6+Math.pow(rr(),1.6)*(isF?200:70));return[px[i]+nx[i]*o,pz[i]+nz[i]*o]}return[minx-spread+rr()*(maxx-minx+2*spread),minz-spread+rr()*(maxz-minz+2*spread)]};
  const[tiM,tiD]=UQ?treeMats():[null,null];for(const[gk,share]of E.tr){const n=Math.round(nTree*share),im=new THREE.InstancedMesh(UQ?treeImpGeo(gk):TG[gk],UQ?tiM:treeM,n);if(UQ)im.customDepthMaterial=tiD;im.userData.keep=true;let c=0;for(let a=0;a<n*8&&c<n;a++){const[x,z]=spot();if(!freeAt(x,z,W/2+RUN+7))continue;const s=.75+rr()*.7;q.setFromAxisAngle(UP,rr()*6.3);im.setMatrixAt(c,m4.compose(pv.set(x,0,z),q,sv.set(s,s*(0.9+rr()*.3),s)));im.setColorAt(c,new THREE.Color().setScalar(.82+rr()*.3));c++}im.count=c;im.castShadow=true;im.receiveShadow=true;im.userData.nl=1;grp.add(im)}
- if(E.rocks||E.dunes){const n=isF?220:90,im=new THREE.InstancedMesh(E.dunes?G('dune',()=>merge([[ico(1,1).scale(1,.32,1),0xd8c9a0]])):rock,treeM,n);im.userData.keep=true;let c=0;for(let a=0;a<n*8&&c<n;a++){const[x,z]=spot();if(!freeAt(x,z,W/2+RUN+3))continue;const s=E.dunes?6+rr()*16:.5+rr()*2.4;q.setFromEuler(new THREE.Euler(E.dunes?0:rr()*.5,rr()*6,E.dunes?0:rr()*.5));im.setMatrixAt(c,m4.compose(pv.set(x,E.dunes?-.5:s*.25,z),q,sv.set(s,s,s)));im.setColorAt(c,new THREE.Color().setScalar(.85+rr()*.25));c++}im.count=c;im.castShadow=!E.dunes;im.receiveShadow=true;im.userData.nl=1;grp.add(im)}
+ if(E.rocks||E.dunes){const n=isF?220:90,im=new THREE.InstancedMesh(E.dunes?G('dune',()=>merge([[ico(1,1).scale(1,.32,1),0xd8c9a0]])):rock,treeM,n);im.userData.keep=true;let c=0;for(let a=0;a<n*8&&c<n;a++){const[x,z]=spot(),s=E.dunes?6+rr()*16:.5+rr()*2.4;if(!freeAt(x,z,W/2+RUN+3+s))continue;/* el radio del médano (hasta 22 m) también cuenta: el borde no toca la pista */q.setFromEuler(new THREE.Euler(E.dunes?0:rr()*.5,rr()*6,E.dunes?0:rr()*.5));im.setMatrixAt(c,m4.compose(pv.set(x,E.dunes?-.5:s*.25,z),q,sv.set(s,s,s)));im.setColorAt(c,new THREE.Color().setScalar(.85+rr()*.25));c++}im.count=c;im.castShadow=!E.dunes;im.receiveShadow=true;im.userData.nl=1;grp.add(im)}
  // noche: torres de iluminación (mástil, cabezal con paneles LED orientado a la pista y su destello) y una máscara en planta
  // de la zona iluminada que oscurece el pasto, los cerros y los árboles lejos de la pista
  if(night){const hp=[],lp=[],gp=[],mp=[],ph=isF?22:13,hw=isF?3.6:2.4,hh=isF?1.5:1,mo=isF?5:3,lo2=WV+mo,step=Math.round((isF?44:26)/ds),eu=new THREE.Euler(0,0,0,'YXZ');
@@ -303,7 +313,10 @@ function landmarks(T,o){const{grp,mesh,lam,std,px,pz,nx,nz,tx,tz,N,W,WV,near,rr,
    const roof=new THREE.Mesh(new THREE.RingGeometry(R2*.62,R2*1.04,48),lam(0xf2f3f4,{side:THREE.DoubleSide}));roof.rotation.x=-Math.PI/2;roof.position.y=31;g.add(roof);
    const fld=new THREE.Mesh(new THREE.PlaneGeometry(R2*.9,R2*.5),lam(0x3f9a46));fld.rotation.x=-Math.PI/2;fld.position.y=1.1;g.add(fld);
    for(let k=0;k<8;k++){const a=k/8*Math.PI*2,m=new THREE.Mesh(new THREE.CylinderGeometry(.8,.8,40,6),lam(0xeceef0));m.position.set(Math.cos(a)*R2*1.02,20,Math.sin(a)*R2*1.02);g.add(m)}excl.push([h.x,h.z,R2+12])}
-  else if(t==='hotel'){const p=at(f,1,0),span=W+2*WV,len=180,bm=lam(0xeceef0),gm=night?glow(0x7a5cff,1.1):std(0xc8d0da,.3,.5);g.position.set(p.x,0,p.z);g.rotation.y=p.h;
+  else if(t==='hotel'){const p=at(f,1,0),span=W+2*WV,bm=lam(0xeceef0),hc=Math.cos(p.h),hs=Math.sin(p.h);
+   // los dos edificios son rectos y la pista curva por debajo: se acortan hasta que ninguno pise la escapatoria
+   const clear=L2=>{for(const sx of[-1,1])for(let a=span/2+5;a<=span/2+39;a+=4)for(let b=-L2/2;b<=L2/2;b+=5){const x=sx*a;if(near(p.x+x*hc+b*hs,p.z-x*hs+b*hc,WV+3)<WV+1)return false}return true};
+   const len=[180,150,120,90,70,50].find(clear)||40,gm=night?glow(0x7a5cff,1.1):std(0xc8d0da,.3,.5);g.position.set(p.x,0,p.z);g.rotation.y=p.h;
    for(const sx of[-1,1]){const b=new THREE.Mesh(new THREE.BoxGeometry(34,30,len),bm);b.position.set(sx*(span/2+22),15,0);b.castShadow=true;g.add(b)}
    const br=new THREE.Mesh(new THREE.BoxGeometry(span+8,6,22),bm);br.position.set(0,27,0);g.add(br);
    const sh=new THREE.Mesh(new THREE.SphereGeometry(1,40,12,0,Math.PI*2,0,Math.PI/2),gm);sh.scale.set(span/2+60,22,len/2+30);sh.position.y=30;g.add(sh)}
