@@ -345,52 +345,88 @@ const _ck1=V(),_ck2=V(),_ckU=V(0,1,0);
 let CKM=null;function ckMats(){if(CKM)return CKM;
  const wv=ctex(64,64,(g,w,h)=>{g.fillStyle='#15171a';g.fillRect(0,0,w,h);for(let y=0;y<4;y++)for(let x=0;x<4;x++){g.fillStyle=(x+y)%2?'#1d2024':'#131518';g.fillRect(x*16,y*16,16,16);g.fillStyle='rgba(255,255,255,.035)';g.fillRect(x*16,y*16+((x+y)%2?2:10),16,3)}});
  wv.wrapS=wv.wrapT=THREE.RepeatWrapping;
- const S=(c,r,mt,e)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:mt||0,emissive:e||0,emissiveIntensity:e?.3:1});
- return CKM={cf:new THREE.MeshStandardMaterial({map:wv,roughness:.36,metalness:.25}),rb:S(0x1b1c1f,.92),al:S(0xb9bec6,.3,.85),glove:new THREE.MeshStandardMaterial({color:0x141518,roughness:.9,envMapIntensity:.35}),btn:new THREE.MeshStandardMaterial({vertexColors:true,roughness:.45,emissive:0x202020})}}
-const CKB=[0xff3b24,0x2f7bff,0xf2c230,0x33e07a,0xf4f5f7,0xff8a1a];
+ const S=(c,r,mt)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:mt||0});
+ return CKM={cf:new THREE.MeshStandardMaterial({map:wv,roughness:.36,metalness:.25}),rb:S(0x1c1d20,.93),al:S(0xa9aeb6,.32,.85),
+  glove:new THREE.MeshStandardMaterial({color:0xe4e6ea,roughness:.78}),gdk:S(0x2a2d33,.85),tub:new THREE.MeshStandardMaterial({color:0x0f1013,roughness:.75,side:THREE.BackSide}),btn:new THREE.MeshStandardMaterial({vertexColors:true,roughness:.4,emissive:0x1a1a1a})}}
+// botones y perillas (colores de volante real) y aros de color de las perillas
+const CKB=[0xff3b24,0x2f7bff,0xf2c230,0x33e07a,0xf4f5f7,0xff8a1a,0xb04cff,0x1fd1e0],CKR=[0xf2c230,0xf4f5f7,0xff3b24,0x2f7bff];
+// volante de fórmula (27 cm de lado a lado, como los reales): placa de carbono con mentón para las perillas
+function ckBodyGeo(){return G('ckBody2',()=>{const sh=new THREE.Shape();
+ sh.moveTo(-.062,-.064);sh.lineTo(.062,-.064);sh.quadraticCurveTo(.08,-.064,.086,-.046);sh.lineTo(.097,-.03);sh.lineTo(.097,.036);sh.quadraticCurveTo(.094,.052,.07,.058);
+ sh.quadraticCurveTo(0,.068,-.07,.058);sh.quadraticCurveTo(-.094,.052,-.097,.036);sh.lineTo(-.097,-.03);sh.lineTo(-.086,-.046);sh.quadraticCurveTo(-.08,-.064,-.062,-.064);
+ const g=new THREE.ExtrudeGeometry(sh,{depth:.022,bevelEnabled:true,bevelThickness:.004,bevelSize:.004,bevelSegments:2,curveSegments:10});g.translate(0,0,-.011);
+ const p=g.attributes.position,uv=g.attributes.uv;for(let i=0;i<p.count;i++)uv.setXY(i,p.getX(i)*16,p.getY(i)*16);return g})}
+// empuñadura con forma de mano (más gruesa al medio), de goma
+const ckGripGeo=()=>G('ckGrip2',()=>new THREE.LatheGeometry([[0,-.068],[.014,-.067],[.02,-.058],[.023,-.03],[.025,0],[.024,.03],[.02,.055],[.013,.064],[0,.066]].map(([r,y])=>new THREE.Vector2(r,y)),16));
+// recorte del habitáculo: el modelo tiene una pared negra a la altura de las rodillas que, desde los ojos, tapaba la mitad
+// de abajo del volante y los antebrazos. Para la vista de cabina se usa una copia de esas mallas sin los triángulos de ese hueco.
+function ckCarve(m,skip){const T=m.T,out=[],v=new THREE.Vector3(),c=new THREE.Vector3(),M=new THREE.Matrix4();m.g.updateMatrixWorld(true);const ib=new THREE.Matrix4().copy(m.b.matrixWorld).invert();
+ const inBox=p=>Math.abs(p.x)<.25&&p.z>T.swP.z-.38&&p.z<T.swP.z+.05&&p.y>T.swP.y-.22&&p.y<T.swP.y+.055;
+ m.b.traverse(o=>{if(!o.isMesh||!o.geometry||!o.visible||!o.material.color||o.material.map)return;const mc=o.material.color;if(mc.r+mc.g+mc.b>.06)return;for(let q=o;q&&q!==m.b;q=q.parent)if(skip.includes(q))return;
+  const ge=o.geometry,pa=ge.attributes.position;if(!pa)return;M.multiplyMatrices(ib,o.matrixWorld);
+  const dn=pa.normalized?(pa.array instanceof Int16Array?32767:pa.array instanceof Int8Array?127:pa.array instanceof Uint16Array?65535:pa.array instanceof Uint8Array?255:1):1;
+  const P=i=>v.fromBufferAttribute(pa,i).multiplyScalar(1/dn).applyMatrix4(M),idx=ge.index?ge.index.array:null,n=idx?idx.length:pa.count,keep=[];let cut=0;
+  for(let t=0;t<n;t+=3){const a=idx?idx[t]:t,b=idx?idx[t+1]:t+1,d=idx?idx[t+2]:t+2;c.copy(P(a)).add(P(b)).add(P(d)).multiplyScalar(1/3);if(inBox(c))cut++;else keep.push(a,b,d)}
+  if(!cut)return;const cg=new THREE.BufferGeometry();for(const k in ge.attributes)cg.setAttribute(k,ge.attributes[k]);cg.setIndex(keep);cg.boundingSphere=ge.boundingSphere;
+  out.push({o,orig:ge,cut:cg})});return out}
 function cockKit(m){const T=m.T;if(T.type!=='f'||m.ck)return;const g=new THREE.Group();g.visible=false;
- const K=ckMats(),glove=K.glove,arm=m.M.suitb||m.M.suit||glove;
- // volante propio (27 cm, como los reales): cuerpo de carbono con el borde de arriba en arco, empuñaduras de goma, botones y perillas
- const wh=new THREE.Group();wh.visible=false;
- wh.add(new THREE.Mesh(G('ckBody',()=>{const sh=new THREE.Shape(),W=.112,Hh=.058;sh.moveTo(-W+.02,-Hh);sh.lineTo(W-.02,-Hh);sh.quadraticCurveTo(W,-Hh,W,-Hh+.02);sh.lineTo(W,Hh-.026);sh.quadraticCurveTo(W*.55,Hh+.012,0,Hh+.012);sh.quadraticCurveTo(-W*.55,Hh+.012,-W,Hh-.026);sh.lineTo(-W,-Hh+.02);sh.quadraticCurveTo(-W,-Hh,-W+.02,-Hh);
-  const g=new THREE.ExtrudeGeometry(sh,{depth:.026,bevelEnabled:true,bevelThickness:.004,bevelSize:.004,bevelSegments:2,curveSegments:10});g.translate(0,0,-.013);
-  const p=g.attributes.position,uv=g.attributes.uv;for(let i=0;i<p.count;i++)uv.setXY(i,p.getX(i)*16,p.getY(i)*16);return g}),K.cf));
- for(const sx of[1,-1]){const gr=new THREE.Mesh(G('ckGrip',()=>new THREE.CylinderGeometry(.021,.021,.115,14)),K.rb);gr.position.set(sx*.124,-.004,0);wh.add(gr);
-  for(const sy of[1,-1]){const cp=new THREE.Mesh(G('ckCap',()=>new THREE.SphereGeometry(.021,14,7,0,Math.PI*2,0,Math.PI/2)),K.rb);cp.position.set(sx*.124,-.004+sy*.0575,0);cp.rotation.x=sy<0?Math.PI:0;cp.scale.y=.6;wh.add(cp)}}
- for(let i=0;i<6;i++){const b=new THREE.Mesh(G('ckBtn',()=>new THREE.CylinderGeometry(.0075,.0075,.008,12).rotateX(Math.PI/2)),K.btn);b.userData.c=CKB[i];
-  const sx=i<3?-1:1,j=i%3;b.position.set(sx*(.068+(j===1?.012:0)),.028-j*.026,-.017);wh.add(b)}
- for(const sx of[-.03,0,.03]){const r=new THREE.Mesh(G('ckRot',()=>new THREE.CylinderGeometry(.011,.012,.012,14).rotateX(Math.PI/2)),K.al);r.position.set(sx,-.044,-.018);wh.add(r)}
- const cv=document.createElement('canvas');cv.width=200;cv.height=100;const tx=new THREE.CanvasTexture(cv);tx.encoding=THREE.sRGBEncoding;tx.anisotropy=2;
- const scr=new THREE.Mesh(new THREE.PlaneGeometry(.09,.045),new THREE.MeshBasicMaterial({map:tx,toneMapped:false}));scr.rotation.y=Math.PI;scr.position.set(0,.006,-.0175);wh.add(scr);
- // guantes: dorso del lado del piloto, cuatro dedos que abrazan la empuñadura por delante y el pulgar apoyado en la cara del volante
- const hands=[];for(const sx of[1,-1]){const h=new THREE.Mesh(G('ckGlove',()=>new THREE.SphereGeometry(1,14,10)),glove);h.scale.set(.027,.047,.02);h.position.set(sx*.128,.002,-.022);wh.add(h);hands.push(h.position.clone());
-  for(let f=0;f<4;f++){const fg=new THREE.Mesh(G('ckFing',()=>new THREE.TorusGeometry(.0235,.0088,6,10,Math.PI*1.2)),glove);fg.rotation.set(Math.PI/2,sx>0?-.25:Math.PI*.05,0);fg.position.set(sx*.124,.03-f*.0175,0);wh.add(fg)}
-  const th=new THREE.Mesh(G('ckThumb',()=>new THREE.CylinderGeometry(.0085,.0095,.034,8).rotateZ(Math.PI/2)),glove);th.position.set(sx*.1,.03,-.017);th.rotation.y=sx*.35;wh.add(th)}
- // todas las piezas chicas se funden en una malla por material (de ~30 dibujos a 5): en celulares cada dibujo cuesta
- const geos=[],by=new Map();for(const o of wh.children.slice()){if(o===scr||!o.isMesh||o.geometry===G('ckBody'))continue;o.updateMatrix();
-  let q=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();q.applyMatrix4(o.matrix);
-  if(o.userData.c!==undefined){const cl=new THREE.Color(o.userData.c).convertSRGBToLinear(),n=q.attributes.position.count,A=new Float32Array(n*3);for(let i=0;i<n;i++)cl.toArray(A,i*3);q.setAttribute('color',new THREE.BufferAttribute(A,3))}
-  if(!by.has(o.material))by.set(o.material,[]);by.get(o.material).push(q);wh.remove(o)}
+ const K=ckMats(),glove=K.glove,arm=m.M.suit||m.M.suitb||K.gdk,parts=[],put=(geo,mat,x,y,z,rx,ry,rz,sx,sy,sz,col)=>{const o=new THREE.Mesh(geo,mat);o.position.set(x,y,z);o.rotation.set(rx||0,ry||0,rz||0);if(sx)o.scale.set(sx,sy,sz);if(col!==undefined)o.userData.c=col;parts.push(o);return o};
+ const wh=new THREE.Group();wh.visible=false;wh.add(new THREE.Mesh(ckBodyGeo(),K.cf));
+ // levas de cambio detrás del volante (asoman a los costados) y empuñaduras
+ for(const sx of[1,-1]){put(G('ckPad',()=>new THREE.BoxGeometry(.05,.075,.004)),K.cf,sx*.083,.022,.022,0,0,sx*.12);put(ckGripGeo(),K.rb,sx*.118,-.002,.001,0,0,sx*.06)}
+ // botones: dos columnas por lado, redondos y rectangulares
+ const BR=G('ckBtnR',()=>new THREE.CylinderGeometry(.0062,.0062,.007,12).rotateX(Math.PI/2)),BQ=G('ckBtnQ',()=>new THREE.BoxGeometry(.013,.0085,.006));
+ [[.056,.036,0],[.076,.024,1],[.056,.012,2],[.076,0,3],[.058,-.014,4],[.078,-.026,5]].forEach(([x,y,i],j)=>{for(const sx of[1,-1])put(j%3===2?BQ:BR,K.btn,sx*x,y,-.016,0,0,0,0,0,0,CKB[(i+(sx<0?4:0))%CKB.length])});
+ // perillas: cuatro abajo en el mentón y dos arriba, cada una con su aro de color
+ const KN=G('ckKnob',()=>new THREE.CylinderGeometry(.0085,.0095,.012,16).rotateX(Math.PI/2)),RG=G('ckRing',()=>new THREE.TorusGeometry(.0098,.0016,6,18));
+ [[-.045,-.048],[-.015,-.05],[.015,-.05],[.045,-.048],[-.075,.042],[.075,.042]].forEach(([x,y],i)=>{put(KN,K.al,x,y,-.019);put(RG,K.btn,x,y,-.0155,0,0,0,0,0,0,CKR[i%4])});
+ // marco oscuro de la pantalla
+ put(G('ckBez',()=>new THREE.BoxGeometry(.084,.062,.004)),K.gdk,0,.004,-.0145);
+ const cv=document.createElement('canvas');cv.width=240;cv.height=176;const tx=new THREE.CanvasTexture(cv);tx.encoding=THREE.sRGBEncoding;tx.anisotropy=4;
+ const scr=new THREE.Mesh(new THREE.PlaneGeometry(.078,.057),new THREE.MeshBasicMaterial({map:tx,toneMapped:false}));scr.rotation.y=Math.PI;scr.position.set(0,.004,-.0168);scr.renderOrder=2;wh.add(scr);
+ // guantes blancos: dorso, cuatro dedos que abrazan la empuñadura, pulgar sobre la cara del volante y puño oscuro
+ const hands=[];for(const sx of[1,-1]){const h=put(G('ckGlove',()=>new THREE.SphereGeometry(1,16,12)),glove,sx*.121,.004,-.026,0,0,0,.029,.05,.021);hands.push(new THREE.Vector3(sx*.124,-.02,-.026));
+  for(let f=0;f<4;f++)put(G('ckFing',()=>new THREE.TorusGeometry(.0255,.0092,8,12,Math.PI*1.25)),glove,sx*.118,.034-f*.0185,.001,Math.PI/2,sx>0?-.3:Math.PI*.05,0);
+  put(G('ckThumb',()=>new THREE.CylinderGeometry(.009,.01,.036,10)),glove,sx*.094,.03,-.02,0,sx*.35,Math.PI/2);
+  put(G('ckKnuck',()=>new THREE.BoxGeometry(.008,.036,.004)),K.gdk,sx*.13,.006,-.046,0,sx*-.5,0)}
+ // todas las piezas chicas se funden en una malla por material (de ~70 dibujos a 6): en celulares cada dibujo cuesta
+ const geos=[],by=new Map();for(const o of parts){o.updateMatrix();let q=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();q.applyMatrix4(o.matrix);if(q.attributes.uv2)q.deleteAttribute('uv2');
+  if(!q.attributes.uv)q.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(q.attributes.position.count*2),2));
+  if(o.material===K.btn){const cl=new THREE.Color(o.userData.c).convertSRGBToLinear(),n=q.attributes.position.count,A=new Float32Array(n*3);for(let i=0;i<n;i++)cl.toArray(A,i*3);q.setAttribute('color',new THREE.BufferAttribute(A,3))}
+  if(!by.has(o.material))by.set(o.material,[]);by.get(o.material).push(q)}
  for(const[mt,list]of by){const q=mergeColor(list);list.forEach(x=>x.dispose());geos.push(q);wh.add(new THREE.Mesh(q,mt))}
  // el volante del jugador va un poco más cerca del piloto que el del modelo y mira a los ojos (inclinado hacia atrás)
- wh.position.set(0,.035,-.07);wh.rotation.x=.34;m.sw.add(wh);
- const arms=[];for(const sx of[1,-1]){const a=new THREE.Mesh(G('ckArm',()=>new THREE.CylinderGeometry(.025,.035,1,12).translate(0,.5,0)),arm);g.add(a);arms.push({a,s:sx})}
- m.b.add(g);m.ck={g,wh,scr,hands,arms,geos,cv,ctx:cv.getContext('2d'),tx,t:0,key:'',own:m.sw.children.filter(o=>o!==wh)}}
-function cockKitShow(m,on){const c=m.ck;if(!c||c.on===on)return;c.on=on;c.g.visible=on;c.wh.visible=on;for(const o of c.own)o.visible=!on}
+ wh.position.set(0,.03,-.115);wh.rotation.x=.42;m.sw.add(wh);
+ // interior que se ve por el hueco: columna de dirección, tablero bajo con su pantalla apagada y las rodillas del piloto
+ const sp=T.swP,iparts=[],iput=(geo,mat,x,y,z,rx,sx,sy,sz)=>{const o=new THREE.Mesh(geo,mat);o.position.set(x,y,z);o.rotation.x=rx||0;if(sx)o.scale.set(sx,sy,sz);o.updateMatrix();iparts.push([o,mat])};
+ // casco interior (piso y paredes, visto desde adentro): el piso del modelo solo se ve desde abajo y por el hueco se veía el suelo
+ iput(G('ckTub',()=>new THREE.BoxGeometry(.5,.42,.8)),K.tub,0,sp.y-.17,sp.z-.02);
+ iput(G('ckCol',()=>new THREE.CylinderGeometry(.018,.022,.3,12).rotateX(Math.PI/2)),K.al,0,sp.y-.02,sp.z+.12,-.42);
+ iput(G('ckDash',()=>new THREE.BoxGeometry(.4,.2,.03)),K.cf,0,sp.y-.06,sp.z+.2,-.25);
+ for(const sx of[1,-1]){iput(G('ckKnee',()=>new THREE.SphereGeometry(1,16,12)),arm,sx*.085,sp.y-.13,sp.z+.02,0,.07,.07,.09);
+  iput(G('ckThigh',()=>new THREE.CylinderGeometry(.068,.075,.42,14).rotateX(Math.PI/2)),arm,sx*.085,sp.y-.19,sp.z-.18,-.32)}
+ const ib=new Map();for(const[o,mt]of iparts){let q=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();q.applyMatrix4(o.matrix);if(!q.attributes.uv)q.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(q.attributes.position.count*2),2));if(!ib.has(mt))ib.set(mt,[]);ib.get(mt).push(q)}
+ for(const[mt,list]of ib){const q=mergeColor(list);list.forEach(x=>x.dispose());geos.push(q);g.add(new THREE.Mesh(q,mt))}
+ const arms=[];for(const sx of[1,-1]){const a=new THREE.Mesh(G('ckArm',()=>new THREE.CylinderGeometry(.027,.037,1,14).translate(0,.5,0)),arm);g.add(a);arms.push({a,s:sx})}
+ const carve=ckCarve(m,[m.sw,m.hd,g].filter(Boolean));
+ m.b.add(g);m.ck={g,wh,scr,hands,arms,geos,carve,cv,ctx:cv.getContext('2d'),tx,t:0,key:'',own:m.sw.children.filter(o=>o!==wh)}}
+function cockKitShow(m,on){const c=m.ck;if(!c||c.on===on)return;c.on=on;c.g.visible=on;c.wh.visible=on;for(const o of c.own)o.visible=!on;for(const k of c.carve)k.o.geometry=on?k.cut:k.orig}
 // antebrazos: del guante a un codo fijo al costado del cuerpo (siguen al aro sin rotar con él)
 function cockKitTick(m,k,dt){const c=m.ck;if(!c||!c.g.visible)return;
  for(let i=0;i<2;i++){const A=c.arms[i];if(!i)c.wh.updateWorldMatrix(true,false);_ck1.copy(c.hands[i]);c.wh.localToWorld(_ck1);m.b.worldToLocal(_ck1);_ck2.set(A.s*.24,m.T.swP.y-.16,m.T.swP.z-.2);
   const d=Math.max(.05,_ck1.distanceTo(_ck2)-.03);A.a.position.copy(_ck2);A.a.scale.set(1,d,1);A.a.quaternion.setFromUnitVectors(_ckU,_ck1.sub(_ck2).normalize())}
  c.t-=dt;if(c.t>0)return;c.t=1/15;
- const en=CATS[k.ci].en,f=clamp((k.rpm-en.red*.55)/(en.red*.42),0,1),n=Math.round(f*14),sp=Math.round(Math.abs(k.vf)*3.6*(S.set.unit?.6214:1)),gr=k.gear<0?'R':k.gear===0?'N':String(k.gear),key=n+'|'+gr+'|'+sp;
- if(key===c.key)return;c.key=key;const x=c.ctx,W=200,H=100;x.fillStyle='#050607';x.fillRect(0,0,W,H);
- // luces de cambio: verdes, rojas y azules (la última fila azul titila en el corte), como los volantes reales
- const blink=n>=14&&(performance.now()/90|0)%2;for(let i=0;i<14;i++){const on=i<n&&!blink,cx=10+i*13.85;x.fillStyle=on?(i<5?'#2fd35a':i<10?'#ff3b24':'#4f8bff'):'#16191d';x.beginPath();x.arc(cx,10,5,0,6.3);x.fill()}
- x.fillStyle='#14171b';x.fillRect(64,22,72,74);x.fillStyle='#fff';x.font='700 62px RiseQS, Saira, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(gr,W/2,62);
- x.font='700 30px RiseQS, Saira, sans-serif';x.fillStyle='#f4f5f7';x.textAlign='center';x.fillText(String(sp),31,52);x.font='600 13px RiseQS, Saira, sans-serif';x.fillStyle='#8d939c';x.fillText(S.set.unit?'MPH':'KM/H',31,78);
- const tw=k.tw!=null?Math.round((1-k.tw)*100):100;x.font='700 26px RiseQS, Saira, sans-serif';x.fillStyle=tw>40?'#33e07a':tw>20?'#f2c230':'#ff3b24';x.fillText(tw+'%',169,52);x.font='600 13px RiseQS, Saira, sans-serif';x.fillStyle='#8d939c';x.fillText(L({es:'GOMAS',en:'TYRES'}),169,78);
- c.tx.needsUpdate=true}
-function disposeVehicle(m){if(m.ck){m.ck.tx.dispose();m.ck.scr.material.dispose();m.ck.scr.geometry.dispose();m.ck.geos.forEach(q=>q.dispose())}if(m.mirG)m.mirG.geometry.dispose();if(m.M._sk)m.M._sk.forEach(x=>x.dispose());for(const k of['paint','paint2','suit','helm','num','helmet','suitb','hstripe','visor','tail'])if(m.M[k])m.M[k].dispose();m.M._tex.forEach(t=>t.dispose())}
+ const en=CATS[k.ci].en,f=clamp((k.rpm-en.red*.55)/(en.red*.42),0,1),n=Math.round(f*14),sp=Math.round(Math.abs(k.vf)*3.6*(S.set.unit?.6214:1)),gr=k.gear<0?'R':k.gear===0?'N':String(k.gear),key=n+'|'+gr+'|'+sp+'|'+Math.round((k.thr||0)*10)+'|'+(k.lap|0);
+ if(key===c.key)return;c.key=key;const x=c.ctx,W=240,H=176,F='RiseQS, Saira, sans-serif';x.fillStyle='#050607';x.fillRect(0,0,W,H);
+ // luces de cambio arriba: verdes, rojas y azules (titilan en el corte), como los volantes reales
+ const blink=n>=14&&(performance.now()/90|0)%2;for(let i=0;i<14;i++){const on=i<n&&!blink,cx=14+i*16.3;x.fillStyle=on?(i<5?'#2fd35a':i<10?'#ff3b24':'#4f8bff'):'#16191d';x.beginPath();x.arc(cx,14,6,0,6.3);x.fill()}
+ x.fillStyle='#101317';x.fillRect(80,32,80,108);x.textAlign='center';x.textBaseline='middle';x.fillStyle='#fff';x.font='700 86px '+F;x.fillText(gr,W/2,90);
+ x.fillStyle='#f4f5f7';x.font='700 34px '+F;x.fillText(String(sp),40,74);x.fillStyle='#8d939c';x.font='600 14px '+F;x.fillText(S.set.unit?'MPH':'KM/H',40,102);
+ const tw=k.tw!=null?Math.round((1-k.tw)*100):100;x.fillStyle=tw>40?'#33e07a':tw>20?'#f2c230':'#ff3b24';x.font='700 30px '+F;x.fillText(tw+'%',200,74);x.fillStyle='#8d939c';x.font='600 14px '+F;x.fillText(L({es:'GOMAS',en:'TYRES'}),200,102);
+ // abajo: acelerador y vuelta
+ const th=clamp(k.thr||0,0,1);x.fillStyle='#16191d';x.fillRect(12,150,216,12);x.fillStyle='#2fd35a';x.fillRect(12,150,216*th,12);
+ x.fillStyle='#c9ced6';x.font='600 14px '+F;x.textAlign='left';x.fillText(L({es:'VUELTA ',en:'LAP '})+Math.max(1,k.lap|0),12,128); c.tx.needsUpdate=true}
+function disposeVehicle(m){if(m.ck){m.ck.tx.dispose();m.ck.scr.material.dispose();m.ck.scr.geometry.dispose();m.ck.geos.forEach(q=>q.dispose());m.ck.carve.forEach(k=>{k.o.geometry=k.orig;k.cut.setIndex(null)})}if(m.mirG)m.mirG.geometry.dispose();if(m.M._sk)m.M._sk.forEach(x=>x.dispose());for(const k of['paint','paint2','suit','helm','num','helmet','suitb','hstripe','visor','tail'])if(m.M[k])m.M[k].dispose();m.M._tex.forEach(t=>t.dispose())}
 
 /* ================= piloto con esqueleto =================
    Cuerpo base UBC (Quaternius, CC0): el buzo, los guantes y las botas salen de su propia piel, suavizada e inflada; casco "Racing helmet"
@@ -480,7 +516,7 @@ function poseSk(m,steer){const T=m.T,K=m.pil,P=K.P,sc=P.scale.x;
 _q1.setFromEuler(_qe);
  K.head.quaternion.copy(K.D.hq0).multiply(_q2.copy(K.D.hqw).invert()).multiply(_q1).multiply(K.D.hqw);
  // giro del aro en el marco del auto
- _qw.setFromAxisAngle(_ZA,-steer*T.swMax).premultiply(m.swo.quaternion).multiply(_q2.copy(m.swo.quaternion).invert());
+ _qw.setFromAxisAngle(_ZA,steer*T.swMax).premultiply(m.swo.quaternion).multiply(_q2.copy(m.swo.quaternion).invert());
  for(const a of K.A){const d=a.d,s=a.s;
   const Hb=_a.set(s*T.grip*.97,-.012*T.grip/.135,.014).applyMatrix4(m.sw.matrix).applyMatrix4(m.swo.matrix);
   const H=Hb.sub(P.position).multiplyScalar(1/sc);   // al marco del piloto
@@ -498,7 +534,8 @@ _q1.setFromEuler(_qe);
   a.h.quaternion.copy(_q2.copy(Ql).invert()).multiply(_q1.copy(_qw).multiply(a.qh0))}}
 // brazos: IK de dos huesos hasta las manos sobre el volante
 const _a=V(),_b=V(),_c=V(),_d=V(),_e=V(),_pole=V(),_Z=V(0,0,1),_hm=new THREE.Matrix4();
-function poseArms(m,steer){const T=m.T;m.sw.rotation.z=-steer*T.swMax;m.sw.updateMatrix();m.swo.updateMatrix();if(m.pil)return poseSk(m,steer);
+function poseArms(m,steer){const T=m.T;// derecha (steer>0) = horario visto por el piloto
+ m.sw.rotation.z=steer*T.swMax;m.sw.updateMatrix();m.swo.updateMatrix();if(m.pil)return poseSk(m,steer);
  for(const a of m.arms){const s=a.s,S0=T.sh[s>0?0:1];
   const H=_a.set(s*T.grip*.97,-.012*T.grip/.135,.014).applyMatrix4(m.sw.matrix).applyMatrix4(m.swo.matrix);
   const l2=T.l2+(T.hr||0),d=_b.subVectors(H,S0),L=clamp(d.length(),.02,(T.l1+l2)*.995);d.normalize();

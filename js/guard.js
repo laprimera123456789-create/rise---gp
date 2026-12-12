@@ -4,7 +4,7 @@
    cuadro tras cuadro, se vuelve al menú con un aviso. Si volver al menú tampoco alcanza, se recarga una vez;
    si después de recargar sigue fallando, se muestra un cartel con Reintentar en vez de entrar en un bucle.
    Los últimos errores quedan guardados en el teléfono para copiarlos desde Ajustes. */
-const GBUILD='24',GVER='1.7';
+const GBUILD='25',GVER='1.7.1';
 const ERR={log:[],n:0,t0:0,busy:0,boot:1};
 (function(){try{const l=JSON.parse(localStorage.getItem('risegp.errlog')||'[]');if(Array.isArray(l))ERR.log=l.slice(-25)}catch(e){}})();
 function errSave(){try{localStorage.setItem('risegp.errlog',JSON.stringify(ERR.log))}catch(e){}}
