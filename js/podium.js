@@ -33,7 +33,7 @@ function trophyFor(pos){const cid=CATS[RC.ci].id,tid=trk.T.id,metal=pos===0?'gol
 function wkMaxLeft(c,from){let s=0;for(let r=c.round;r<c.tracks.length;r++){const ss=wkSessions(c.ci,(c.flags||[])[r]||{}),i0=r===c.round?from:0;
   ss.forEach((x,i)=>{if(i<i0)return;if(x.k==='r')s+=x.pts[0]+(x.fl?1:0);else if(ss.some(y=>y.pole===x.id))s+=2})}return s}
 function champClinch(){if(!RC||RC.mode!=='career'||!S.car)return false;const c=S.car;if(c.cel===c.season)return false;const se=RC.ses||wkSes(c);if(!se||se.k!=='r')return false;
- const rk=podRank(),tot=Object.assign({},c.pts);rk.forEach((k,i)=>{const n=k===player?'Vos':k.name;tot[n]=(tot[n]||0)+sesPts(se,i,k,{dnf:player.dnf})});
+ const rk=podRank(),tot=Object.assign({},c.pts);const flk=flWin(rk,{dnf:player.dnf});rk.forEach((k,i)=>{const n=k===player?'Vos':k.name;tot[n]=(tot[n]||0)+sesPts(se,i,k,{dnf:player.dnf},flk)});
  const me=tot.Vos||0,oth=Math.max(0,...Object.entries(tot).filter(([n])=>n!=='Vos').map(e=>e[1]));return me>oth&&me-oth>wkMaxLeft(c,wkOf(c).s+1)}
 function podLoad(){if(POD.src||!THREE.GLTFLoader)return POD.src;const plain=()=>fetch('models/stand.json').then(r=>r.ok?r.text():null).then(t=>{POD.txt=t});
  POD.src=(QZ_OK?fetch('models/stand.z.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(qzGLB).then(b=>{POD.txt=b}).catch(plain):plain()).catch(()=>{});return POD.src}

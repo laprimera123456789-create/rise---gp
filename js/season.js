@@ -25,7 +25,10 @@ function wkSessions(ci,fl){const id=CATS[ci].id,f=fl||{};let s;
  else if(id==='f2')s=[S_Q('q','Clasificación'),S_R('Sprint',{grid:'r10',pts:PF2S,fl:1,len:.6}),S_R('Carrera principal',{fl:1,pole:'q'})];
  else if(id==='f3')s=f.f2x?[S_Q('q','Clasificación'),S_R('Sprint',{grid:'r12',pts:PF3S,fl:1,len:.6}),S_R('Carrera principal',{fl:1,pole:'q'}),S_Q('q2','Segunda clasificación'),S_R('Segunda carrera principal',{grid:'q2',fl:1,pole:'q2'})]
   :[S_Q('q','Clasificación'),S_R('Sprint',{grid:'r12',pts:PF3S,fl:1,len:.6}),S_R('Carrera principal',{fl:1,pole:'q'})];
- else if(id==='freg'){s=[S_Q('q','Clasificación'),S_R('Carrera 1',{len:.7}),S_R('Carrera 2',{grid:'r12',len:.7})];if(f.r3)s.push(S_Q('q2','Segunda clasificación'),S_R('Carrera 3',{grid:'q2',len:.7}))}
+ // Regional (reglamento 2026, art. 6.3, 33 y 35): una clasificación antes de cada carrera, 2 puntos por pole y 1 por vuelta rápida si está en el top 10.
+ // En las fechas de tres carreras, la del medio larga con los 12 primeros de la primera clasificación invertidos y da 10-9-…-1, sin puntos de pole.
+ else if(id==='freg')s=f.r3?[S_Q('q','Clasificación 1'),S_R('Carrera 1',{pole:'q',fl:2,len:.7}),S_R('Carrera con grilla invertida',{grid:'r12',pts:PF3S,fl:2,len:.7}),S_Q('q2','Clasificación 2'),S_R('Carrera 2',{grid:'q2',pole:'q2',fl:2,len:.7})]
+  :[S_Q('q','Clasificación 1'),S_R('Carrera 1',{pole:'q',fl:2,len:.7}),S_Q('q2','Clasificación 2'),S_R('Carrera 2',{grid:'q2',pole:'q2',fl:2,len:.7})];
  else if(id==='f4')s=[S_Q('q','Clasificación'),S_R('Carrera 1',{pts:PF4,len:.55}),S_R('Carrera 2',{grid:'q2nd',pts:PF4,len:.55}),S_R('Carrera 3',{pts:PF4,len:.55}),S_R('Carrera 4',{grid:'q2nd',pts:PF4,len:.55})];
  else s=[S_Q('q','Cronometrada'),S_R('Manga clasificatoria',{pts:PKH,len:.45}),S_R(f.wc?'Final del Mundial':'Final',{grid:'prev',pts:PKF,fl:1})];
  // fin de semana corto (ajuste): clasificación y la carrera que más puntos da
@@ -34,7 +37,11 @@ function wkSessions(ci,fl){const id=CATS[ci].id,f=fl||{};let s;
 const wkFlags=c=>(c.flags||[])[c.round]||{};
 const wkOf=c=>{if(!c.wk||c.wk.r!==c.round)c.wk={r:c.round,s:0,g:{},last:null,pole:{}};return c.wk};
 const wkSes=c=>wkSessions(c.ci,wkFlags(c))[wkOf(c).s];
-const sesPts=(se,i,k,o)=>{if(!se||se.k!=='r'||(k===player&&o&&o.dnf)||k.dnf)return 0;const fl=fastLap.k===k&&(se.fl&&i<10);return(se.pts[i]||0)+(fl?1:0)};
+// punto de la vuelta rápida (F2, F3, Regional y karting): la vuelta válida más rápida entre los 10 primeros clasificados, como dice el reglamento
+// (no hace falta tener la vuelta más rápida de toda la carrera: alcanza con ser el más rápido de los que terminaron en los puntos)
+function flWin(rk,o){let w=null,t=Infinity;rk.slice(0,10).forEach(k=>{if(k.dnf||(k===player&&o&&o.dnf))return;if(isFinite(k.best)&&k.best<t){t=k.best;w=k}});return w}
+// fl 1 (F2, F3): el más rápido de los 10 primeros. fl 2 (Regional): solo si el dueño de la vuelta más rápida de toda la carrera terminó en el top 10
+const sesPts=(se,i,k,o,flk)=>{if(!se||se.k!=='r'||(k===player&&o&&o.dnf)||k.dnf)return 0;const fl=se.fl&&i<10&&k===(se.fl===2?fastLap.k:flk);return(se.pts[i]||0)+(fl?1:0)};
 // nombre oficial de la fecha en Fórmula 2, Fórmula 3 y Mundial (el del Gran Premio que acompañan)
 const GPN={melbourne:['Australia','Australian'],shanghai:['China','Chinese'],suzuka:['Japón','Japanese'],miami:['Miami','Miami'],montreal:['Canadá','Canadian'],monaco:['Mónaco','Monaco'],
  montmelo:['Barcelona-Cataluña','Barcelona-Catalunya'],spielberg:['Austria','Austrian'],silverstone:['Gran Bretaña','British'],spa:['Bélgica','Belgian'],mogyorod:['Hungría','Hungarian'],zandvoort:['Países Bajos','Dutch'],
@@ -60,8 +67,17 @@ function wkSimQ(c){const ref=refT(TRACKS[c.tracks[c.round]].id,CATS[c.ci].id)||9
  ai.splice(Math.min(ai.length,d.grid),0,'me');return ai}
 // avanza la sesión; devuelve true si se terminó el fin de semana
 function wkAdvance(c){const w=wkOf(c),ss=wkSessions(c.ci,wkFlags(c));w.s++;if(w.s>=ss.length){c.round++;c.wk=null;return true}return false}
+// campeonatos empezados con la grilla corta: suma los pilotos que faltan (con cero puntos) para llegar a la real.
+// En fórmula completa primero los equipos de un solo auto y después arma equipos nuevos de a dos, con su pintura.
+function fieldFit(c){if(!c||!c.field)return;const N=fieldN(c.ci);if(c.field.length>=N)return;
+ const F=CATS[c.ci].type!=='kart',cnt={},col={},has=f=>c.field.some(g=>g.n===f.n||g.sh===f.sh||g.num===f.num);
+ for(const g of c.field){cnt[g.team]=(cnt[g.team]||0)+1;if(!col[g.team])col[g.team]=[g.c1,g.c2]}
+ for(const f of makeField(c.ci,hashS('fit'+c.ci+'s'+(c.season||0)))){if(c.field.length>=N)break;if(f.nem||has(f))continue;
+  if(F){const t=Object.keys(cnt).find(t=>cnt[t]<2&&t!==NEM.team)||TEAMS.find(x=>!(x in cnt)&&x!==NEM.team);
+   if(t){f.team=t;cnt[t]=(cnt[t]||0)+1;if(col[t]){f.c1=col[t][0];f.c2=col[t][1]}else col[t]=[f.c1,f.c2]}}
+  c.field.push(f)}}
 // inicio de la sesión que toca
-function careerSession(){const c=S.car,se=wkSes(c),ti=c.tracks[c.round],tod=carTod(c);
+function careerSession(){const c=S.car;fieldFit(c);const se=wkSes(c),ti=c.tracks[c.round],tod=carTod(c);
  if(se.k==='q'){const w=wkOf(c);if(!S.set.quali){wkPole(c,se,wkSimQ(c));wkAdvance(c);save();return careerSession()}
   const cfg={mode:'career',ci:c.ci,ti,tod,laps:lapsFor(c.ci,ti),field:c.field,ses:se};startWeekend(cfg);return}
  const laps=Math.max(2,Math.round(lapsFor(c.ci,ti)*(se.len||1))),cfg={mode:'career',ci:c.ci,ti,tod,laps,field:c.field,ses:se},g=wkGrid(c,se);if(g)cfg.grid=g;startRace(cfg)}

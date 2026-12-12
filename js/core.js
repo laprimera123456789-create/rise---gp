@@ -227,13 +227,15 @@ const HELM=['Franja','Rayo','Anillos','Picos','Mitad','Estrella'];
 
 /* ================= guardado ================= */
 const KEY='risegp.v4';
-const DSET={wk:0,gbox:0,btn:1,ssens:50,assist:true,steer:isTouch?1:0,tsens:50,tinv:false,auto:false,abs:false,line:false,diff:1,len:1,cam:0,mirror:false,hand:0,hud:1,unit:0,q:isTouch?2:1,qv:1,lang:'',eng:7,sfx:8,amb:6,mus:5,vib:true,ghost:1,quali:1,pod:1,tl:1,sv:2,fpsv:false};
+const DSET={wk:0,gbox:0,btn:1,ssens:50,assist:true,steer:isTouch?1:0,tsens:50,tinv:false,auto:false,abs:false,line:false,diff:1,len:1,cam:0,mirror:false,hand:0,hud:1,unit:0,q:isTouch?2:1,qv:1,lang:'',eng:7,sfx:8,amb:6,mus:5,vib:true,ghost:1,quali:1,pod:1,tl:1,sv:2,fpsv:false,grid:0};
 const DPIL={fn:'Alex',ln:'Romero',cc:'ar',num:17,hp:0,h1:1,h2:6,h3:2,vis:0,suit:1,made:false};
 // paleta del casco y el buzo: arranca con la de pintura (mismos índices que las partidas guardadas) y suma ocho tonos
 const HPAL=PAINT.concat([[0x101114,'Negro'],[0x14254f,'Azul marino'],[0x5b3cc4,'Violeta'],[0xe2417e,'Rosa'],[0x9ccc2c,'Lima'],[0x1fb5a8,'Turquesa'],[0xc9a13b,'Dorado'],[0xa9adb3,'Plata']]);
 // visores: nombre, color lineal, rugosidad, metalicidad y color de muestra para la interfaz
 const VISP=[['Iridio dorado',[.32,.16,.05],.08,1,'#a8742c'],['Ahumado',[.015,.015,.02],.05,.5,'#1b1c1f'],['Espejo azul',[.05,.16,.42],.05,1,'#2f5fb4'],['Espejo rojo',[.42,.05,.03],.05,1,'#b03322'],['Plateado',[.55,.57,.6],.06,1,'#b9bdc3']];
 let PILD=null;// borrador del piloto mientras se edita; null fuera del editor
+// rivales en pista: grilla real de 22 autos (Mundial y F2; en las demás categorías la real es más larga y se limita a 22 por rendimiento) o corta de 12/10
+const fieldN=ci=>S.set.grid===1?(CATS[ci].type!=='kart'?11:9):21;
 const DEF={coins:600,ups:{},color:0,det:0,best:{},bs:{},qs:{cat:0,tr:0,mode:'race',tod:-1,quali:1,pd:1},qups:{},gcat:0,maxCat:0,car:null,set:DSET,pilot:DPIL};
 let S;
 try{let o=JSON.parse(localStorage.getItem(KEY)||'null');

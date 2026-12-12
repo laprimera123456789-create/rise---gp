@@ -129,11 +129,11 @@ function tmTargetUpd(){const tg=$('#hTarget');if(!tg||!RC)return;if(!tmSolo()){t
 
 /* ================= clasificación =================
    Karting: cronometrada (una sesión, el mejor tiempo arma la grilla). F4, Regional, F3 y F2: sesión única.
-   Fórmula Mundial: Q1, Q2 y Q3 con eliminación, como en la máxima categoría. Cada sesión son dos vueltas lanzadas
+   Fórmula Mundial: Q1, Q2 y Q3 con eliminación, como en la máxima categoría (con 22 autos quedan afuera 6 y 6; Q3 es de 10). Cada sesión son dos vueltas lanzadas
    precedidas de un tramo de lanzamiento; los rivales marcan sus tiempos durante la sesión. */
 let QW=null;
-const qFmt=ci=>CATS[ci].id==='fm'?{ko:true,ses:['Q1','Q2','Q3'],out:[3,3]}:{ko:false,ses:[CATS[ci].type==='kart'?'Cronometrada':'Clasificación']};
-function startWeekend(race){const f=qFmt(race.ci);QW={race,f,stage:0,alive:null,grid:[],res:[]};startQuali()}
+const qFmt=(ci,n)=>CATS[ci].id==='fm'?{ko:true,ses:['Q1','Q2','Q3'],out:(n||fieldN(ci)+1)>=20?[(n||fieldN(ci)+1)-16,6]:[3,3]}:{ko:false,ses:[CATS[ci].type==='kart'?'Cronometrada':'Clasificación']};
+function startWeekend(race){const f=qFmt(race.ci,race.field.length+1);QW={race,f,stage:0,alive:null,grid:[],res:[]};startQuali()}
 function qSkill(r){const d=DIFFS[S.set.diff];return{sk:clamp(r.sk+d.sk,.8,1.01),lv:clamp(r.lv+d.lv,0,5)}}
 function startQuali(){const Q=QW,R=Q.race,ref=refT(TRACKS[R.ti].id,CATS[R.ci].id)||90;
  if(!Q.alive)Q.alive=R.field.map(r=>r.n);

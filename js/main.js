@@ -24,12 +24,14 @@ function frame(now){requestAnimationFrame(frame);
  interpOff();pollPad();if(!trk||!player)return;
  const racing=['countdown','race','done','results'].includes(state);
  if(state==='countdown'){updCountdown(dt);const i=playerInput(dt);player.thr=i.thr;for(const k of karts)if(k.ai)k.thr=0}
- if(racing){raceTick(dt);interpOn()}
+ // en pausa se sigue dibujando la posición interpolada del último cuadro: sin esto el auto saltaba hasta un paso de física
+ // adelante de la cámara (a 300 km/h, más de medio metro) y en la cabina la vista quedaba detrás del asiento
+ if(racing){raceTick(dt);interpOn()}else if(state==='paused'||state==='settings'&&backTo==='pause')interpOn();
  const live=state!=='paused';
  if(state==='replay')repUpdate(dt);
  for(const k of karts)syncKart(k,live?dt:0);crewUpdate(live?dt:0);
  if(live&&['countdown','race','done'].includes(state))for(const k of karts)vfxKart(k,dt);
- updPuffs(live?dt:0);updVfx(live?dt:0);if(state==='podium')podUpdate(dt);updCam(dt);
+ updPuffs(live?dt:0);updVfx(live?dt:0);if(state==='podium')podUpdate(dt);updCam(dt);if(player)cockKitTick(player.m,player,dt);
  if(['countdown','race','done'].includes(state)&&cur==='hud'){updHUD(dt);updTouchWidgets(dt)}
  // sonido según el estado
  if(AU.ac){const rp=state==='replay',mw=!racing&&!rp&&state!=='garage'&&state!=='paused';if(mw!==MUS.on)musicWant(mw);

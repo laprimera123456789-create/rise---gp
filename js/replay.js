@@ -58,7 +58,7 @@ function repCamNext(){REP.cm=(REP.cm+1)%4;REP.st=-1;REP.cut++;repUi()}
 function repSpeed(d){const i=REPSP.indexOf(REP.sp);REP.sp=REPSP[clamp(i+d,0,REPSP.length-1)];repUi()}
 function repToggle(){if(REP.pause&&REP.t>=repEnd()-.05)repSeek(REP.ts[0]);REP.pause=!REP.pause;if(REP.pause)audioQuiet();repUi()}
 // cámara
-const _rq=new THREE.Vector3(),_rl=new THREE.Vector3();
+const _rq=new THREE.Vector3(),_rl=new THREE.Vector3(),_rc=new THREE.Vector3();
 function repCam(dt){const k=karts[REP.ki]||player,T=k.T,F=T.type==='f',N=trk.N,cut=REP.st===-1;let mode=REP.cm,fov=50,size=F?30:20,instant=cut;
  if(mode===0){const C=repTV(),S=REP.tv.S;// director: postes de TV y, cada tanto, un plano de helicóptero
   if(REP.heli>0){REP.heli-=dt;mode=3;if(REP.heli<=0){REP.st=-1;instant=true}}
@@ -69,9 +69,10 @@ function repCam(dt){const k=karts[REP.ki]||player,T=k.T,F=T.type==='f',N=trk.N,c
     const d=_rq.distanceTo(_rl);fov=clamp(2*Math.atan((F?13:7.5)/(2*d))*180/Math.PI,5,55);size=Math.min(60,d*.6+10)}}}
  if(mode===1){REP.ch=instant?k.h:REP.ch+(()=>{let d=k.h-REP.ch;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;return d})()*Math.min(1,dt*6);
   const P=CAMP[F?'f':'kart'][0],fx=Math.sin(REP.ch),fz=Math.cos(REP.ch);_rq.set(k.x-fx*P[0],P[1],k.z-fz*P[0]);_rl.set(k.x+fx*P[2],F?.95:.62,k.z+fz*P[2]);fov=60}
- else if(mode===2){const c=T.cam.cock,sh=Math.sin(k.h),ch=Math.cos(k.h);_rq.set(k.x+sh*c.z+ch*c.x,c.y,k.z+ch*c.z-sh*c.x);_rl.set(k.x+sh*24,c.y-.3,k.z+ch*24);fov=72;instant=true}
+ // a bordo: en fórmula, la misma vista de cabina que en carrera (ojos detrás del volante, halo arriba)
+ else if(mode===2){const c=F?_rc.set(0,T.swP.y+.16,T.swP.z-.44):T.cam.cock,sh=Math.sin(k.h),ch=Math.cos(k.h);_rq.set(k.x+sh*c.z+ch*c.x,c.y,k.z+ch*c.z-sh*c.x);_rl.set(k.x+sh*24,c.y-(F?.85:.3),k.z+ch*24);fov=F?56:72;instant=true}
  else if(mode===3){const a=REP.t*.07+REP.ki;_rq.set(k.x+Math.cos(a)*38-Math.sin(k.h)*18,32,k.z+Math.sin(a)*38-Math.cos(k.h)*18);_rl.set(k.x,0,k.z);fov=34;size=60}
- for(const o of karts)o.m.hd.visible=!(mode===2&&o===k);
+ for(const o of karts)o.m.hd.visible=!(mode===2&&o===k);if(player)cockKitShow(player.m,F&&mode===2&&k===player);
  if(instant){REP.pos.copy(_rq);REP.look.copy(_rl);REP.fov=fov}else{const f=1-Math.exp(-dt*(mode===0?7:8));REP.pos.lerp(_rq,mode===0?1:f);REP.look.lerp(_rl,f);REP.fov+=(fov-REP.fov)*Math.min(1,dt*4)}
  if(cam.view&&cam.view.enabled)cam.clearViewOffset();cam.position.copy(REP.pos);cam.lookAt(REP.look);const asp=vpW/vpH;cam.fov=REP.fov*(asp<1?1.3:1);cam.updateProjectionMatrix();
  sunAt(k.x,k.z,size);sky.position.copy(cam.position);sunSpr.position.copy(cam.position).addScaledVector(SUND,900)}

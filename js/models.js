@@ -338,7 +338,59 @@ function makeVehicle(ci,c1,c2,num,seed,lo,pil){
  let flap=null;if(T.flap){flap=new THREE.Group();flap.position.copy(T.flapP);mk(T.flap,flap);flap.rotation.x=T.flapC??.55;b.add(flap)}
  const sh=new THREE.Mesh(G('blob',()=>new THREE.PlaneGeometry(1,1)),blobM);sh.rotation.x=-Math.PI/2;sh.scale.set(T.blob[0],T.blob[1],1);sh.position.y=.03;g.add(sh);
  const m={g,b,fw,rw,sw:swi,swo:sw,hd,arms,flap,nose,M,T,ci,pil:pk,drvM};if(arms)poseArms(m,0);return m}
-function disposeVehicle(m){if(m.mirG)m.mirG.geometry.dispose();if(m.M._sk)m.M._sk.forEach(x=>x.dispose());for(const k of['paint','paint2','suit','helm','num','helmet','suitb','hstripe','visor','tail'])if(m.M[k])m.M[k].dispose();m.M._tex.forEach(t=>t.dispose())}
+/* ================= kit de cabina (solo el auto del jugador, solo en las cámaras a bordo) =================
+   En los fórmula el piloto es solo el casco: para la cabina y la cámara T se suman guantes en el aro, antebrazos con el color del buzo
+   y una pantalla viva en el volante (luces de cambio, marcha y velocidad), como las tomas a bordo de televisión. Se dibuja solo a bordo. */
+const _ck1=V(),_ck2=V(),_ckU=V(0,1,0);
+let CKM=null;function ckMats(){if(CKM)return CKM;
+ const wv=ctex(64,64,(g,w,h)=>{g.fillStyle='#15171a';g.fillRect(0,0,w,h);for(let y=0;y<4;y++)for(let x=0;x<4;x++){g.fillStyle=(x+y)%2?'#1d2024':'#131518';g.fillRect(x*16,y*16,16,16);g.fillStyle='rgba(255,255,255,.035)';g.fillRect(x*16,y*16+((x+y)%2?2:10),16,3)}});
+ wv.wrapS=wv.wrapT=THREE.RepeatWrapping;
+ const S=(c,r,mt,e)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:mt||0,emissive:e||0,emissiveIntensity:e?.3:1});
+ return CKM={cf:new THREE.MeshStandardMaterial({map:wv,roughness:.36,metalness:.25}),rb:S(0x1b1c1f,.92),al:S(0xb9bec6,.3,.85),glove:new THREE.MeshStandardMaterial({color:0x141518,roughness:.9,envMapIntensity:.35}),btn:new THREE.MeshStandardMaterial({vertexColors:true,roughness:.45,emissive:0x202020})}}
+const CKB=[0xff3b24,0x2f7bff,0xf2c230,0x33e07a,0xf4f5f7,0xff8a1a];
+function cockKit(m){const T=m.T;if(T.type!=='f'||m.ck)return;const g=new THREE.Group();g.visible=false;
+ const K=ckMats(),glove=K.glove,arm=m.M.suitb||m.M.suit||glove;
+ // volante propio (27 cm, como los reales): cuerpo de carbono con el borde de arriba en arco, empuñaduras de goma, botones y perillas
+ const wh=new THREE.Group();wh.visible=false;
+ wh.add(new THREE.Mesh(G('ckBody',()=>{const sh=new THREE.Shape(),W=.112,Hh=.058;sh.moveTo(-W+.02,-Hh);sh.lineTo(W-.02,-Hh);sh.quadraticCurveTo(W,-Hh,W,-Hh+.02);sh.lineTo(W,Hh-.026);sh.quadraticCurveTo(W*.55,Hh+.012,0,Hh+.012);sh.quadraticCurveTo(-W*.55,Hh+.012,-W,Hh-.026);sh.lineTo(-W,-Hh+.02);sh.quadraticCurveTo(-W,-Hh,-W+.02,-Hh);
+  const g=new THREE.ExtrudeGeometry(sh,{depth:.026,bevelEnabled:true,bevelThickness:.004,bevelSize:.004,bevelSegments:2,curveSegments:10});g.translate(0,0,-.013);
+  const p=g.attributes.position,uv=g.attributes.uv;for(let i=0;i<p.count;i++)uv.setXY(i,p.getX(i)*16,p.getY(i)*16);return g}),K.cf));
+ for(const sx of[1,-1]){const gr=new THREE.Mesh(G('ckGrip',()=>new THREE.CylinderGeometry(.021,.021,.115,14)),K.rb);gr.position.set(sx*.124,-.004,0);wh.add(gr);
+  for(const sy of[1,-1]){const cp=new THREE.Mesh(G('ckCap',()=>new THREE.SphereGeometry(.021,14,7,0,Math.PI*2,0,Math.PI/2)),K.rb);cp.position.set(sx*.124,-.004+sy*.0575,0);cp.rotation.x=sy<0?Math.PI:0;cp.scale.y=.6;wh.add(cp)}}
+ for(let i=0;i<6;i++){const b=new THREE.Mesh(G('ckBtn',()=>new THREE.CylinderGeometry(.0075,.0075,.008,12).rotateX(Math.PI/2)),K.btn);b.userData.c=CKB[i];
+  const sx=i<3?-1:1,j=i%3;b.position.set(sx*(.068+(j===1?.012:0)),.028-j*.026,-.017);wh.add(b)}
+ for(const sx of[-.03,0,.03]){const r=new THREE.Mesh(G('ckRot',()=>new THREE.CylinderGeometry(.011,.012,.012,14).rotateX(Math.PI/2)),K.al);r.position.set(sx,-.044,-.018);wh.add(r)}
+ const cv=document.createElement('canvas');cv.width=200;cv.height=100;const tx=new THREE.CanvasTexture(cv);tx.encoding=THREE.sRGBEncoding;tx.anisotropy=2;
+ const scr=new THREE.Mesh(new THREE.PlaneGeometry(.09,.045),new THREE.MeshBasicMaterial({map:tx,toneMapped:false}));scr.rotation.y=Math.PI;scr.position.set(0,.006,-.0175);wh.add(scr);
+ // guantes: dorso del lado del piloto, cuatro dedos que abrazan la empuñadura por delante y el pulgar apoyado en la cara del volante
+ const hands=[];for(const sx of[1,-1]){const h=new THREE.Mesh(G('ckGlove',()=>new THREE.SphereGeometry(1,14,10)),glove);h.scale.set(.027,.047,.02);h.position.set(sx*.128,.002,-.022);wh.add(h);hands.push(h.position.clone());
+  for(let f=0;f<4;f++){const fg=new THREE.Mesh(G('ckFing',()=>new THREE.TorusGeometry(.0235,.0088,6,10,Math.PI*1.2)),glove);fg.rotation.set(Math.PI/2,sx>0?-.25:Math.PI*.05,0);fg.position.set(sx*.124,.03-f*.0175,0);wh.add(fg)}
+  const th=new THREE.Mesh(G('ckThumb',()=>new THREE.CylinderGeometry(.0085,.0095,.034,8).rotateZ(Math.PI/2)),glove);th.position.set(sx*.1,.03,-.017);th.rotation.y=sx*.35;wh.add(th)}
+ // todas las piezas chicas se funden en una malla por material (de ~30 dibujos a 5): en celulares cada dibujo cuesta
+ const geos=[],by=new Map();for(const o of wh.children.slice()){if(o===scr||!o.isMesh||o.geometry===G('ckBody'))continue;o.updateMatrix();
+  let q=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();q.applyMatrix4(o.matrix);
+  if(o.userData.c!==undefined){const cl=new THREE.Color(o.userData.c).convertSRGBToLinear(),n=q.attributes.position.count,A=new Float32Array(n*3);for(let i=0;i<n;i++)cl.toArray(A,i*3);q.setAttribute('color',new THREE.BufferAttribute(A,3))}
+  if(!by.has(o.material))by.set(o.material,[]);by.get(o.material).push(q);wh.remove(o)}
+ for(const[mt,list]of by){const q=mergeColor(list);list.forEach(x=>x.dispose());geos.push(q);wh.add(new THREE.Mesh(q,mt))}
+ // el volante del jugador va un poco más cerca del piloto que el del modelo y mira a los ojos (inclinado hacia atrás)
+ wh.position.set(0,.035,-.07);wh.rotation.x=.34;m.sw.add(wh);
+ const arms=[];for(const sx of[1,-1]){const a=new THREE.Mesh(G('ckArm',()=>new THREE.CylinderGeometry(.025,.035,1,12).translate(0,.5,0)),arm);g.add(a);arms.push({a,s:sx})}
+ m.b.add(g);m.ck={g,wh,scr,hands,arms,geos,cv,ctx:cv.getContext('2d'),tx,t:0,key:'',own:m.sw.children.filter(o=>o!==wh)}}
+function cockKitShow(m,on){const c=m.ck;if(!c||c.on===on)return;c.on=on;c.g.visible=on;c.wh.visible=on;for(const o of c.own)o.visible=!on}
+// antebrazos: del guante a un codo fijo al costado del cuerpo (siguen al aro sin rotar con él)
+function cockKitTick(m,k,dt){const c=m.ck;if(!c||!c.g.visible)return;
+ for(let i=0;i<2;i++){const A=c.arms[i];if(!i)c.wh.updateWorldMatrix(true,false);_ck1.copy(c.hands[i]);c.wh.localToWorld(_ck1);m.b.worldToLocal(_ck1);_ck2.set(A.s*.24,m.T.swP.y-.16,m.T.swP.z-.2);
+  const d=Math.max(.05,_ck1.distanceTo(_ck2)-.03);A.a.position.copy(_ck2);A.a.scale.set(1,d,1);A.a.quaternion.setFromUnitVectors(_ckU,_ck1.sub(_ck2).normalize())}
+ c.t-=dt;if(c.t>0)return;c.t=1/15;
+ const en=CATS[k.ci].en,f=clamp((k.rpm-en.red*.55)/(en.red*.42),0,1),n=Math.round(f*14),sp=Math.round(Math.abs(k.vf)*3.6*(S.set.unit?.6214:1)),gr=k.gear<0?'R':k.gear===0?'N':String(k.gear),key=n+'|'+gr+'|'+sp;
+ if(key===c.key)return;c.key=key;const x=c.ctx,W=200,H=100;x.fillStyle='#050607';x.fillRect(0,0,W,H);
+ // luces de cambio: verdes, rojas y azules (la última fila azul titila en el corte), como los volantes reales
+ const blink=n>=14&&(performance.now()/90|0)%2;for(let i=0;i<14;i++){const on=i<n&&!blink,cx=10+i*13.85;x.fillStyle=on?(i<5?'#2fd35a':i<10?'#ff3b24':'#4f8bff'):'#16191d';x.beginPath();x.arc(cx,10,5,0,6.3);x.fill()}
+ x.fillStyle='#14171b';x.fillRect(64,22,72,74);x.fillStyle='#fff';x.font='700 62px RiseQS, Saira, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(gr,W/2,62);
+ x.font='700 30px RiseQS, Saira, sans-serif';x.fillStyle='#f4f5f7';x.textAlign='center';x.fillText(String(sp),31,52);x.font='600 13px RiseQS, Saira, sans-serif';x.fillStyle='#8d939c';x.fillText(S.set.unit?'MPH':'KM/H',31,78);
+ const tw=k.tw!=null?Math.round((1-k.tw)*100):100;x.font='700 26px RiseQS, Saira, sans-serif';x.fillStyle=tw>40?'#33e07a':tw>20?'#f2c230':'#ff3b24';x.fillText(tw+'%',169,52);x.font='600 13px RiseQS, Saira, sans-serif';x.fillStyle='#8d939c';x.fillText(L({es:'GOMAS',en:'TYRES'}),169,78);
+ c.tx.needsUpdate=true}
+function disposeVehicle(m){if(m.ck){m.ck.tx.dispose();m.ck.scr.material.dispose();m.ck.scr.geometry.dispose();m.ck.geos.forEach(q=>q.dispose())}if(m.mirG)m.mirG.geometry.dispose();if(m.M._sk)m.M._sk.forEach(x=>x.dispose());for(const k of['paint','paint2','suit','helm','num','helmet','suitb','hstripe','visor','tail'])if(m.M[k])m.M[k].dispose();m.M._tex.forEach(t=>t.dispose())}
 
 /* ================= piloto con esqueleto =================
    Cuerpo base UBC (Quaternius, CC0): el buzo, los guantes y las botas salen de su propia piel, suavizada e inflada; casco "Racing helmet"

@@ -307,6 +307,8 @@ html.h430 .tl .tt small{font-size:12px}html.h430 .tl.sm .tt small{display:none}h
 #pauseB{pointer-events:auto;width:44px;height:44px;border:1px solid rgba(255,255,255,.35);background:rgba(11,12,15,.6);display:grid;place-items:center;border-radius:2px;padding:0}
 #dash{position:absolute;left:50%;bottom:calc(max(4px,env(safe-area-inset-bottom)) - 10px*var(--hs));transform:translateX(-50%);width:calc(186px*var(--hs));display:flex;flex-direction:column;align-items:center}
 #tach{width:100%;display:block;overflow:visible}
+/* cámara de cabina en fórmula: el volante (con su pantalla de marcha, velocidad y luces de cambio) queda abajo al centro; el velocímetro se aparta */
+#hud.cock:not(.desk) #dash>svg,#hud.cock:not(.desk) #dash .dc{visibility:hidden}
 #hud.desk #dash{left:auto;transform:none;right:max(18px,env(safe-area-inset-right));bottom:max(30px,env(safe-area-inset-bottom));width:calc(236px*var(--hs))}
 #hud.desk .dc{top:calc(40px*var(--hs))}
 #tTicks line{stroke:rgba(255,255,255,.55);stroke-width:1.4}#tTicks line.mj{stroke:#fff;stroke-width:2.2}#tTicks text{fill:rgba(255,255,255,.72);font:600 9px RiseQS,Saira;text-anchor:middle;dominant-baseline:middle}

@@ -99,16 +99,16 @@ function toMenu(fade=true){audioInit();calm();backTo='menu';
 const ELENA=['Elena Ruiz','Jefa de equipo'];
 function makeField(ci,seed){const r=rng(seed),F=CATS[ci].type!=='kart',cols=RCOL.slice().sort(()=>r()-.5),used=new Set([1,S.pilot.num]),names=new Set([NEM.n]),shs=new Set([NEM.sh,S.pilot.ln]),teams=TEAMS.filter(t=>t!==NEM.team).sort(()=>r()-.5);
  const num=()=>{let n;do n=2+Math.floor(r()*97);while(used.has(n));used.add(n);return n};
- const f=[{n:NEM.n,sh:NEM.sh,cc:NEM.cc,team:NEM.team,c1:NEM.col,c2:NEM.col2,sk:.962,lv:1.8,num:1,nem:true}],N=F?11:9;
+ const f=[{n:NEM.n,sh:NEM.sh,cc:NEM.cc,team:NEM.team,c1:NEM.col,c2:NEM.col2,sk:.962,lv:1.8,num:1,nem:true}],N=window.FIELD_N||fieldN(ci);
  // en fórmula los compañeros de equipo comparten pintura, como en la realidad
  while(f.length<N){const cc=NCC[Math.floor(r()*NCC.length)],[fn,ln]=NAMES[cc],a=fn[Math.floor(r()*fn.length)],b=ln[Math.floor(r()*ln.length)],n=a+' '+b;if(names.has(n)||shs.has(b))continue;names.add(n);shs.add(b);
   const ti=f.length-1,t=F?ti>>1:ti,c=cols[t%cols.length];f.push({n,sh:b,cc,team:teams[t%teams.length],c1:c[0],c2:c[1],sk:.888+r()*.06,lv:r()*1.4,num:num()})}return f}
 function newSeason(ci,season){const seed=hashS('t'+ci+'s'+season+'x'+(Date.now()&4095)),cal=SEASON[CATS[ci].id].r.filter(r=>TRI[r[0]]!==undefined);
- const keep=S.car&&S.car.ci===ci?S.car.field:null,tr=cal.map(r=>TRI[r[0]]);
+ const keep=S.car&&S.car.ci===ci?S.car.field.slice(0,fieldN(ci)):null,tr=cal.map(r=>TRI[r[0]]);
  // hora real de cada fecha: las nocturnas de noche y el resto de día; el Mundial de karting cierra el año con luz de tarde
  const tods=tr.map(ti=>todOf(TRACKS[ti]));
  S.car={ci,season,round:0,tracks:tr,tods,dates:cal.map(r=>r[1]),flags:cal.map(r=>r[2]||{}),field:keep||makeField(ci,seed),pts:{},hist:S.car?S.car.hist:[],last:null,wk:null};S.maxCat=Math.max(S.maxCat,ci);save()}
-function standings(){const c=S.car,rows=[{n:'Vos',sh:'Vos',me:true,c1:PAINT[S.color][0]},...c.field.map(f=>({n:f.n,sh:f.sh,nem:f.nem,c1:f.c1}))];rows.forEach(r=>r.p=c.pts[r.n]||0);
+function standings(){const c=S.car;fieldFit(c);const rows=[{n:'Vos',sh:'Vos',me:true,c1:PAINT[S.color][0]},...c.field.map(f=>({n:f.n,sh:f.sh,nem:f.nem,c1:f.c1}))];rows.forEach(r=>r.p=c.pts[r.n]||0);
  return rows.sort((a,b)=>b.p-a.p||(a.me?-1:b.me?1:0))}
 const INTRO={
  cad:L({es:`Kart Cadete: motor de 60 cc, unos 10 CV y 85 km/h de punta. Acá se aprende a no levantar el pie en las curvas rápidas. El campeonato sigue el calendario real de la Super Master Series y los tres primeros pasan a Junior. Ojo con ${NEM.n}, el número 1: ganó el año pasado.`,en:`Cadet Kart: 60 cc engine, about 10 hp and 85 km/h flat out. This is where you learn to keep your foot down through the fast corners. The championship follows the real Super Master Series calendar, and the top three move up to Junior. Watch out for ${NEM.n}, the number 1: last year's winner.`}),
@@ -192,7 +192,7 @@ function rqf(){const T=TRACKS[S.qs.tr],ci=S.qs.cat,race=S.qs.mode==='race',f=$('
  if(S.qs.mode==='chal'){f.innerHTML=chalCard();return}
  if(S.qs.mode==='prac'){const b=S.best[T.id+'|'+CATS[ci].id];f.innerHTML=`<h3>${T.n}</h3><div class="qst"><div><b>${PRAC_MIN[S.qs.pd??1]}</b><span>${L({es:'Minutos',en:'Minutes'})}</span></div><div><b>5</b><span>${L({es:'Rivales en pista',en:'Rivals on track'})}</span></div><div><b>${b?fmt(b):'—'}</b><span>${tr('Récord de pista')}</span></div></div>`;return}
  if(!race){const tg=medalTargets(T.id,CATS[ci].id),b=S.best[T.id+'|'+CATS[ci].id]??1/0,m=medalIx(b,refT(T.id,CATS[ci].id));f.innerHTML=`<h3>${T.n}</h3><div class="mdl">${tg.map(x=>`<div class="${m>=0&&m<=x.i?'got':''}">${medalSvg(x.i,15)}<b>${tr(x.n)}</b>${fmt(x.t)}</div>`).join('')}</div>`;return}
- f.innerHTML=`<h3>${T.n}</h3><div class="qst"><div><b>${race?lapsFor(ci,S.qs.tr):5}</b><span>Vueltas</span></div><div><b>${race?(CATS[ci].type==='kart'?9:11):0}</b><span>${race?'Rivales, '+DIFFS[S.set.diff].n.toLowerCase():'Rivales'}</span></div><div><b>${money(race?prizeOf(0,ci,'race'):Math.round(200*CATS[ci].mult/10)*10)}</b><span>${race?'Al ganador':'Por récord'}</span></div></div>`}
+ f.innerHTML=`<h3>${T.n}</h3><div class="qst"><div><b>${race?lapsFor(ci,S.qs.tr):5}</b><span>Vueltas</span></div><div><b>${race?fieldN(ci):0}</b><span>${race?'Rivales, '+DIFFS[S.set.diff].n.toLowerCase():'Rivales'}</span></div><div><b>${money(race?prizeOf(0,ci,'race'):Math.round(200*CATS[ci].mult/10)*10)}</b><span>${race?'Al ganador':'Por récord'}</span></div></div>`}
 const setSeg=(k,v)=>{const e=$(`#qSide [data-k="${k}"]`);if(e)e.querySelectorAll('.seg i').forEach((x,i)=>x.classList.toggle('on',i===v))};
 // el fondo 3D se cambia en el lugar, sin fundido de pantalla; espera a que la selección se asiente para no reconstruir la pista en cada paso
 const qPrev=(fade,ms=170)=>{clearTimeout(swapT);swapT=setTimeout(()=>{if(state!=='play')return;const c=S.qs.mode==='chal'?chalToday():null;preview(S.qs.cat,S.qs.tr,c?c.tod:qsTod(S.qs.tr));updCam(.016);snapCam()},Math.max(ms,320))};
@@ -279,6 +279,7 @@ const TABS=['Manejo','Controles','Pantalla','Sonido','Datos'];
 const SETS=[
  {t:0,k:'diff',n:'Dificultad',o:DIFFS.map(d=>d.n),d:'Ritmo de los rivales, nivel de sus autos y lugar de largada: en Fácil largás 4º, en Normal 6º y en Difícil o Experto, último.'},
  {t:0,k:'len',n:'Duración de carrera',o:['Corta','Normal','Larga'],d:'Las vueltas dependen del circuito: en Normal la carrera dura unos 5 minutos en karting y unos 8 en Fórmula Mundial. Corta es la mitad y Larga, el doble. Vale para el modo historia y la carrera rápida.'},
+ {t:0,k:'grid',n:'Grilla',o:['Real','Corta'],d:'Real: 22 autos, como el Mundial y la F2 (en F3, Regional, F4 y karting la grilla real es más larga; se limita a 22 para que el celular no sufra). Corta: 12 autos en fórmula y 10 en karting, para teléfonos más lentos. En el modo historia, achicarla se aplica desde la temporada siguiente.'},
  {t:0,k:'quali',n:'Clasificación',o:['No','Sí'],d:'En el modo historia, antes de cada carrera hay una clasificación con el formato real de la categoría: cronometrada en karting, sesión única en F4, Regional, F3 y F2, y Q1, Q2 y Q3 con eliminación en Fórmula Mundial. Tu tiempo define dónde largás. Sin clasificación, largás según la dificultad.'},
  {t:0,k:'wk',n:'Fin de semana',o:['Real','Corto'],d:'Formato de cada fecha del modo historia. Real: todas las sesiones de la categoría, con sprints, carreras de grilla invertida y segunda clasificación donde corresponde. Corto: una clasificación y la carrera principal.'},
  {t:0,k:'ghost',n:'Fantasma',o:['No','Sí'],d:'En contrarreloj y clasificación corre con vos una copia transparente de tu mejor vuelta en ese circuito y esa categoría. Se guarda en el teléfono.'},
@@ -429,12 +430,12 @@ function finishRace(o={}){if(RC.mode==='quali'){qResults(o);return}if(RC.mode===
  const from=S.coins;S.coins+=coins;
  let say='',pts=0;
  if(mode==='career'){const c=S.car,se=RC.ses||wkSes(c),w=wkOf(c),rn=roundName(c,c.round),ses=tr(se.n);
-  rk.forEach((k,i)=>{const n=k===player?'Vos':k.name;c.pts[n]=(c.pts[n]||0)+sesPts(se,i,k,o)});pts=sesPts(se,pos,player,o);
+  const flk=flWin(rk,o);rk.forEach((k,i)=>{const n=k===player?'Vos':k.name;c.pts[n]=(c.pts[n]||0)+sesPts(se,i,k,o,flk)});pts=sesPts(se,pos,player,o,flk);
   w.last=rk.map(k=>k===player?'me':k.name);RC.sesN=ses;RC.rnd=c.round;
   c.last={ti:trk.ti,pos,dnf:!!o.dnf};c.res=(c.res||[]).concat(o.dnf?karts.length-1:pos);
   const endW=wkAdvance(c),nx=endW?null:wkSes(c);
   const st=standings(),me=st.findIndex(r=>r.me),nm=st.findIndex(r=>r.nem),nemRace=rk.findIndex(k=>k.ai&&k.ai.nem);
-  const left=c.tracks.length-c.round,flp=se.fl&&fastLap.k===player&&!o.dnf&&pos<10;
+  const left=c.tracks.length-c.round,flp=se.fl&&pos<10&&!o.dnf&&player===(se.fl===2?fastLap.k:flk);
   say=LANG==='en'?(o.dnf?'You retired: zero points. ':pos===0?`You won the ${ses}. `:pos<3?`Podium, ${ord(pos+1)}. `:pts?`${ord(pos+1)} and ${pts} points. `:`${ord(pos+1)}, outside the points. `)+(flp?'You scored the fastest-lap point. ':'')+(player.pen?'The penalty for not pitting cost you 20 seconds. ':'')+
    `You're ${ord(me+1)} in the championship with ${st[me].p}`+(nemRace>=0?`; ${NEM.sh} finished ${ord(nemRace+1)}${nm<me?` and leads you by ${st[nm].p-st[me].p}`:me<nm?` and you lead him by ${st[me].p-st[nm].p}`:''}`:'')+'. '+
    (nx?`Next up: ${tr(nx.n)}.`:left?`${left} ${left>1?'rounds':'round'} left.`:'The season is over.')
