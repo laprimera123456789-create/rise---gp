@@ -426,7 +426,8 @@ function cockKitTick(m,k,dt){const c=m.ck;if(!c||!c.g.visible)return;
  // abajo: acelerador y vuelta
  const th=clamp(k.thr||0,0,1);x.fillStyle='#16191d';x.fillRect(12,150,216,12);x.fillStyle='#2fd35a';x.fillRect(12,150,216*th,12);
  x.fillStyle='#c9ced6';x.font='600 14px '+F;x.textAlign='left';x.fillText(L({es:'VUELTA ',en:'LAP '})+Math.max(1,k.lap|0),12,128); c.tx.needsUpdate=true}
-function disposeVehicle(m){if(m.ck){m.ck.tx.dispose();m.ck.scr.material.dispose();m.ck.scr.geometry.dispose();m.ck.geos.forEach(q=>q.dispose());m.ck.carve.forEach(k=>{k.o.geometry=k.orig;k.cut.setIndex(null)})}if(m.mirG)m.mirG.geometry.dispose();if(m.M._sk)m.M._sk.forEach(x=>x.dispose());for(const k of['paint','paint2','suit','helm','num','helmet','suitb','hstripe','visor','tail'])if(m.M[k])m.M[k].dispose();m.M._tex.forEach(t=>t.dispose())}
+// los esqueletos clonados crean su textura de huesos al dibujarse; sin skeleton.dispose() quedan en la GPU una por piloto y por carrera
+function disposeVehicle(m){if(m.g)m.g.traverse(o=>{if(o.isSkinnedMesh&&o.skeleton)o.skeleton.dispose()});if(m.ck){m.ck.tx.dispose();m.ck.scr.material.dispose();m.ck.scr.geometry.dispose();m.ck.geos.forEach(q=>q.dispose());m.ck.carve.forEach(k=>{k.o.geometry=k.orig;k.cut.setIndex(null)})}if(m.mirG)m.mirG.geometry.dispose();if(m.M._sk)m.M._sk.forEach(x=>x.dispose());for(const k of['paint','paint2','suit','helm','num','helmet','suitb','hstripe','visor','tail'])if(m.M[k])m.M[k].dispose();m.M._tex.forEach(t=>t.dispose())}
 
 /* ================= piloto con esqueleto =================
    Cuerpo base UBC (Quaternius, CC0): el buzo, los guantes y las botas salen de su propia piel, suavizada e inflada; casco "Racing helmet"

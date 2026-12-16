@@ -152,9 +152,9 @@ function qRows(){const Q=QW,me={n:pilName(),sh:pilShort(),cc:S.pilot.cc,me:true,
  return[me,...ai].sort((a,b)=>a.t-b.t)}
 function qTowerBuild(){const r=$('#tRows');r.innerHTML='';const Q=QW;const all=[{n:pilName(),sh:pilShort(),cc:S.pilot.cc,me:true,c1:player.color},...Q.ai.map(a=>({n:a.r.n,sh:a.r.sh,cc:a.r.cc,c1:a.r.c1}))];
  Q.rowEl={};all.forEach(x=>{const el=document.createElement('div');el.className='tr'+(x.me?' me':'');el.innerHTML='<span class="p"></span><i></i><span class="n"></span><span class="g"></span>';el.querySelector('i').style.background=hexs(x.c1);el.querySelector('.n').innerHTML=(x.cc?flagEl(x.cc):'')+esc(x.sh);r.appendChild(el);Q.rowEl[x.me?'me':x.n]=el});
- $('#tower').classList.remove('solo');const n=hudCompact?Math.min(3,all.length):all.length;$('#tRows').style.height=`calc(${n*23}px*var(--hs))`}
-function qTower(){const Q=QW;if(!Q||!Q.rowEl)return;const rows=qRows(),pi0=rows.findIndex(x=>x.me),cut=Q.f.ko&&Q.stage<2?rows.length-Q.f.out[Q.stage]:99;let lo=0;if(hudCompact)lo=clamp(pi0-1,0,Math.max(0,rows.length-3));
- rows.forEach((x,i)=>{const el=Q.rowEl[x.me?'me':x.n];if(!el)return;const vis=!hudCompact||(i>=lo&&i<lo+3);el.style.opacity=vis?1:0;el.style.transform=`translateY(${(i-lo)*100}%)`;el.children[0].textContent=i+1;el.classList.toggle('ko',i>=cut);
+ $('#tower').classList.remove('solo');towN=towFit(all.length);$('#tRows').style.height=`calc(${towN*23}px*var(--hs))`}
+function qTower(){const Q=QW;if(!Q||!Q.rowEl)return;const rows=qRows(),pi0=rows.findIndex(x=>x.me),cut=Q.f.ko&&Q.stage<2?rows.length-Q.f.out[Q.stage]:99;const lo=towLo(pi0,rows.length);
+ rows.forEach((x,i)=>{const el=Q.rowEl[x.me?'me':x.n];if(!el)return;const vis=i>=lo&&i<lo+towN;el.style.opacity=vis?1:0;el.style.transform=`translateY(${(i-lo)*100}%)`;el.children[0].textContent=i+1;el.classList.toggle('ko',i>=cut);
   el.children[3].textContent=!isFinite(x.t)?(hudCompact?'—':LANG==='en'?'No time':'Sin tiempo'):i===0?fmt(x.t):'+'+dec(x.t-rows[0].t,3)});
  setT('#hPos',(pi0+1)+'/'+rows.length);setT('#hLap',(QW.f.ko?QW.f.ses[QW.stage]:tr(CATS[RC.ci].type==='kart'?'Crono':'Clasif.'))+' '+clamp(player.lap,1,laps)+'/'+laps)}
 // fin de una sesión: tabla con la zona de eliminación y la grilla que va quedando

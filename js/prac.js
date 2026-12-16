@@ -16,8 +16,8 @@ function pracTick(){if(!pracOn()||state!=='race'||RC.chk)return;if(raceT>=RC.dur
 const pracLeft=()=>Math.max(0,RC.dur-raceT);
 function pracClock(){const t=pracLeft(),m=Math.floor(t/60),s=Math.floor(t%60);return RC.chk?L({es:'Última vuelta',en:'Final lap'}):L({es:'Práctica ',en:'Practice '})+m+':'+String(s).padStart(2,'0')}
 const pracRank=()=>karts.slice().sort((a,b)=>(isFinite(a.best)?a.best:1e9)-(isFinite(b.best)?b.best:1e9));
-function pracTower(){const rk=pracRank(),pi0=rk.indexOf(player);let lo=0;if(hudCompact)lo=clamp(pi0-1,0,Math.max(0,rk.length-3));const b0=rk[0].best;
- rk.forEach((k,i)=>{const vis=!hudCompact||(i>=lo&&i<lo+3);k.row.style.opacity=vis?1:0;k.row.style.transform=`translateY(${(i-lo)*100}%)`;k.row.children[0].textContent=i+1;k.row.classList.toggle('fl',false);
+function pracTower(){const rk=pracRank(),pi0=rk.indexOf(player);const lo=towLo(pi0,rk.length);const b0=rk[0].best;
+ rk.forEach((k,i)=>{const vis=i>=lo&&i<lo+towN;k.row.style.opacity=vis?1:0;k.row.style.transform=`translateY(${(i-lo)*100}%)`;k.row.children[0].textContent=i+1;k.row.classList.toggle('fl',false);
   k.row.children[3].textContent=!isFinite(k.best)?L({es:'Sin tiempo',en:'No time'}):i===0?fmt(k.best):'+'+dec(k.best-b0,3)});
  setT('#hPos',(pi0+1)+'/'+rk.length)}
 function pracResults(o){const ci=RC.ci,key=recKey(),en=LANG==='en';state='results';calm();$('#bRRep').style.display='none';

@@ -23,7 +23,7 @@ const texWinN=ctex(64,128,(g,w,h)=>{g.fillStyle='#000';g.fillRect(0,0,w,h);for(l
 const texWin=ctex(64,128,(g,w,h)=>{g.fillStyle='#8c95a3';g.fillRect(0,0,w,h);for(let y=4;y<h;y+=10)for(let x=4;x<w;x+=10){g.fillStyle=rnd()<.25?'#c9d6e6':'#56606e';g.fillRect(x,y,6,6)}},true);
 function buildTrack(ti,tod){
  const T=TRACKS[ti];if(tod===undefined)tod=todOf(T);const E=envFor(T,tod),night=!!E.night,isF=T.type==='f',W=T.w,RUN=T.run,rr=rng(hashS(T.id)),oc=!!E.oc;
- if(trk){scene.remove(trk.group);trk.group.traverse(o=>{if(o.geometry&&!o.userData.keep)o.geometry.dispose();if(o.material)[].concat(o.material).forEach(m=>{if(!m.userData.keep)m.dispose()})})}
+ if(trk){scene.remove(trk.group);trk.group.traverse(o=>{if(o.geometry&&!o.userData.keep)o.geometry.dispose();if(o.material)[].concat(o.material).forEach(m=>{if(m.map&&m.map.__own)m.map.dispose();if(!m.userData.keep)m.dispose()})})}
  SUND.set(E.sun[0],E.sun[1],E.sun[2]).normalize();
  const curve=curveOf(T),L=curve.getLength(),N=Math.round(L/1.5),ds=L/N,P=curve.getSpacedPoints(N).slice(0,N);
  const F=()=>new Float32Array(N),px=F(),pz=F(),tx=F(),tz=F(),nx=F(),nz=F();
@@ -152,7 +152,7 @@ function buildTrack(ti,tod){
  const gan=new THREE.Group();gan.position.set(px[0],0,pz[0]);gan.rotation.y=head;grp.add(gan);
  const steel=std(0x2a2d33,.6,.4),gh=isF?7.5:6;
  for(const s of[-1,1]){const p=new THREE.Mesh(new THREE.BoxGeometry(.5,gh,.5),steel);p.position.set(s*(W/2+1.8),gh/2,0);p.castShadow=true;gan.add(p)}
- const bt=banTex(),bm=new THREE.Mesh(new THREE.BoxGeometry(W+4.2,1.2,.5),[steel,steel,steel,steel,lam(0xffffff,{map:bt}),lam(0xffffff,{map:bt})]);bm.position.y=gh-.4;bm.castShadow=true;gan.add(bm);
+ const bt=banTex();bt.__own=1;const bm=new THREE.Mesh(new THREE.BoxGeometry(W+4.2,1.2,.5),[steel,steel,steel,steel,lam(0xffffff,{map:bt}),lam(0xffffff,{map:bt})]);bm.position.y=gh-.4;bm.castShadow=true;gan.add(bm);
  const lightMats=[];for(let i=0;i<3;i++){const hm=new THREE.Mesh(new THREE.BoxGeometry(.7,1.1,.55),steel);hm.position.set((i-1)*1.1,gh-1.7,-.05);gan.add(hm);const lm=new THREE.MeshStandardMaterial({color:0x1a0605,emissive:0x000000,roughness:.3});lightMats.push(lm);for(const y of[gh-1.45,gh-1.95]){const b=new THREE.Mesh(G('bulb',()=>new THREE.SphereGeometry(.17,12,8)),lm);b.userData.keep=true;b.position.set((i-1)*1.1,y,-.3);gan.add(b)}}
  // tribunas: frente a la largada y en las curvas lentas más vistosas
  const conc=lam(0xb9bcc2),seatM=lam(0xffffff,{map:texCrowd}),roofC=[0xff3b24,0x1f4fd6,0xeceef0,0x2b2e34];let stand=null;
@@ -177,7 +177,7 @@ function buildTrack(ti,tod){
    const pl=new THREE.PlaneGeometry(ln,Math.hypot(dp,top),1,1);pl.rotateX(-Math.atan2(top,dp));pl.translate(0,top/2+.06,-dp/2-.02);const uv=pl.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*ln/14,uv.getY(i)*rows);pl.applyMatrix4(e4);cp.push(pl);
    excl.push([fx,fz,Math.max(ln,dp)*.55]);const d0=Math.hypot(fx-px[0],fz-pz[0]);if(d0<bi){bi=d0;stand=[fx,fz]}}
   if(sp.length){const m=mesh(merge(sp),lam(0xffffff,{vertexColors:true}),true,true);m.userData.nl=1}
-  if(cp.length){const tc=texCrowd.clone();tc.wrapS=tc.wrapT=THREE.RepeatWrapping;tc.needsUpdate=true;const g=mergeGeos(cp.map(g=>g.index?g.toNonIndexed():g));mesh(g,lam(0xffffff,{map:tc}),false,true)}
+  if(cp.length){const tc=texCrowd.clone();tc.__own=1;tc.wrapS=tc.wrapT=THREE.RepeatWrapping;tc.needsUpdate=true;const g=mergeGeos(cp.map(g=>g.index?g.toNonIndexed():g));mesh(g,lam(0xffffff,{map:tc}),false,true)}
   if(stand&&bi>(isF?300:120))stand=null}
  else{
  {const so=W/2+RUN+11,sG=-pitS||place(so,36,10);
