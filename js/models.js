@@ -533,8 +533,8 @@ function drfStatic(T){if(T._dr)return T._dr;const D=drfData(true);if(!D)return n
  return T._dr={hd:flatten(hd,'tyreY'),b:flatten(bd,'tyreY')}}
 function drfRig(T,M,b,hd){const D=drfData(false);if(!D)return null;const P=skClone(D.sc),s=D.s;
  P.scale.setScalar(s);P.position.set(0,.007,-.002).add(T.hdP).addScaledVector(D.hc,-s);
- // guantes del color del buzo, un poco más oscuros y menos ásperos (cuero y gamuza), como los equipos reales; palma y refuerzos oscuros
- const su=M.suitb.clone();su.skinning=true;const gl=new THREE.MeshStandardMaterial({color:M.suitb.color.clone().multiplyScalar(.8),roughness:.62,skinning:true,vertexColors:true});
+ // guantes blancos, del mismo tono y textura que los de la cabina armada por código; los refuerzos (gdk) quedan oscuros
+ const su=M.suitb.clone();su.skinning=true;const gl=new THREE.MeshStandardMaterial({color:0xe4e6ea,roughness:.78,skinning:true,vertexColors:true});
  (M._sk=M._sk||[]).push(su,gl);
  P.traverse(o=>{if(!o.isMesh)return;const n=o.material.name;
   if(o.isSkinnedMesh)o.material=n==='suit'?su:n==='glove'?gl:skMat('dgdk',0x1d1f23,.85);
