@@ -1,0 +1,28 @@
+# Modelos de terceros con licencia Royalty Free de CGTrader («3d Kart go», de koushik-gallery).
+# La licencia permite usarlos dentro del juego, siempre que nadie pueda sacarlos por separado. Por eso:
+# - En la app van solo en el formato comprimido propio (.z.json). La copia glTF común (.json) no existe para estos modelos.
+# - Ninguno de estos archivos se sube al repositorio público. Ahí quedan los karts propios anteriores.
+# - El modelo original (OBJ) no se guarda en el proyecto.
+models/cad.z.json
+models/cad_lo.z.json
+models/jun.z.json
+models/jun_lo.z.json
+models/sen.z.json
+models/sen_lo.z.json
+
+# Fórmulas (Mundial, F2, F3, Regional y F4), volante de la vista a bordo y conductor: derivados de modelos que llegaron como de licencia
+# libre, pero sin autor ni licencia exacta confirmados. Hasta confirmarlos se tratan igual que los de arriba: solo comprimidos, nunca en
+# el repositorio público (ahí quedan las fórmulas propias anteriores) y sin los originales en el proyecto.
+models/fm.z.json
+models/fm_lo.z.json
+models/f2.z.json
+models/f2_lo.z.json
+models/f3.z.json
+models/f3_lo.z.json
+models/freg.z.json
+models/freg_lo.z.json
+models/f4.z.json
+models/f4_lo.z.json
+models/swk.z.json
+models/drf.z.json
+models/drf_lo.z.json

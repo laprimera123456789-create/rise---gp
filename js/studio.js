@@ -66,7 +66,7 @@ const hgPaintKey=()=>S.color+'/'+S.det+'/'+((PILD||S.pilot).num||17);
 // ubica un auto con el centro de su caja en P y rumbo h
 function hgPut(g,c,P,h,k){const ch=Math.cos(h),sh=Math.sin(h),x=P.x-(c.x*ch+c.z*sh),z=P.z-(-c.x*sh+c.z*ch);
  if(k){k.x=x;k.z=z;k.h=h;k.vy=0}g.position.set(x,k?k.y||0:0,z);g.rotation.y=h}
-function hgPark(ci){const id=CATS[ci].id;if(THREE.GLTFLoader&&!GLB[id]){loadGLB(id).then(()=>{if(!HG.pk[ci]&&!HG.rq.includes(ci))HG.rq.push(ci)});return}
+function hgPark(ci){const id=CATS[ci].id;if(glbWait(id)){loadGLB(id).then(()=>{if(!HG.pk[ci]&&!HG.rq.includes(ci))HG.rq.push(ci)});return}
  const old=HG.pk[ci];if(old){HG.g.remove(old.g);disposeVehicle(old)}
  const pl=PILD||S.pilot,m=makeVehicle(ci,PAINT[S.color][0],DETC[S.det][0],String(pl.num||17),7+S.color*8+S.det,true,pl);
  m.hd.visible=false;if(m.pil)m.pil.P.visible=false;if(m.drvM)m.drvM.forEach(o=>o.visible=false);if(m.arms)m.arms.forEach(a=>{a.u.visible=a.f.visible=a.h.visible=false});

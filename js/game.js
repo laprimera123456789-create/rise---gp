@@ -277,7 +277,7 @@ function syncKart(k,dt){const m=k.m,T=m.T,g=m.g;if(m.M.tail){const on=RC&&RC.box
  m.b.rotation.z=rig?0:-k.steer*sp*(isK?.035:.012);m.b.rotation.x=rig?0:k.pit;
  m.b.position.y=!rig&&(k.off||k.kerb)&&Math.abs(k.vf)>4?Math.sin(performance.now()/(k.kerb?18:40)+k.x)*(k.kerb?.012:.02):0;
  m.hd.rotation.y=-k.steer*.3*Math.min(1,Math.abs(k.vf)/6);m.hd.rotation.z=k.steer*sp*(isK?.12:.05);
- if(m.arms&&(k===player||cam.position.distanceToSquared(g.position)<1600))poseArms(m,k.steer);else m.sw.rotation.z=k.steer*T.swMax;
+ if(m.drv)poseDrf(m,k.steer);else if(m.arms&&(k===player||cam.position.distanceToSquared(g.position)<1600))poseArms(m,k.steer);else m.sw.rotation.z=k.steer*T.swMax;
  if(m.flap){const tgt=k.drsOn?(T.flapO??.08):(T.flapC??.55);m.flap.rotation.x+=(tgt-m.flap.rotation.x)*Math.min(1,dt*10)}}
 
 /* ================= cámara ================= */
@@ -309,7 +309,7 @@ function updCam(dt){raceCam=false;
   const onb=cm===2||cm===3;
   // a bordo en fórmula: cabina detrás de los ojos con el volante (pantalla, luces y guantes) abajo al centro y el halo arriba;
   // cámara T sobre la toma de aire, alta y atrás, con el halo y la trompa abajo. En karting quedan como estaban.
-  if(onb){const c=F?(cm===2?_hood.set(0,T.swP.y+.21,T.swP.z-.5):_hood.set(0,Tc.cock.y+.33,Tc.cock.z-.74)):cm===2?Tc.cock:_hood.copy(Tc.cock).add(_HK),sh=Math.sin(k.h),ch=Math.cos(k.h);tPos.set(k.x+sh*c.z+ch*c.x,c.y,k.z+ch*c.z-sh*c.x);
+  if(onb){const c=F?(cm===2?_hood.set(0,T.swP.y+.21,T.swP.z-.5):Tc.tc?_hood.copy(Tc.tc):_hood.set(0,Tc.cock.y+.33,Tc.cock.z-.74)):cm===2?Tc.cock:_hood.copy(Tc.cock).add(_HK),sh=Math.sin(k.h),ch=Math.cos(k.h);tPos.set(k.x+sh*c.z+ch*c.x,c.y,k.z+ch*c.z-sh*c.x);
    const pd=F?(cm===2?3:2.2):(cm===2?.3:.55);tLook.set(k.x+sh*24,c.y-pd,k.z+ch*24);
    // cabeza del piloto: se va hacia afuera de la curva con la carga lateral (suave; sin vibración aleatoria, que hace temblar el chasis en cuadro)
    const sp=Math.min(1,Math.abs(k.vf)/k.st.vmax),hl=cm===2?k.steer*Math.min(1,sp*1.6)*.04:0;k.hl=(k.hl||0)+(hl-(k.hl||0))*Math.min(1,dt*4);tPos.x+=ch*k.hl;tPos.z-=sh*k.hl}
@@ -416,7 +416,7 @@ const vib=ms=>{if(S.set.vib&&navigator.vibrate)try{navigator.vibrate(ms)}catch(e
 let SIM=false,AUTOP=false;
 function startRace(cfg){
  if(typeof fpsReset==='function'&&!cfg._w){fpsReset();vfxClear()}
- if(!SIM&&THREE.GLTFLoader&&!GLB[CATS[cfg.ci].id]&&!cfg._w){cfg._w=1;loadGLB(CATS[cfg.ci].id).then(()=>startRace(cfg));return}
+ if(!SIM&&glbWait(CATS[cfg.ci].id)&&!cfg._w){cfg._w=1;loadGLB(CATS[cfg.ci].id).then(()=>startRace(cfg));return}
  RC=cfg;RC.aiRet=0;if(!SIM&&window.podClear){if(POD.on)podClear();if(!['tt','quali','prac','preview'].includes(cfg.mode)&&(S.set.pod??1)!==2)podLoad()}const ci=cfg.ci,ti=cfg.ti,tod=cfg.tod??todOf(TRACKS[ti]);if(!trk||trk.ti!==ti||trk.tod!==tod||trk.uq!==pbrOn())buildTrack(ti,tod);clearKarts();laps=cfg.laps;
  const d=DIFFS[S.set.diff],n=cfg.field.length+1,G=cfg.grid&&cfg.grid.length===n?cfg.grid:null,ps=G?G.indexOf('me'):Math.min(cfg.slot??d.grid,n-1);let slot=0;
  const fld=cfg.field.slice().sort((a,b)=>(b.sk+b.lv*.01)-(a.sk+a.lv*.01));

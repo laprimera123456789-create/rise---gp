@@ -68,7 +68,7 @@ function ensureTrack(ti,tod){if(!trk||trk.ti!==ti||(tod!==undefined&&trk.tod!==t
 const qsTod=ti=>S.qs.tod>=0?S.qs.tod:todOf(TRACKS[ti]);
 const carTod=c=>(c.tods||[])[c.round]??todOf(TRACKS[c.tracks[c.round]]);
 // auto en exhibición: el del jugador para la categoría dada, en la grilla de la pista dada
-function preview(ci,ti,tod,team){if(THREE.GLTFLoader&&!GLB[CATS[ci].id])loadGLB(CATS[ci].id).then(()=>{if(RC&&RC.mode==='preview'&&RC.ci===ci)preview(ci,ti,tod,team)});if(ti===undefined)ti=trk&&TRACKS[trk.ti].type===CATS[ci].type?trk.ti:typeTracks(CATS[ci].type)[0];ensureTrack(ti,tod);clearKarts();RC={mode:'preview',ci,ti};laps=3;
+function preview(ci,ti,tod,team){const gid=CATS[ci].id;if(glbWait(gid))loadGLB(gid).then(()=>{if(GLB[gid]&&RC&&RC.mode==='preview'&&RC.ci===ci)preview(ci,ti,tod,team)});if(ti===undefined)ti=trk&&TRACKS[trk.ti].type===CATS[ci].type?trk.ti:typeTracks(CATS[ci].type)[0];ensureTrack(ti,tod);clearKarts();RC={mode:'preview',ci,ti};laps=3;
  const tm=team?teamOf(ci):null;player=addKart(0,{ci,c1:tm?tm.c1:PAINT[S.color][0],c2:tm?tm.c2:DETC[S.det][0],num:String((PILD||S.pilot).num||17),seed:7+S.color*8+S.det,st:catStats(ci,team?upsOf(ci):upsQ(ci)),n:'Vos',sh:'Vos',id:'me',ai:null});
  if(trk.lineMesh)trk.lineMesh.visible=false;setGantry(0,false);if(AU.ac)audioVehicle(ci)}
 const homeCat=()=>S.car?S.car.ci:S.qs.cat;
@@ -314,7 +314,7 @@ const SETS=[
  {t:4,k:'imp',n:'Importar partida',act:1,d:'Pegá un código exportado o abrí el archivo guardado. Reemplaza el progreso de este dispositivo por el del código; los ajustes vienen incluidos.'},
  {t:4,k:'fb',n:'Enviar comentario',act:1,d:'Abre tu app de correo con un mensaje para Rise GP. Contá qué te gustó, qué cambiarías o qué falló. El mensaje ya trae la versión del juego, el modelo de pantalla y el rendimiento de tu última carrera, para entender mejor qué pasó. Lo mandás vos: el juego no envía nada solo.'},
  {t:4,k:'err',n:'Informe de errores',act:1,d:'Si el juego falló, acá quedan los últimos errores con los datos del teléfono. Copialo y mandalo para que se pueda arreglar. No incluye tu partida ni datos personales.'},
- {t:4,k:'cred',n:'Créditos',act:1,d:'Piloto: cuerpo «Universal Base Characters» de Quaternius (CC0); el buzo, los guantes y las botas están hechos sobre esa misma malla. Casco: «Racing helmet» de mizucorp4 en Sketchfab (CC BY 4.0), con visera, franja y colores cambiados. Texturas de superficie: Poly Haven (CC0). Trazados de Fórmula: bacinger/f1-circuits, © Tomislav Bacinger (MIT). Kartódromos y tribunas: © colaboradores de OpenStreetMap (ODbL). Motor 3D: three.js (MIT). Tipografía: Quicksilver de Darrell Flood.'},
+ {t:4,k:'cred',n:'Créditos',act:1,d:'Piloto: cuerpo «Universal Base Characters» de Quaternius (CC0); el buzo, los guantes y las botas están hechos sobre esa misma malla. Casco: «Racing helmet» de mizucorp4 en Sketchfab (CC BY 4.0), con visera, franja y colores cambiados. Karts: «3d Kart go» de koushik-gallery en CGTrader (Royalty Free), reducido y con la pintura del juego. Texturas de superficie: Poly Haven (CC0). Trazados de Fórmula: bacinger/f1-circuits, © Tomislav Bacinger (MIT). Kartódromos y tribunas: © colaboradores de OpenStreetMap (ODbL). Motor 3D: three.js (MIT). Tipografía: Quicksilver de Darrell Flood.'},
  {t:4,k:'reset',n:'Borrar progreso',act:1,d:'Vuelve a $ 600, borra el modo historia, las mejoras y los récords. Los ajustes se mantienen. Pide confirmación.'}];
 let sTab=0,resetArm=false;
 /* partida: todas las claves risegp.* del navegador (progreso, ajustes y fantasmas) comprimidas en un código de texto */

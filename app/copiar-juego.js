@@ -7,4 +7,9 @@ fs.rmSync(dst,{recursive:true,force:true});fs.mkdirSync(dst);
 let n=0;
 for(const f of JUEGO){fs.cpSync(path.join(src,f),path.join(dst,f),{recursive:true});n++}
 // Van los modelos comprimidos (.z.json) y también los comunes (.json), que son el respaldo para teléfonos con un WebView viejo.
+// Excepción: los modelos con licencia de terceros (tools/licenciados.txt) van solo comprimidos. Si apareciera su copia común, se borra.
+// En un WebView viejo, sin la copia común, el juego dibuja el kart o la fórmula armados por código (sin volante detallado ni conductor nuevo).
+const LIC=fs.readFileSync(path.join(src,'tools','licenciados.txt'),'utf8').split('\n').map(l=>l.trim()).filter(l=>l&&!l.startsWith('#'));
+for(const z of LIC){const plain=path.join(dst,z.replace(/\.z\.json$/,'.json'));if(fs.existsSync(plain)){fs.rmSync(plain);console.warn('Quitada la copia común de un modelo con licencia:',z)}
+ if(!fs.existsSync(path.join(dst,z)))console.warn('Falta un modelo con licencia:',z)}
 console.log('Copiados',n,'elementos a www/');
