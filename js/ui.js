@@ -109,7 +109,9 @@ function renderMenu(){const c=S.car,st=S.set.steer,rec=Object.keys(S.best).lengt
  const sub={career:c?`${CATS[c.ci].n}, temporada ${c.season}, fecha ${Math.min(c.round+1,c.tracks.length)} de ${c.tracks.length}`:'Del Kart Cadete a la Fórmula Mundial',
   race:L({es:`${CATS.length} categorías, ${TRACKS.length} circuitos`+(rec?`, ${rec} récords tuyos`:''),en:`${CATS.length} categories, ${TRACKS.length} tracks`+(rec?`, ${rec} of your records`:'')}),
   garage:L({es:'Mejoras y pintura de tus autos',en:'Upgrades and paint for your cars'}),pilot:`${pilName()}, número ${S.pilot.num}`,settings:'Controles, cámara, sonido y gráficos'};
- for(const k in sub){const e=$('#ts_'+k);if(e)e.textContent=sub[k]}document.documentElement.classList.toggle('spun',!!S.set.spun)}
+ for(const k in sub){const e=$('#ts_'+k);if(e)e.textContent=sub[k]}document.documentElement.classList.toggle('spun',!!S.set.spun);
+ /* ficha del piloto: sin historia empezada no inventa categoría ni temporada */
+ if($('#mPil')){$('#mPil').setAttribute('aria-label',L({es:'Tu piloto',en:'Your driver'}));$('#mPilN').textContent=S.pilot.num;{const f=String(S.pilot.fn||'').trim(),l=String(S.pilot.ln||'').trim(),n=$('#mPilName');/* como en las gráficas de TV: inicial y apellido, así no se corta */n.textContent=f&&l?f[0]+'. '+l:tr(pilName());n.title=tr(pilName())}$('#mPilSub').textContent=c?tr(CATS[c.ci].n)+' · '+L({es:'Temporada ',en:'Season '})+c.season:L({es:'Historia sin empezar',en:'Career not started'})}}
 // carrera rápida: primero contra quién. Contra la IA es la carrera rápida de siempre; con amigos todavía no está
 SCR.qmode={act(e){const q=e.dataset.q;audioInit();
   if(q!=='ai'){snd('deny');const t=e.querySelector('.ptag');if(t){t.classList.remove('bump');void t.offsetWidth;t.classList.add('bump')}
