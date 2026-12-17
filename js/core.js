@@ -1,8 +1,8 @@
 'use strict';
 /* ================= utilidades ================= */
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
-// tipografía: Quicksilver (Hawtpixel, libre uso comercial) con tildes agregadas; Saira de respaldo
-const FD='RiseQS,Saira,sans-serif';
+// tipografía: Saira (SIL OFL 1.1) en dos cortes propios: RiseD (títulos, en mayúsculas) y RiseT (textos)
+const FD='RiseD,sans-serif';
 const isTouch=matchMedia('(pointer:coarse)').matches;
 if(isTouch)document.body.classList.add('touch');
 if(!window.THREE){$('#ldt').textContent='No se pudo cargar el motor 3D. Revisá la conexión y recargá la página.';throw new Error('three')}
@@ -15,6 +15,10 @@ const money=n=>LANG==='en'?'$'+Math.round(n).toLocaleString('en-US'):'$ '+Math.r
 const ord=n=>ordL(n);
 const hexs=c=>'#'+c.toString(16).padStart(6,'0');
 const dec=(x,d=1)=>LANG==='en'?x.toFixed(d):x.toFixed(d).replace('.',',');
+// cronometraje (diferencias, sectores, deltas): siempre con punto, igual que las vueltas (1:25.534); la coma queda para el texto corrido
+const decT=(x,d=1)=>x.toFixed(d);
+// diferencia con el ganador en la tabla final: doblados en vueltas (con su propio promedio de vuelta), un minuto o más en m:ss.mmm
+const lapsTxt=n=>'+'+n+(n>1?L({es:' vueltas',en:' laps'}):L({es:' vuelta',en:' lap'})),gapTxt=(t,lead)=>{const d=t-lead,lp=Math.floor(d*laps/t+1e-6);return lp>=1?lapsTxt(lp):d>=60?'+'+fmt(d):'+'+decT(d,3)};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
 /* ================= datos ================= */
@@ -219,7 +223,7 @@ const NAMES={
  th:[['Krit','Nicha','Pawin'],['Wongsa','Saelim','Boonmee']]};
 const NCC=Object.keys(NAMES);
 const TEAMS=['Kessler Motorsport','Novara Racing','Ardent','Boreal GP','Tarsis Corse','Velluto','Halden Racing','Mistral','Corvo','Altamira','Sentinel','Ridgeway'];
-const NEM={n:'Tobias Lerner',sh:'Lerner',cc:'de',team:'Kessler Motorsport',col:0x17181b,col2:0xf2c230,nem:true};
+const NEM={n:'Tobias Lerner',sh:'Lerner',cc:'de',team:'Kessler Motorsport',col:0x17181b,col2:0xf2c230,nem:true,sk:.945,lv:1.1};
 const RCOL=[[0x1f4fd6,0xf4f5f7],[0x16935a,0xf2c230],[0xf07a1a,0x16171a],[0x5bb6e8,0xf4f5f7],[0xf4f5f7,0xd41c1c],[0x0d7f8c,0xf4f5f7],[0xb3122e,0xb9bdc4],[0x2b2e34,0xf07a1a],[0xe85d9a,0x16171a],[0x9bc53d,0x16171a],[0x1b2a6b,0xf2c230],[0xc9a04a,0x16171a]];
 const code3=s=>{const t=s.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z]/g,'').toUpperCase();return(t+'XXX').slice(0,3)};
 // diseños de casco
@@ -227,7 +231,7 @@ const HELM=['Franja','Rayo','Anillos','Picos','Mitad','Estrella'];
 
 /* ================= guardado ================= */
 const KEY='risegp.v4';
-const DSET={wk:0,gbox:0,btn:1,ssens:50,assist:true,steer:isTouch?1:0,tsens:50,tinv:false,auto:false,abs:false,line:false,diff:1,len:1,cam:0,mirror:false,hand:0,hud:1,unit:0,q:isTouch?2:1,qv:1,lang:'',eng:7,sfx:8,amb:6,mus:5,vib:true,ghost:1,quali:1,pod:1,tl:1,sv:2,fpsv:false,grid:0};
+const DSET={wk:0,gbox:0,btn:1,ssens:50,assist:true,steer:0,tsens:50,tinv:false,auto:false,abs:false,line:false,diff:1,len:1,cam:0,mirror:false,hand:0,hud:1,unit:0,q:isTouch?2:1,qv:1,lang:'',eng:7,sfx:8,amb:6,mus:5,vib:true,ghost:1,quali:1,pod:1,tl:1,sv:2,fpsv:false,grid:0};
 const DPIL={fn:'Alex',ln:'Romero',cc:'ar',num:17,hp:0,h1:1,h2:6,h3:2,vis:0,suit:1,made:false};
 // paleta del casco y el buzo: arranca con la de pintura (mismos índices que las partidas guardadas) y suma ocho tonos
 const HPAL=PAINT.concat([[0x101114,'Negro'],[0x14254f,'Azul marino'],[0x5b3cc4,'Violeta'],[0xe2417e,'Rosa'],[0x9ccc2c,'Lima'],[0x1fb5a8,'Turquesa'],[0xc9a13b,'Dorado'],[0xa9adb3,'Plata']]);
@@ -236,12 +240,22 @@ const VISP=[['Iridio dorado',[.32,.16,.05],.08,1,'#a8742c'],['Ahumado',[.015,.01
 let PILD=null;// borrador del piloto mientras se edita; null fuera del editor
 // rivales en pista: grilla real de 22 autos (Mundial y F2; en las demás categorías la real es más larga y se limita a 22 por rendimiento) o corta de 12/10
 const fieldN=ci=>S.set.grid===1?(CATS[ci].type!=='kart'?11:9):21;
-const DEF={coins:600,ups:{},color:0,det:0,best:{},bs:{},qs:{cat:0,tr:0,mode:'race',tod:-1,quali:1,pd:1},qups:{},gcat:0,maxCat:0,car:null,set:DSET,pilot:DPIL};
+// forma del fin de semana: cada rival tiene días buenos y malos. En el modo historia sale de la fecha (la misma en la clasificación
+// y en las carreras de ese fin de semana); en Carrera rápida, de cada carrera. Gaussiana aproximada con cuatro uniformes, recortada
+// a ±2,4 σ, sumada a la habilidad (en carrera la velocidad escala 1 a 1 con ella). El rival principal es algo más irregular.
+// mis/mk: probabilidad por vuelta de un error de manejo (más en los pilotos flojos), multiplicada por la dificultad
+const FORM={sd:.012,nem:1.3,cap:2.4,mis:.025,mk:.35,dm:[1.35,1.1,.85,.65]};
+function formOf(cfg,r){const c=S.car;let s;if(cfg&&cfg.mode==='career'&&c)s=hashS('fw'+c.season+'|'+c.round+'|'+c.ci);else if(cfg){if(cfg.fs==null)cfg.fs=Math.floor(rnd()*4294967295);s=cfg.fs}else return 0;
+ const g=rng((hashS(r.n)^s)>>>0),z=(g()+g()+g()+g()-2)*1.7320508;return clamp(z,-FORM.cap,FORM.cap)*FORM.sd*(r.nem?FORM.nem:1)}
+const DEF={tut:0,coins:600,ups:{},color:0,det:0,best:{},bs:{},qs:{cat:0,tr:0,mode:'race',tod:-1,quali:1,pd:1},qups:{},gcat:0,maxCat:0,car:null,set:DSET,pilot:DPIL};
 let S;
 try{let o=JSON.parse(localStorage.getItem(KEY)||'null');
  if(!o){const v3=JSON.parse(localStorage.getItem('risegp.v3')||'{}');o={coins:v3.coins,ups:v3.ups,color:v3.color,det:v3.det,gcat:v3.gcat,maxCat:v3.maxCat,set:v3.set};for(const k in o)if(o[k]===undefined)delete o[k]}
  S=Object.assign(JSON.parse(JSON.stringify(DEF)),o);S.set=Object.assign({},DSET,o.set);S.qs=Object.assign({},DEF.qs,o.qs);S.ups=Object.assign({},o.ups);S.qups=o.qups?Object.assign({},o.qups):JSON.parse(JSON.stringify(S.ups));S.best=Object.assign({},o.best);S.bs=Object.assign({},o.bs);S.pilot=Object.assign({},DPIL,o.pilot);
- if(!o.set||o.set.qv===undefined){S.set.q=Math.min(3,(o.set&&o.set.q!==undefined?o.set.q:DSET.q-1)+1);S.set.qv=1}if(S.set.steer===3)S.set.steer=1;if(!S.set.hv){S.set.mirror=false;S.set.hv=1}if(o.set&&o.set.sv===undefined){if(S.set.ssens<=2)S.set.ssens=[25,50,75][S.set.ssens]??50;if(S.set.tsens<=2)S.set.tsens=[25,50,75][S.set.tsens]??50;S.set.ssens=Math.max(1,Math.round(S.set.ssens*.8))}S.set.sv=2;S.set.ssens=Math.min(100,Math.max(1,Math.round(+S.set.ssens)||50));S.set.tsens=Math.min(100,Math.max(1,Math.round(+S.set.tsens)||50));if(S.color>=PAINT.length)S.color=0;if(S.det>=DETC.length)S.det=0;if(!TRACKS[S.qs.tr])S.qs.tr=0}catch(e){S=JSON.parse(JSON.stringify(DEF))}
+ if(!o.set||o.set.qv===undefined){S.set.q=Math.min(3,(o.set&&o.set.q!==undefined?o.set.q:DSET.q-1)+1);S.set.qv=1}if(S.set.steer===3)S.set.steer=1;if(!S.set.hv){S.set.mirror=false;S.set.hv=1}if(o.set&&o.set.sv===undefined){if(S.set.ssens<=2)S.set.ssens=[25,50,75][S.set.ssens]??50;if(S.set.tsens<=2)S.set.tsens=[25,50,75][S.set.tsens]??50;S.set.ssens=Math.max(1,Math.round(S.set.ssens*.8))}S.set.sv=2;S.set.ssens=Math.min(100,Math.max(1,Math.round(+S.set.ssens)||50));S.set.tsens=Math.min(100,Math.max(1,Math.round(+S.set.tsens)||50));if(S.color>=PAINT.length)S.color=0;if(S.det>=DETC.length)S.det=0;if(!TRACKS[S.qs.tr])S.qs.tr=0;
+ // quien ya corrió con una versión anterior no recibe la pregunta del tutorial en su próxima carrera
+ if(o.tut===undefined&&(Object.keys(S.best).length||S.maxCat>0||S.coins!==DEF.coins||S.car&&(S.car.round>0||S.car.season>0)))S.tut=1}catch(e){S=JSON.parse(JSON.stringify(DEF))}
+S.tut=S.tut?1:0;
 // lo guardado puede venir de un código importado: los textos no pueden traer marcado y los números tienen que ser números
 (function cl(o,d){if(d>8)return;for(const k in o){const v=o[k];if(typeof v==='string')o[k]=v.replace(/[<>"`\\]/g,'').slice(0,200);else if(v&&typeof v==='object')cl(v,d+1)}})(S,0);
 S.pilot.num=clamp(parseInt(S.pilot.num,10)||17,2,99);S.coins=Math.max(0,+S.coins||0);if(!['','es','en'].includes(S.set.lang))S.set.lang='';
@@ -279,6 +293,11 @@ R.domElement.addEventListener('webglcontextrestored',()=>{GLLOST=false;glRefresh
  try{if(typeof trk!=='undefined'&&trk&&!SIM){const vis=trk.lineMesh?trk.lineMesh.visible:false;buildTrack(trk.ti,trk.tod);if(player){paintLine(player.st);trk.lineMesh.visible=vis}}}catch(e){console.warn('gl restore',e)}},false);
 R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.08;
 R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+// sombras del sol: dejan pasar un 25 % de la luz directa. Con solo el cielo de relleno quedaban casi negras en el piso; en un día
+// despejado la sombra recibe además el rebote del asfalto y del pasto, así que nunca llega a negro. Vale para todos los materiales
+const SHK=.75,SHC=THREE.ShaderChunk,SHF='float getShadow( sampler2D shadowMap, vec2 shadowMapSize, float shadowBias, float shadowRadius, vec4 shadowCoord ) {';
+if(SHC.shadowmap_pars_fragment.includes(SHF))SHC.shadowmap_pars_fragment=SHC.shadowmap_pars_fragment.replace(SHF,SHF.replace('getShadow(','getShadowRaw('))+
+ '\n#ifdef USE_SHADOWMAP\n'+SHF+' return 1.0 - '+SHK.toFixed(2)+' * ( 1.0 - getShadowRaw( shadowMap, shadowMapSize, shadowBias, shadowRadius, shadowCoord ) ); }\n#endif\n';
 const scene=new THREE.Scene();
 const cam=new THREE.PerspectiveCamera(50,1,0.15,2600);
 const hemi=new THREE.HemisphereLight(0xffffff,0xffffff,0.6);
@@ -294,7 +313,7 @@ let shBox=0;function sunAt(x,z,s){if(shBox!==s){shBox=s;sc.left=-s;sc.right=s;sc
  const cx=_LX.x*u+_LY.x*v+SUND.x*w,cy=_LY.y*v+SUND.y*w,cz=_LX.z*u+_LY.z*v+SUND.z*w;
  sun.position.set(cx+SUND.x*260,cy+SUND.y*260,cz+SUND.z*260);sun.target.position.set(cx,cy,cz)}
 let PR=1;
-function applyQuality(){const q=S.set.q;PR=Math.min(devicePixelRatio||1,[2,1.75,1.5,1][q]);R.setPixelRatio(PR*(typeof dynS!=='undefined'?dynS:1));const on=q<3;R.shadowMap.enabled=on;sun.castShadow=on;const ms=[4096,2048,1024,1024][q];if(sun.shadow.mapSize.x!==ms){sun.shadow.mapSize.set(ms,ms);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}scene.traverse(o=>{if(o.material)[].concat(o.material).forEach(m=>m.needsUpdate=true)});resize()}
+function applyQuality(){const q=S.set.q;PR=Math.min(devicePixelRatio||1,[2,1.75,1.5,1][q]);R.setPixelRatio(PR*(typeof dynS!=='undefined'?dynS:1));const on=q<3;R.shadowMap.enabled=on;sun.castShadow=on;const ms=[2048,2048,1024,1024][q];if(typeof FOOT!=='undefined')for(const k in FOOT)FOOT[k].opacity=on?.8:1;if(sun.shadow.mapSize.x!==ms){sun.shadow.mapSize.set(ms,ms);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}scene.traverse(o=>{if(o.material)[].concat(o.material).forEach(m=>m.needsUpdate=true)});resize()}
 function resize(){layoutVP();if(window.fitQSide)requestAnimationFrame(fitQSide);const w=vpW,h=vpH;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(window.fxResize)fxResize();if(window.stuResize)stuResize();if(window.fxEnsure)fxEnsure();if(window.applyHud)applyHud()}
 addEventListener('resize',resize);addEventListener('orientationchange',()=>{resize();setTimeout(resize,250);setTimeout(resize,700)});
 
@@ -309,7 +328,21 @@ const texTireF=ctex(256,128,(g,w,h)=>{g.fillStyle='#141416';g.fillRect(0,0,w,h);
 const texTireT=ctex(64,256,(g,w,h)=>{g.fillStyle='#1a1a1c';g.fillRect(0,0,w,h);for(let c=0;c<4;c++){const y=c*64+32;g.fillStyle=c%2?'#b62a1c':'#cfcfcf';g.beginPath();g.arc(32,y,30,0,7);g.fill();g.fillStyle='#0e0e10';g.beginPath();g.arc(32,y,15,0,7);g.fill()}},true);
 const texArmco=ctex(64,64,(g,w,h)=>{g.fillStyle='#7d828a';g.fillRect(0,0,w,h);for(const y of[10,34]){const gr=g.createLinearGradient(0,y,0,y+20);gr.addColorStop(0,'#d9dde2');gr.addColorStop(.5,'#9aa0a8');gr.addColorStop(1,'#cfd3d8');g.fillStyle=gr;g.fillRect(0,y,w,20)}g.fillStyle='#3a3e45';g.fillRect(30,0,4,h)},true);
 const texFence=ctex(64,64,(g,w,h)=>{g.clearRect(0,0,w,h);g.strokeStyle='rgba(200,205,210,1)';g.lineWidth=2;for(let i=-64;i<128;i+=16){g.beginPath();g.moveTo(i,0);g.lineTo(i+64,64);g.stroke();g.beginPath();g.moveTo(i+64,0);g.lineTo(i,64);g.stroke()}},true);
-const texCrowd=ctex(256,64,(g,w,h)=>{g.fillStyle='#3a3f48';g.fillRect(0,0,w,h);const cs=['#e8321f','#1f4fd6','#f2c230','#f0f0f0','#16935a','#f07a1a','#2b2e34'];for(let i=0;i<1400;i++){g.fillStyle=cs[i%7];g.fillRect(rnd()*w,rnd()*h,2.5,3.2)}},true);
+// público: cada casillero es una fila de butacas de 14 m. Gente sentada (algunos parados) con ropa de colores apagados, como en las fotos
+// de una tribuna: mucho blanco, gris, negro y azul, algo de rojo y amarillo de las hinchadas, y butacas vacías. De lejos el filtrado lo
+// promedia en un gris azulado con puntos claros (antes eran rectángulos de colores puros, tipo confeti)
+const texCrowd=ctex(512,64,(g,w,h)=>{const r=rng(911),pick=a=>a[(r()*a.length)|0];
+ g.fillStyle='#2b2f36';g.fillRect(0,0,w,h);g.fillStyle='#868a90';g.fillRect(0,h-8,w,8);g.fillStyle='#1d2026';g.fillRect(0,h-11,w,3);
+ const cloth=['#ecebe7','#e2e3e5','#c9ccd0','#c9ccd0','#9a9fa6','#6f747b','#2a2c30','#1e2024','#1e2024','#34425f','#2a3a5c','#4b6a94','#a8322a','#b8402e','#c9a227','#d9b43a','#3d6847','#8a5a34','#7a4a7a','#d8742e'];
+ const skin=['#f0c8a8','#e2b08a','#c98f66','#a26a46','#6e472f'],hair=['#2a1f19','#3b2c22','#5a4330','#1a1a1a','#8a6a45','#bdbdbd'];
+ const rr=(x,y,ww,hh,c)=>{g.fillStyle=c;g.beginPath();g.moveTo(x+2,y);g.lineTo(x+ww-2,y);g.quadraticCurveTo(x+ww,y,x+ww,y+2);g.lineTo(x+ww,y+hh);g.lineTo(x,y+hh);g.lineTo(x,y+2);g.quadraticCurveTo(x,y,x+2,y);g.fill()};
+ for(let x=1;x<w-14;x+=16){const jx=x+(r()-.5)*3;
+  if(r()<.22){rr(jx+1,30,13,20,'#3b5585');rr(jx+1,30,13,3,'#4a66a0');continue}
+  const up=r()<.1?-7:0,c=pick(cloth),ty=27+up+(r()*3|0),tw=12+(r()*2|0);
+  rr(jx,ty,tw,52-ty,c);g.fillStyle='rgba(0,0,0,.28)';g.fillRect(jx,ty+14,tw,52-ty-14);
+  const hx=jx+tw/2,hy=ty-5;g.fillStyle=pick(skin);g.beginPath();g.arc(hx,hy,4.2,0,Math.PI*2);g.fill();
+  const cap=r();if(cap<.18){g.fillStyle=pick(['#c8302a','#f2f2f2','#1e2a44','#e0b020']);g.fillRect(hx-4.5,hy-5,9,3.4)}else if(cap<.8){g.fillStyle=pick(hair);g.beginPath();g.arc(hx,hy-1,4.3,Math.PI,0);g.fill()}
+  if(r()<.12){g.fillStyle=pick(skin);g.fillRect(jx+(r()<.5?-1:tw-2),ty-9,3,10)}}},true);
 const texBlob=ctex(64,64,g=>{const r=g.createRadialGradient(32,32,2,32,32,32);r.addColorStop(0,'rgba(0,0,0,.62)');r.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=r;g.fillRect(0,0,64,64)},false,false);
 // fogonazo: núcleo blanco azulado, cuerpo naranja; chispa: punto caliente chico
 const texFlame=ctex(64,64,g=>{const r=g.createRadialGradient(32,32,1,32,32,31);r.addColorStop(0,'rgba(235,245,255,1)');r.addColorStop(.22,'rgba(150,190,255,.95)');r.addColorStop(.45,'rgba(255,150,60,.75)');r.addColorStop(1,'rgba(255,80,20,0)');g.fillStyle=r;g.fillRect(0,0,64,64)},false,false);
@@ -317,26 +350,36 @@ const texSpark=ctex(32,32,g=>{const r=g.createRadialGradient(16,16,0,16,16,15);r
 const texPuff=ctex(64,64,g=>{const r=g.createRadialGradient(32,32,2,32,32,32);r.addColorStop(0,'rgba(255,255,255,.9)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64)},false,false);
 const texGlow=ctex(64,64,g=>{const r=g.createRadialGradient(32,32,1,32,32,32);r.addColorStop(0,'rgba(255,214,150,.8)');r.addColorStop(.5,'rgba(255,200,130,.25)');r.addColorStop(1,'rgba(255,200,130,0)');g.fillStyle=r;g.fillRect(0,0,64,64)},false,false);
 const texCont=ctex(64,64,(g,w,h)=>{g.fillStyle='#fff';g.fillRect(0,0,w,h);for(let x=0;x<w;x+=4){g.fillStyle='rgba(0,0,0,.16)';g.fillRect(x,0,1.5,h)}g.fillStyle='rgba(0,0,0,.25)';g.fillRect(0,0,w,3);g.fillRect(0,h-3,w,3)},true);
-const adTex=(bg,fg,t1,t2)=>ctex(512,96,(g,w,h)=>{g.fillStyle=bg;g.fillRect(0,0,w,h);g.fillStyle=fg;g.font='800 46px '+FD;g.fontStretch='semi-expanded';g.textBaseline='middle';g.fillText(t1,24,h/2+3,t2?w*.56:w-48);t2=tr(t2);if(t2){g.font='600 26px '+FD;g.textAlign='right';g.fillText(t2,w-24,h/2+3)}});
+// cartel: marca a la izquierda y bajada a la derecha; la bajada se achica hasta entrar en el lugar que deja la marca (nunca se pisan)
+const adTex=(bg,fg,t1,t2)=>ctex(512,96,(g,w,h)=>{g.fillStyle=bg;g.fillRect(0,0,w,h);g.fillStyle=fg;g.textBaseline='middle';t2=tr(t2);const m1=t2?w*.56:w-48;g.font='700 46px '+FD;const w1=Math.min(g.measureText(t1).width,m1);g.fillText(t1,24,h/2+3,m1);
+ if(t2){const room=w-48-w1-24;let fs=26;g.font='600 '+fs+'px '+FD;while(fs>17&&g.measureText(t2).width>room){fs--;g.font='600 '+fs+'px '+FD}g.textAlign='right';g.fillText(t2,w-24,h/2+3,room)}});
 let ADS=null;function ads(){return ADS||(ADS=[adTex('#ff3b24','#fff','Rise GP','Temporada 2026'),adTex('#111','#f2c230','Cóndor','Neumáticos de competición'),adTex('#f2f2f2','#1f4fd6','Lubricantes Ruta 3',''),adTex('#1f4fd6','#fff','Radio Pista 98.3','En vivo cada domingo'),adTex('#16935a','#fff','Café del Boxes','')])}
-const banTex=()=>ctex(1024,96,(g,w,h)=>{g.fillStyle='#16181c';g.fillRect(0,0,w,h);g.fillStyle='#ff3b24';g.fillRect(0,0,w,8);g.fillStyle='#fff';g.font='800 53px '+FD;g.fontStretch='semi-expanded';g.textAlign='center';g.textBaseline='middle';g.fillText('RISE GP',w/2,h/2+5,w-60)});
+const banTex=()=>ctex(1024,96,(g,w,h)=>{g.fillStyle='#16181c';g.fillRect(0,0,w,h);g.fillStyle='#ff3b24';g.fillRect(0,0,w,8);g.fillStyle='#fff';g.font='700 53px '+FD;g.fontStretch='semi-expanded';g.textAlign='center';g.textBaseline='middle';g.fillText('RISE GP',w/2,h/2+5,w-60)});
 
-/* Ultra: superficies con texturas fotográficas (Poly Haven, CC0) en escala de grises que se tiñen con el color de cada pista.
+/* superficies con texturas fotográficas (Poly Haven, CC0) en escala de grises que se tiñen con el color de cada pista.
+   Ultra: color, relieve y rugosidad sobre material físico. Media y Alta: solo la foto de color sobre Lambert. Baja: lo de siempre.
    El suelo se mapea en coordenadas de mundo (sin costuras entre cintas) y una variación de gran escala rompe la repetición.
-   Se bajan solo al elegir Ultra (~0,9 MB); si fallan, quedan los materiales de siempre. */
-const PBR={st:'off',t:{},mats:[]};
+   Se bajan cuando la pista las pide; si fallan, el material queda con su color liso. */
+const PBR={t:{},cb:{},mats:[]};
 const PBRDEF={asph:{c:'asph_c',n:'asph_n',r:'asph_r',s:1/3.4,ns:1.1},grass:{c:'grass_c',n:'grass_n',s:1/2.4,ns:.7},grav:{c:'grav_c',n:'grav_n',s:1/1.3,ns:.9},conc:{c:'conc_c',n:'conc_n',ns:.8,uv:1}};
 const texMacro=ctex(128,128,(g,w,h)=>{g.fillStyle='#808080';g.fillRect(0,0,w,h);const r=rng(77);for(let i=0;i<260;i++){const x=r()*w,y=r()*h,s=6+r()*26,v=r()<.5?0:255,gr=g.createRadialGradient(x,y,0,x,y,s);gr.addColorStop(0,`rgba(${v},${v},${v},${.22+r()*.3})`);gr.addColorStop(1,`rgba(${v},${v},${v},0)`);for(const ox of[-w,0,w])for(const oy of[-h,0,h]){g.save();g.translate(ox,oy);g.fillStyle=gr;g.fillRect(x-s,y-s,2*s,2*s);g.restore()}}},true,false);
 const pbrOn=()=>S.set.q===0;
-function pbrLoad(){if(PBR.st!=='off')return;PBR.st='loading';const ld=new THREE.TextureLoader(),fs=[...new Set(Object.values(PBRDEF).flatMap(d=>[d.c,d.n,d.r].filter(Boolean)))];
- Promise.all(fs.map(f=>new Promise(ok=>ld.load('tex/'+f+'.jpg',t=>{t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(16,R.capabilities.getMaxAnisotropy());if(f.endsWith('_c'))t.encoding=THREE.sRGBEncoding;PBR.t[f]=t;ok()},undefined,()=>ok()))))
-  .then(()=>{PBR.st='on';PBR.mats.forEach(pbrApply)})}
-function pbrApply(m){const D=PBRDEF[m.userData.pk],tc=PBR.t[D.c];if(!tc)return;m.map=tc;m.normalMap=PBR.t[D.n]||null;m.normalScale.set(D.ns,-D.ns);if(D.r&&PBR.t[D.r])m.roughnessMap=PBR.t[D.r];if(D.uv)m.map.repeat.set(1,1);m.needsUpdate=true}
-function pbrMat(k,col,o={}){const D=PBRDEF[k],m=new THREE.MeshStandardMaterial(Object.assign({color:C(col),roughness:.9,metalness:0},o));m.userData.pk=k;
- if(!D.uv)m.onBeforeCompile=sh=>{sh.uniforms.uWS={value:D.s};sh.uniforms.uMac={value:texMacro};
+// clave de lo que la pista toma de la calidad al construirse: si cambia, se rehace (también en plena carrera)
+const trkQK=()=>['u','a','m','b'][S.set.q]||'m';
+function pbrTex(f,cb){if(PBR.t[f]){cb();return}if(PBR.cb[f]){PBR.cb[f].push(cb);return}PBR.cb[f]=[cb];const done=()=>{const q=PBR.cb[f]||[];delete PBR.cb[f];q.forEach(x=>x())};
+ new THREE.TextureLoader().load('tex/'+f+'.jpg',t=>{t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(16,R.capabilities.getMaxAnisotropy());if(f.endsWith('_c'))t.encoding=THREE.sRGBEncoding;PBR.t[f]=t;done()},undefined,done)}
+function pbrNeed(fs,cb){let n=fs.length;fs.forEach(f=>pbrTex(f,()=>{if(--n===0)cb()}))}
+function pbrApply(m){const D=PBRDEF[m.userData.pk],tc=PBR.t[D.c];if(!tc)return;m.map=tc;if(D.uv)tc.repeat.set(1,1);
+ if(!m.userData.lam){m.normalMap=PBR.t[D.n]||null;m.normalScale.set(D.ns,-D.ns);if(D.r&&PBR.t[D.r])m.roughnessMap=PBR.t[D.r]}m.needsUpdate=true}
+function wsPatch(m,D){if(D.uv)return;m.onBeforeCompile=sh=>{sh.uniforms.uWS={value:D.s};sh.uniforms.uMac={value:texMacro};
   sh.vertexShader=sh.vertexShader.replace('void main() {','uniform float uWS;varying vec2 vWXZ;\nvoid main() {').replace('#include <uv_vertex>','#include <uv_vertex>\n vWXZ=(modelMatrix*vec4(position,1.)).xz;\n #ifdef USE_UV\n vUv=vWXZ*uWS;\n #endif');
-  sh.fragmentShader=sh.fragmentShader.replace('void main() {','uniform sampler2D uMac;varying vec2 vWXZ;\nvoid main() {').replace('#include <map_fragment>','#include <map_fragment>\n {float mv=texture2D(uMac,vWXZ*.013).r*.6+texture2D(uMac,vWXZ*.0037+.31).r*.4;diffuseColor.rgb*=clamp(1.+(mv-.5)*1.5,.62,1.35);}')};
- PBR.mats.push(m);if(PBR.st==='on')pbrApply(m);else pbrLoad();return m}
+  sh.fragmentShader=sh.fragmentShader.replace('void main() {','uniform sampler2D uMac;varying vec2 vWXZ;\nvoid main() {').replace('#include <map_fragment>','#include <map_fragment>\n {float mv=texture2D(uMac,vWXZ*.013).r*.6+texture2D(uMac,vWXZ*.0037+.31).r*.4;diffuseColor.rgb*=clamp(1.+(mv-.5)*1.5,.62,1.35);}')}}
+// Ultra: foto de color, relieve y rugosidad sobre material físico
+function pbrMat(k,col,o={}){const D=PBRDEF[k],m=new THREE.MeshStandardMaterial(Object.assign({color:C(col),roughness:.9,metalness:0},o));m.userData.pk=k;wsPatch(m,D);
+ PBR.mats.push(m);pbrNeed([D.c,D.n,D.r].filter(Boolean),()=>pbrApply(m));return m}
+// Media y Alta: la misma foto de color sobre material Lambert (sin relieve ni brillo especular): mucho más liviano
+function photoMat(k,col,o={}){const D=PBRDEF[k],m=new THREE.MeshLambertMaterial(Object.assign({color:C(col)},o));m.userData.pk=k;m.userData.lam=1;wsPatch(m,D);
+ PBR.mats.push(m);pbrNeed([D.c],()=>pbrApply(m));return m}
 function pbrReset(){PBR.mats.length=0}
 
 /* noche: máscara de iluminación en planta (1 = zona iluminada por las torres, 0 = oscuro) que multiplica el color final
@@ -349,8 +392,8 @@ function nlPatch(m){if(!m||m.userData.nl)return m;m.userData.nl=1;const prev=m.o
  const pk=prev?prev.toString():'';m.customProgramCacheKey=()=>'nl|'+pk;m.needsUpdate=true;return m}
 const texFlood=ctex(64,64,g=>{const r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.12,'rgba(255,250,240,.85)');r.addColorStop(.35,'rgba(235,240,255,.22)');r.addColorStop(1,'rgba(220,230,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64)});
 
-/* Ultra: árboles como impostores (tres planos cruzados) con un atlas renderizado en Blender a partir de árboles
-   procedurales de miles de hojas; nubes como sprites suaves. [u0,u1,v0,v1,ancho,alto en m] */
+/* Media, Alta y Ultra: árboles como impostores (tres planos cruzados) con un atlas renderizado en Blender a partir de árboles
+   procedurales de miles de hojas. Baja usa los árboles geométricos simples. [u0,u1,v0,v1,ancho,alto en m] */
 const TREEA={"broad":[0.0,0.166,0.0,0.6074,5.456,6.63],"pine":[0.1667,0.3333,0.0,0.75,4.56,6.84],"cypress":[0.3835,0.4499,0.0,1.0,1.541,7.692],"poplar":[0.5397,0.627,0.0,0.998,2.176,8.291],"palm":[0.6667,0.8333,0.0,0.457,6.162,5.655],"shrub":[0.8333,1.0,0.0,0.2207,2.81,1.244]};
 let treeTex=null,treeImpM=null,treeImpD=null;
 function treeMats(){if(treeImpM)return[treeImpM,treeImpD];treeTex=new THREE.TextureLoader().load('tex/trees.webp',()=>{treeImpM.visible=true},undefined,()=>{treeImpM.map=null;treeImpM.alphaTest=0;treeImpM.color.set(0x3d6b35);treeImpM.visible=true;treeImpM.needsUpdate=true});
@@ -361,10 +404,6 @@ function treeImpGeo(k){return G('imp_'+k,()=>{const[u0,u1,v0,v1,w,h]=TREEA[k],po
  for(let p=0;p<3;p++){const a=p*Math.PI/3,cx=Math.cos(a)*w/2,cz=Math.sin(a)*w/2,b=pos.length/3;
   pos.push(-cx,0,-cz,cx,0,cz,cx,h,cz,-cx,h,-cz);uv.push(u0,v0,u1,v0,u1,v1,u0,v1);for(let i=0;i<4;i++)nrm.push(0,1,0);idx.push(b,b+1,b+2,b,b+2,b+3)}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setAttribute('normal',new THREE.Float32BufferAttribute(nrm,3));g.setIndex(idx);return g})}
-let cloudTex=null;function cloudTexs(){if(cloudTex)return cloudTex;cloudTex=[0,1,2].map(s=>ctex(256,128,(g,w,h)=>{const r=rng(91+s*7);g.clearRect(0,0,w,h);
- for(let i=0;i<70;i++){const t=i/70,x=w*(.14+.72*r()),y=h*(.72-.42*Math.sin(Math.PI*(x/w))*r()),rad=12+r()*30*(1-Math.abs(x/w-.5)),gr=g.createRadialGradient(x,y-rad*.25,rad*.1,x,y,rad);
-  gr.addColorStop(0,'rgba(255,255,255,.55)');gr.addColorStop(.6,'rgba(236,240,246,.3)');gr.addColorStop(1,'rgba(220,226,236,0)');g.fillStyle=gr;g.fillRect(x-rad,y-rad,2*rad,2*rad)}
- const gb=g.createLinearGradient(0,h*.4,0,h);gb.addColorStop(0,'rgba(0,0,0,0)');gb.addColorStop(1,'rgba(90,100,120,.35)');g.globalCompositeOperation='source-atop';g.fillStyle=gb;g.fillRect(0,0,w,h);g.globalCompositeOperation='source-over'},false));return cloudTex}
 
 /* cielo */
 const skyGeo=new THREE.SphereGeometry(1100,32,18);
@@ -373,9 +412,34 @@ const sunSpr=new THREE.Sprite(new THREE.SpriteMaterial({map:texGlow,color:0xffff
 function skyCol(E,y,t){const a=C(E.top),b=C(E.hor),g=C(E.bot);if(y>=0)t.copy(b).lerp(a,Math.pow(y,E.dusk?.4:.55));else t.copy(b).lerp(g,Math.min(1,-y*5));return t}
 function paintSky(E){const p=skyGeo.attributes.position,col=new Float32Array(p.count*3),t=new THREE.Color();for(let i=0;i<p.count;i++){skyCol(E,p.getY(i)/1100,t);if(E.dusk){const x=p.getX(i)/1100,z=p.getZ(i)/1100,y=p.getY(i)/1100,d=Math.max(0,x*SUND.x+y*SUND.y+z*SUND.z);t.lerp(C(0xffc98a),Math.pow(d,6)*.6)}col[i*3]=t.r;col[i*3+1]=t.g;col[i*3+2]=t.b}skyGeo.setAttribute('color',new THREE.BufferAttribute(col,3))}
 
-/* mapa de entorno para reflejos (pintura, cromo, visera) */
-let envRT=null;
-function buildEnv(E,night){
+/* cielos fotográficos (Poly Haven, CC0): solo el hemisferio de arriba, de -8,4° a 90°. u y el: dónde está el sol en la foto;
+   hor: color medio del horizonte (la niebla toma ese color para que el fondo empalme con el cielo). De noche, el degradé de siempre */
+const SKYS={nubes:{u:.5983,el:52.4,hor:0x999eac},claro:{u:.5998,el:50,hor:0xbdc4cc},nublado:{u:.5867,el:22.5,hor:0x7b7e86},tarde:{u:.5638,el:9.3,hor:0xbeb2a3},manana:{u:.6016,el:19.8,hor:0xb9b9b7}};
+const SKYE=-8.4,SKY={k:null,t:{},a:0},SUNV=new THREE.Vector3().copy(SUND);
+const skyKey=E=>E.night?null:E.dusk?'tarde':E.morn?'manana':E.oc?'nublado':E.dry?'claro':'nubes';
+const skyUV=(g,r)=>{const p=g.attributes.position,uv=g.attributes.uv;for(let i=0;i<p.count;i++){const el=Math.asin(Math.max(-1,Math.min(1,p.getY(i)/r)))*57.29578;uv.setY(i,Math.max(0,Math.min(1,(el-SKYE)/(90-SKYE))))}return g};
+const skyGeoP=skyUV(new THREE.SphereGeometry(1100,64,32),1100);
+const skyMatV=sky.material,skyMatP=new THREE.MeshBasicMaterial({side:THREE.BackSide,fog:false,depthWrite:false,toneMapped:false});
+function skyLoad(k,cb){const o=SKY.t[k];if(o&&o.tex){if(cb)cb(o.tex);return}if(o){if(cb)o.cb.push(cb);return}
+ const n=SKY.t[k]={tex:null,cb:cb?[cb]:[]};new THREE.TextureLoader().load('tex/sky_'+k+'.jpg',t=>{t.encoding=THREE.sRGBEncoding;t.minFilter=THREE.LinearFilter;t.generateMipmaps=false;t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;n.tex=t;const f=n.cb.splice(0);f.forEach(x=>x(t))},undefined,()=>{n.cb.length=0;delete SKY.t[k]})}
+// giro del cielo para que el sol de la foto quede del lado de donde viene la luz del juego
+function skyYaw(k){const ph=2*Math.PI*SKYS[k].u;return Math.atan2(Math.sin(ph),-Math.cos(ph))-Math.atan2(SUND.z,SUND.x)}
+function skyPlain(){SKY.k=null;sky.geometry=skyGeo;sky.material=skyMatV;sky.rotation.y=0;SUNV.copy(SUND)}
+function skyPhoto(k,tex){SKY.k=k;SKY.a=skyYaw(k);sky.geometry=skyGeoP;if(skyMatP.map!==tex){if(skyMatP.map)skyMatP.map.dispose();skyMatP.map=tex;skyMatP.needsUpdate=true}sky.material=skyMatP;sky.rotation.y=SKY.a;
+ const el=SKYS[k].el*Math.PI/180,az=Math.atan2(SUND.z,SUND.x);SUNV.set(Math.cos(az)*Math.cos(el),Math.sin(el),Math.sin(az)*Math.cos(el));
+ // la niebla se mezcla después de la curva de tono y la codificación: el color va tal cual, sin pasarlo a lineal
+ if(scene.fog)scene.fog.color.setHex(SKYS[k].hor)}
+// elige el cielo de la pista; si la foto todavía no bajó, queda el degradé y se cambia apenas llega (con su mapa de reflejos)
+function skySet(E,night,onPhoto){const k=skyKey(E);if(!k){skyPlain();return}const o=SKY.t[k];
+ if(o&&o.tex){skyPhoto(k,o.tex);return}skyPlain();const tk=SKY.tok=(SKY.tok||0)+1;skyLoad(k,t=>{if(SKY.tok!==tk)return;skyPhoto(k,t);if(onPhoto)onPhoto()})}
+
+/* mapa de entorno para reflejos (pintura, cromo, visera). De día: la foto del cielo con piso oscuro y una franja de árboles y
+   tribunas en el horizonte, así los reflejos tienen contraste real (antes era un degradé muy claro que lavaba los colores) */
+let envRT=null,envBand=null;
+function envBandTex(){if(envBand)return envBand;envBand=ctex(1024,64,(g,w,h)=>{g.clearRect(0,0,w,h);const r=rng(31);g.fillStyle='#ffffff';g.beginPath();g.moveTo(0,h);
+ for(let x=0;x<=w;x+=4){const t=x/w*Math.PI*2,y=h*(.34+.1*Math.sin(t*5)+.08*Math.sin(t*13+1)+.06*r());g.lineTo(x,y)}g.lineTo(w,h);g.closePath();g.fill();
+ g.fillRect(w*.12,h*.12,w*.07,h);g.fillRect(w*.47,h*.2,w*.1,h);g.fillRect(w*.8,h*.16,w*.05,h)});return envBand}
+function buildEnv(E,night){const k=!night&&SKY.k,tex=k&&SKY.t[k]&&SKY.t[k].tex;if(tex)return buildEnvPhoto(E,tex);
  const es=new THREE.Scene(),g=new THREE.SphereGeometry(50,40,20),p=g.attributes.position,col=new Float32Array(p.count*3),t=new THREE.Color(),gr=C(E.grass).multiplyScalar(night?.3:.55);
  for(let i=0;i<p.count;i++){const y=p.getY(i)/50;if(y>=0)skyCol(E,y,t).multiplyScalar(night?1:1.25);else t.copy(C(E.hor)).lerp(gr,Math.min(1,-y*6));col[i*3]=t.r;col[i*3+1]=t.g;col[i*3+2]=t.b}
  g.setAttribute('color',new THREE.BufferAttribute(col,3));es.add(new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.BackSide})));
@@ -385,6 +449,32 @@ function buildEnv(E,night){
  else{pl(0,45,0,40,14,1.4);pl(-30,22,24,18,6,.9)}
  const pm=new THREE.PMREMGenerator(R);const rt=pm.fromScene(es,.02);pm.dispose();g.dispose();es.traverse(o=>{if(o.material)o.material.dispose();if(o.geometry)o.geometry.dispose()});
  if(envRT)envRT.dispose();envRT=rt;scene.environment=rt.texture}
+function buildEnvPhoto(E,tex){const es=new THREE.Scene(),gs=[],ms=[],L=h=>new THREE.Color(h).convertSRGBToLinear();
+ const add=(g,m,f)=>{const o=new THREE.Mesh(g,m);gs.push(g);ms.push(m);if(f)f(o);es.add(o);return o};
+ add(skyUV(new THREE.SphereGeometry(50,48,24),50),new THREE.MeshBasicMaterial({map:tex,side:THREE.BackSide}),o=>o.rotation.y=SKY.a);
+ // piso: asfalto cerca, pasto más lejos (opacos: el generador guarda el brillo en el canal alfa y la transparencia lo rompe).
+ // Pasto con poca saturación y franja de horizonte neutra: con el verde pleno, las partes negras de los autos se veían verdosas
+ const g0=L(E.grass).multiplyScalar(.42),gl=g0.r*.2126+g0.g*.7152+g0.b*.0722,gr=new THREE.Color(gl,gl,gl).lerp(g0,.35).multiplyScalar(.85),as=L(0x47484b).multiplyScalar(.85);
+ add(new THREE.CircleGeometry(49,48),new THREE.MeshBasicMaterial({color:gr}),o=>{o.rotation.x=-Math.PI/2;o.position.y=-1.4});
+ add(new THREE.CircleGeometry(30,48),new THREE.MeshBasicMaterial({color:as}),o=>{o.rotation.x=-Math.PI/2;o.position.y=-1.39});
+ const bc=L(0x2d302c);
+ add(new THREE.CylinderGeometry(46,46,4.4,64,1,true),new THREE.MeshBasicMaterial({color:bc,map:envBandTex(),alphaTest:.5,side:THREE.BackSide}),o=>o.position.y=.8);
+ const pm=new THREE.PMREMGenerator(R);const rt=pm.fromScene(es,0);pm.dispose();gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());
+ if(envRT)envRT.dispose();envRT=rt;scene.environment=rt.texture}
+/* autos: la luz ambiente la pone la luz hemisférica; del mapa de entorno se toma solo una parte de la difusa (los reflejos van
+   completos). Sin esto el auto recibía relleno doble y quedaba sobreexpuesto al lado de la pista. En el estudio va entera (1) */
+/* pintura (userData.paint): los colores de equipo están pensados para pantalla, no como reflectancia real. Usados tal cual, al sol
+   el rojo pasaba de 1 y la curva de tono lo corría a salmón; y el reflejo del cielo a ras (lo que se ve de la trompa desde la cabina)
+   lo terminaba de lavar. En pista: albedo al 58 % y reflejo del entorno al 60 % (la laca sigue reflejando nubes y árboles).
+   En el estudio se ajusta aparte (drawScene) */
+const IBLD={value:.35},PAINTK={value:.58},PAINTE={value:.6},PAINTS={k:.72,e:1};
+const IBLC=THREE.ShaderChunk.lights_fragment_maps.replace('iblIrradiance += getLightProbeIndirectIrradiance( geometry, maxMipLevel );','iblIrradiance += getLightProbeIndirectIrradiance( geometry, maxMipLevel ) * uIblD;');
+const IBLCP=IBLC+'\n#if defined( RE_IndirectSpecular )\nradiance *= uPe;\n#ifdef CLEARCOAT\nclearcoatRadiance *= uPe;\n#endif\n#endif\n';
+function vehIbl(m){if(!m||!m.isMeshStandardMaterial||m.userData.ibl)return m;m.userData.ibl=1;const prev=m.onBeforeCompile,P0=THREE.Material.prototype.onBeforeCompile,pk=m.customProgramCacheKey,pt=!!m.userData.paint;
+ m.onBeforeCompile=function(sh,r){if(prev&&prev!==P0)prev.call(this,sh,r);sh.uniforms.uIblD=IBLD;let fs=sh.fragmentShader.replace('#include <lights_fragment_maps>',pt?IBLCP:IBLC);
+  if(pt){sh.uniforms.uPk=PAINTK;sh.uniforms.uPe=PAINTE;fs='uniform float uPk,uPe;\n'+fs.replace('#include <map_fragment>','#include <map_fragment>\ndiffuseColor.rgb *= uPk;')}
+  sh.fragmentShader='uniform float uIblD;\n'+fs};
+ m.customProgramCacheKey=function(){return pk.call(this)+(pt?'|iblp':'|ibl')};m.needsUpdate=true;return m}
 
 /* paleta de materiales (atlas: color, rugosidad, metal y emisión por casillero) */
 const SWL=[['chrome',0xdadde2,.14,1],['alu',0xb8bcc3,.34,.9],['steel',0x2c2f35,.45,.7],['black',0x16171a,.62,0],['gloss',0x0d0e11,.16,0],['seat',0x141518,.26,0],

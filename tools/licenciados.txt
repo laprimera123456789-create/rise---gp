@@ -10,7 +10,7 @@ models/jun_lo.z.json
 models/sen.z.json
 models/sen_lo.z.json
 
-# Fórmulas (Mundial, F2, F3, Regional y F4), volante de la vista a bordo y conductor: derivados de modelos que llegaron como de licencia
+# Fórmulas (Mundial, F2, F3, Regional y F4), volante de la vista a bordo y conductor (el de las fórmulas y el mismo de cuerpo entero para los karts): derivados de modelos que llegaron como de licencia
 # libre, pero sin autor ni licencia exacta confirmados. Hasta confirmarlos se tratan igual que los de arriba: solo comprimidos, nunca en
 # el repositorio público (ahí quedan las fórmulas propias anteriores) y sin los originales en el proyecto.
 models/fm.z.json
@@ -26,3 +26,5 @@ models/f4_lo.z.json
 models/swk.z.json
 models/drf.z.json
 models/drf_lo.z.json
+models/drk.z.json
+models/drk_lo.z.json

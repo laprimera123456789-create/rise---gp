@@ -53,7 +53,7 @@ function tmSector(k,j,t){if(!isFinite(t)||t<=0)return;const solo=tmSolo();
  if(SIM)return;
  // tiempo parcial acumulado contra la vuelta de comparación (como los parciales de la transmisión)
  const C=TM.cmp,cum=j===0?k.s1:j===1?k.s2:null;
- if(C&&C.sec&&cum!==null){const rc=j===0?C.sec[0]:C.sec[0]+C.sec[1],d=cum-rc;tmNote(`S${j+1}  ${d>=0?'+':'−'}${dec(Math.abs(d),3)}`,d<0?'g':'r',2.6)}
+ if(C&&C.sec&&cum!==null){const rc=j===0?C.sec[0]:C.sec[0]+C.sec[1],d=cum-rc;tmNote(`S${j+1}  ${d>=0?'+':'−'}${decT(Math.abs(d),3)}`,d<0?'g':'r',2.6)}
  tmChips()}
 // fin de vuelta del jugador: devuelve si la vuelta vale
 function tmPlayerLap(lt){const k=player,N=trk.N,solo=tmSolo(),inv=solo&&TM.offT>1.2||!!k.tlInv;
@@ -68,7 +68,7 @@ function tmPlayerLap(lt){const k=player,N=trk.N,solo=tmSolo(),inv=solo&&TM.offT>
  if(Lp.sec.every(isFinite)){if(!S.bs)S.bs={};S.bs[key]=TM.at.map((a,j)=>Math.min(a,Lp.sec[j]));TM.at=S.bs[key].slice()}
  if(lt<TM.recT&&Lp.g&&Lp.g.x.length>10){saveRef(key,Lp);TM.recT=lt;if(solo)TM.ref=Lp}
  // devolución curva por curva contra la vuelta de comparación anterior (en contrarreloj y clasificación)
- if(solo&&prevCmp&&prevCmp!==Lp){if(lt<prevCmp.t)tmNote(L({es:'Mejoraste ',en:'Improved by '})+dec(prevCmp.t-lt,3)+' s','g',3.4);
+ if(solo&&prevCmp&&prevCmp!==Lp){if(lt<prevCmp.t)tmNote(L({es:'Mejoraste ',en:'Improved by '})+decT(prevCmp.t-lt,3)+' s','g',3.4);
   else{const A=tmAnalyze(Lp,prevCmp);if(A.length){const w=A.slice().sort((a,b)=>b.d-a.d)[0];if(w.d>.04)setTimeout(()=>{if(state==='race')tmNote(tmSay(w),'r',4.4)},1700)}}}
  tmTargetUpd();return true}
 // fantasma: copia translúcida de tu mejor vuelta, del mismo auto
@@ -78,7 +78,8 @@ function tmGhostMake(){tmClear();if(SIM||!tmSolo()||!S.set.ghost)return;const m=
 function tmFrame(){const m=TM.gm;if(!m)return;const G=TM.gsrc,k=player;if(!G||!k||k.lap<1||k.fin||!['race','done','paused'].includes(state)){m.g.visible=false;return}
  const t=raceT-k.ls-(1-clamp(acc*120,0,1))/120,f=t/.05,i=Math.floor(f),n=G.x.length;if(i<0||i>=n-1){m.g.visible=false;return}
  const a=f-i;let dh=G.h[i+1]-G.h[i];while(dh>Math.PI)dh-=2*Math.PI;while(dh<-Math.PI)dh+=2*Math.PI;
- const x=G.x[i]+(G.x[i+1]-G.x[i])*a,z=G.z[i]+(G.z[i+1]-G.z[i])*a;m.g.position.set(x,0,z);m.g.rotation.y=G.h[i]+dh*a;
+ const x=G.x[i]+(G.x[i+1]-G.x[i])*a,z=G.z[i]+(G.z[i+1]-G.z[i])*a;const N=trk.N;let gi=TM.gi??k.idx??0,bd=1e18;{let bi=gi;for(let q=-6;q<=12;q++){const j=(gi+q+N)%N,ex=x-trk.px[j],ez=z-trk.pz[j],e=ex*ex+ez*ez;if(e<bd){bd=e;bi=j}}if(bd>225)for(let j=0;j<N;j++){const ex=x-trk.px[j],ez=z-trk.pz[j],e=ex*ex+ez*ez;if(e<bd){bd=e;bi=j}}TM.gi=gi=bi}
+ m.g.position.set(x,groundAt(gi,x,z),z);m.g.rotation.y=G.h[i]+dh*a;
  const d=Math.hypot(x-k.x,z-k.z);ghostMatS.opacity=ghostMat.opacity=.07+.21*clamp((d-1.5)/7,0,1);m.g.visible=true}
 
 /* ---------- análisis curva por curva ---------- */
@@ -99,7 +100,7 @@ function tmAnalyze(A,B){if(!A||!B||!A.tr||!B.tr||A.tr.length!==B.tr.length)retur
   out.push({n:c.n,d:da-db,dv:isFinite(va)&&isFinite(vb)&&va<1e8&&vb<1e8?va-vb:0,db:ba>=0&&bb>=0?(ba-bb)*ds:0,dx:(ve(A)||0)-(ve(B)||0)})}
  return out}
 const kmhD=v=>Math.round(Math.abs(v)*(S.set.unit?2.237:3.6))+(S.set.unit?' mph':' km/h');
-function tmSay(w){return(LANG==='en'?'Turn ':'Curva ')+w.n+': '+(w.d>=0?'+':'−')+dec(Math.abs(w.d),2)+' s. '+tmWhy(w)}
+function tmSay(w){return(LANG==='en'?'Turn ':'Curva ')+w.n+': '+(w.d>=0?'+':'−')+decT(Math.abs(w.d),2)+' s. '+tmWhy(w)}
 function tmWhy(w){const en=LANG==='en',c='';
  if(w.d>=0){if(w.db<-6)return c+(en?`You braked ${Math.round(-w.db)} m earlier`:`Frenaste ${Math.round(-w.db)} m antes`);
   if(w.dv<-.9)return c+(en?`${kmhD(w.dv)} slower at the apex`:`Pasaste ${kmhD(w.dv)} más lento por el vértice`);
@@ -134,10 +135,10 @@ function tmTargetUpd(){const tg=$('#hTarget');if(!tg||!RC)return;if(!tmSolo()){t
 let QW=null;
 const qFmt=(ci,n)=>CATS[ci].id==='fm'?{ko:true,ses:['Q1','Q2','Q3'],out:(n||fieldN(ci)+1)>=20?[(n||fieldN(ci)+1)-16,6]:[3,3]}:{ko:false,ses:[CATS[ci].type==='kart'?'Cronometrada':'Clasificación']};
 function startWeekend(race){const f=qFmt(race.ci,race.field.length+1);QW={race,f,stage:0,alive:null,grid:[],res:[]};startQuali()}
-function qSkill(r){const d=DIFFS[S.set.diff];return{sk:clamp(r.sk+d.sk,.8,1.01),lv:clamp(r.lv+d.lv,0,5)}}
+function qSkill(r,R){const d=DIFFS[S.set.diff];return{sk:clamp(r.sk+formOf(R,r)+d.sk,.8,1.01),lv:clamp(r.lv+d.lv,0,5)}}
 function startQuali(){const Q=QW,R=Q.race,ref=refT(TRACKS[R.ti].id,CATS[R.ci].id)||90;
  if(!Q.alive)Q.alive=R.field.map(r=>r.n);
- Q.ai=R.field.filter(r=>Q.alive.includes(r.n)).map(r=>{const s=qSkill(r),base=lapModel(ref,s.sk,s.lv)*(1+(Q.stage*-.002));
+ Q.ai=R.field.filter(r=>Q.alive.includes(r.n)).map(r=>{const s=qSkill(r,R),base=lapModel(ref,s.sk,s.lv)*(1+(Q.stage*-.002));
   let t=base*(1+((rnd()+rnd()+rnd())/3-.5)*.012);if(rnd()<.1)t+=ref*.01*(1+rnd());return{r,t:Math.round(t*1000)/1000,at:(.35+rnd()*.95)*ref}});
  startRace({mode:'quali',ci:R.ci,ti:R.ti,tod:R.tod,laps:2,field:[],q:Q})}
 // en la sesión el auto sale desde un tramo antes de la línea, con la pista libre
@@ -155,7 +156,7 @@ function qTowerBuild(){const r=$('#tRows');r.innerHTML='';const Q=QW;const all=[
  $('#tower').classList.remove('solo');towN=towFit(all.length);$('#tRows').style.height=`calc(${towN*23}px*var(--hs))`}
 function qTower(){const Q=QW;if(!Q||!Q.rowEl)return;const rows=qRows(),pi0=rows.findIndex(x=>x.me),cut=Q.f.ko&&Q.stage<2?rows.length-Q.f.out[Q.stage]:99;const lo=towLo(pi0,rows.length);
  rows.forEach((x,i)=>{const el=Q.rowEl[x.me?'me':x.n];if(!el)return;const vis=i>=lo&&i<lo+towN;el.style.opacity=vis?1:0;el.style.transform=`translateY(${(i-lo)*100}%)`;el.children[0].textContent=i+1;el.classList.toggle('ko',i>=cut);
-  el.children[3].textContent=!isFinite(x.t)?(hudCompact?'—':LANG==='en'?'No time':'Sin tiempo'):i===0?fmt(x.t):'+'+dec(x.t-rows[0].t,3)});
+  el.children[3].textContent=!isFinite(x.t)?(hudCompact?'—':LANG==='en'?'No time':'Sin tiempo'):i===0?fmt(x.t):'+'+decT(x.t-rows[0].t,3)});
  setT('#hPos',(pi0+1)+'/'+rows.length);setT('#hLap',(QW.f.ko?QW.f.ses[QW.stage]:tr(CATS[RC.ci].type==='kart'?'Crono':'Clasif.'))+' '+clamp(player.lap,1,laps)+'/'+laps)}
 // fin de una sesión: tabla con la zona de eliminación y la grilla que va quedando
 function qFinish(){const Q=QW,rows=qRows(),ko=Q.f.ko&&Q.stage<2,out=ko?Q.f.out[Q.stage]:0,cut=rows.length-out;
@@ -165,13 +166,13 @@ function qFinish(){const Q=QW,rows=qRows(),ko=Q.f.ko&&Q.stage<2,out=ko?Q.f.out[Q
  return{rows,cut:ko?cut:99,meOut,last:!ko||Q.stage>=2}}
 // si quedaste afuera, el resto de las sesiones se completa sin vos
 function qSimRest(){const Q=QW,R=Q.race,ref=refT(TRACKS[R.ti].id,CATS[R.ci].id)||90;
- while(Q.stage<2){Q.stage++;const fld=R.field.filter(r=>Q.alive.includes(r.n)).map(r=>{const s=qSkill(r);return{n:r.n,t:lapModel(ref,s.sk,s.lv)*(1+((rnd()+rnd()+rnd())/3-.5)*.012)}}).sort((a,b)=>a.t-b.t);
+ while(Q.stage<2){Q.stage++;const fld=R.field.filter(r=>Q.alive.includes(r.n)).map(r=>{const s=qSkill(r,R);return{n:r.n,t:lapModel(ref,s.sk,s.lv)*(1+((rnd()+rnd()+rnd())/3-.5)*.012)}}).sort((a,b)=>a.t-b.t);
   if(Q.stage<2){const cut=fld.length-Q.f.out[Q.stage];Q.grid=fld.slice(cut).map(x=>x.n).concat(Q.grid);Q.alive=fld.slice(0,cut).map(x=>x.n)}else Q.grid=fld.map(x=>x.n).concat(Q.grid)}}
 function qToRace(){const Q=QW;const g=Q.grid.slice();QW=null;if(Q.race.mode==='career'&&Q.race.ses){wkQDone(g);return}startRace(Object.assign({},Q.race,{grid:g,qres:Q.res}))}
 
 /* ---------- análisis en la pantalla de resultados ---------- */
 function tmAnaHTML(){const en=LANG==='en',B=TM.best,key=recKey();let h='';
- const cell=(t,j,row)=>{if(!isFinite(t))return'<b>—</b>';const c=t<=TM.at[j]+1e-6?'p':row==='me'&&t<=TM.me[j]+1e-6?'g':'y';return`<b class="${c}">${dec(t,3)}</b>`};
+ const cell=(t,j,row)=>{if(!isFinite(t))return'<b>—</b>';const c=t<=TM.at[j]+1e-6?'p':row==='me'&&t<=TM.me[j]+1e-6?'g':'y';return`<b class="${c}">${decT(t,3)}</b>`};
  h+=`<h3>${en?'Sectors':'Sectores'}</h3><div class="secg"><div class="sh"><span></span><span>S1</span><span>S2</span><span>S3</span><span>${en?'Ideal lap':'Vuelta ideal'}</span></div>`+
   `<div><span>${en?'Best today':'Tu mejor de hoy'}</span>${TM.me.map((t,j)=>cell(t,j,'me')).join('')}<b>${fmt(idealOf(TM.me))}</b></div>`+
   `<div><span>${en?'All-time best':'Tu mejor histórico'}</span>${TM.at.map((t,j)=>cell(t,j,'at')).join('')}<b>${fmt(idealOf(TM.at))}</b></div></div>`;
@@ -187,9 +188,19 @@ function tmAnaHTML(){const en=LANG==='en',B=TM.best,key=recKey();let h='';
    else if(one&&Mo){A=tmAnalyze(one,Mo).map(w=>Object.assign(w,{model:1}));lbl=(one.part?(en?'The corners you completed':'Las curvas que llegaste a hacer'):(en?'Your lap':'Tu vuelta'))+(en?` against the reference lap (${fmt(Mo.t)}).`:` contra la vuelta de referencia (${fmt(Mo.t)}).`)}}}
  h+=`<h3>${en?'Corner by corner':'Curva por curva'}</h3>`;
  if(A&&A.length){const L2=A.slice().sort((a,b)=>Math.abs(b.d)-Math.abs(a.d)).slice(0,5),mx=Math.max(.05,...L2.map(x=>Math.abs(x.d)));
-  h+=`<p class="anote">${lbl}</p>`+L2.map(w=>{const p=Math.min(50,Math.abs(w.d)/mx*50),lost=w.d>0;return`<div class="cn"><b>${en?'Turn':'Curva'} ${w.n}</b><div class="bar"><i style="${lost?`left:50%;width:${p}%;background:#ff6a52`:`right:50%;width:${p}%;background:#33e07a`}"></i></div><em>${(lost?'+':'−')+dec(Math.abs(w.d),2)}</em><small>${tmWhy(w)}</small></div>`}).join('')}
+  h+=`<p class="anote">${lbl}</p>`+L2.map(w=>{const p=Math.min(50,Math.abs(w.d)/mx*50),lost=w.d>0;return`<div class="cn"><b>${en?'Turn':'Curva'} ${w.n}</b><div class="bar"><i style="${lost?`left:50%;width:${p}%;background:#ff6a52`:`right:50%;width:${p}%;background:#33e07a`}"></i></div><em>${(lost?'+':'−')+decT(Math.abs(w.d),2)}</em><small>${tmWhy(w)}</small></div>`}).join('')}
  else h+=`<p class="anote">${en?'No corner data yet: drive through at least one corner to see where you gain and lose time.':'Todavía no hay datos de curvas: pasá por lo menos una curva para ver dónde ganás y dónde perdés tiempo.'}</p>`;
  const T=trk.T,C=CATS[RC.ci],tg=medalTargets(T.id,C.id),bb=S.best[key]??1/0,m=medalIx(bb,refT(T.id,C.id));
  if(tg.length)h+=`<h3>${en?'Medals':'Medallas'}</h3><div class="mdl">`+tg.map(x=>`<div class="${m>=0&&m<=x.i?'got':''}">${medalSvg(x.i,16)}<b>${tr(x.n)}</b>${fmt(x.t)}</div>`).join('')+'</div>';
  return h}
-function rTab(i){$$('#rTabs .rtab').forEach((b,j)=>b.classList.toggle('on',j===i));$('#rTbl').hidden=i!==0;$('#rAna').hidden=i!==1;if(i===1)$('#rAna').innerHTML=tmAnaHTML()}
+function rTab(i){const t0=$('#rTabs .rtab');if(t0)t0.textContent=L({es:'Clasificación',en:'Results'});// «Clasificación» suelta se traduce como la sesión del sábado
+ $$('#rTabs .rtab').forEach((b,j)=>b.classList.toggle('on',j===i));$('#rTbl').hidden=i!==0;$('#rAna').hidden=i!==1;if(i===1)$('#rAna').innerHTML=tmAnaHTML();if(i===0)requestAnimationFrame(rShowMe)}
+// al abrir la clasificación, tu fila queda a la vista (centrada si la tabla se desplaza)
+function rShowMe(){const t=$('#rTbl'),m=t&&t.querySelector('tr.me');if(!m||t.hidden)return;const th=t.querySelector('th'),rows=[...t.querySelectorAll('tbody tr')],R=e=>e.getBoundingClientRect();
+ t.style.maxHeight='';t.scrollTop=0;if(!th||t.scrollHeight<=t.clientHeight+1)return;const sc=R(t).height/(t.offsetHeight||1)||1;
+ // alto visible en filas enteras (medido, sirve con cualquier escala): el borde de abajo cae justo entre dos filas
+ const bot=R(t).top+(t.clientTop+t.clientHeight)*sc;for(const q of rows){const g=R(q);if(g.bottom>bot+.5){if(bot-g.top>.5)t.style.maxHeight=(t.offsetHeight-(bot-g.top)/sc)+'px';break}}
+ // tu fila al centro, en filas enteras; al final se corrige lo que falte para que la primera fila arranque justo debajo del encabezado
+ const top=R(th).bottom,rh=R(m).height/sc||1,h=(top-R(t).top)/sc-t.clientTop,want=m.offsetTop-h-(t.clientHeight-h)/2+rh/2;t.scrollTop=Math.max(0,Math.round(want/rh)*rh);
+ const f=rows.find(q=>R(q).bottom>top+.5);if(f){const d=(R(f).top-top)/sc;if(Math.abs(d)>.5)t.scrollTop+=d}}
+addEventListener('resize',()=>{const t=$('#rTbl');if(t&&!t.hidden&&t.offsetParent)setTimeout(rShowMe,120)});

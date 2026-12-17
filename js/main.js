@@ -1,12 +1,14 @@
 'use strict';
 /* ================= bucle principal ================= */
 let lastT=performance.now(),audState='',fpsAcc=0,fpsN=0,fpsLow=0,dynS=1,dynA=0,dynN=0,dynHi=0;
-// resolución dinámica: baja de a 10 % si no llega a 50 cuadros y vuelve a subir cuando sobra margen
 // resolución dinámica: mide de a 2 s; baja 10 % tras dos ventanas lentas seguidas y sube solo con mucho margen.
 // cambiar el tamaño del lienzo cuesta un cuadro, así que se hace pocas veces y nunca en las curvas de los primeros segundos
-let dynLo=0;function dynRes(dt){if(raceT<4)return;dynA+=dt;dynN++;if(dynA<2)return;const fps=dynN/dynA;dynA=0;dynN=0;let n=dynS;
- if(fps<(S.set.fps60===false?27:50)){if(++dynLo>=2){dynLo=0;n=Math.max(.6,dynS-.1)}}else dynLo=0;
- if(fps>58&&dynS<1){if(++dynHi>=4){dynHi=0;n=Math.min(1,dynS+.1)}}else dynHi=0;if(n!==dynS){dynS=n;R.setPixelRatio(PR*dynS);fxResize()}}
+// cada calidad tiene su meta: Ultra se acepta a 30-45 cuadros y nunca baja de 85 % de resolución (si se ablanda, se ve peor que Alta,
+// que era justo la queja); Alta apunta a 40 y Media/Baja a 50, que pueden bajar más porque su gracia es la fluidez
+const DYN=[{lo:28,hi:42,min:.85},{lo:40,hi:52,min:.75},{lo:50,hi:58,min:.6},{lo:50,hi:58,min:.6}];
+let dynLo=0;function dynRes(dt){if(raceT<4)return;dynA+=dt;dynN++;if(dynA<2)return;const fps=dynN/dynA;dynA=0;dynN=0;let n=dynS;const D=DYN[S.set.q]||DYN[2],c30=S.set.fps60===false,lo=c30?Math.min(27,D.lo):D.lo,hi=c30?Math.min(29,D.hi):D.hi;
+ if(dynS<D.min)n=D.min;else if(fps<lo){if(++dynLo>=2){dynLo=0;n=Math.max(D.min,dynS-.05)}}else dynLo=0;
+ if(fps>hi&&dynS<1){if(++dynHi>=4){dynHi=0;n=Math.min(1,dynS+.05)}}else dynHi=0;if(n!==dynS){dynS=n;R.setPixelRatio(PR*dynS);fxResize()}}
 const _cr=V(),_cf=V();
 // pantallas de 120 Hz o más: en celular se dibuja un cuadro sí y otro no (60 por segundo). La física va aparte a 120 Hz,
 // así que el manejo no cambia, y el teléfono gasta la mitad de batería y calienta menos (lo que más tira abajo el rendimiento al rato de jugar)
@@ -14,13 +16,13 @@ let rafN=0,rafA=0,rafHi=false,rafOdd=0,rafPrev=0;
 // cuadros por segundo: se cuentan cada medio segundo en carrera. Con el ajuste Mostrar FPS se ven en pantalla;
 // el promedio y el peor valor de la última carrera van en el mensaje de Enviar comentario
 const FPS={a:0,n:0,cur:0,sum:0,cnt:0,min:0,el:null};
-function fpsTick(dt){FPS.a+=dt;FPS.n++;if(FPS.a<.5)return;FPS.cur=FPS.n/FPS.a;FPS.a=0;FPS.n=0;if(raceT>4){FPS.sum+=FPS.cur;FPS.cnt++;FPS.min=FPS.cnt===1?FPS.cur:Math.min(FPS.min,FPS.cur)}
- if(S.set.fpsv){FPS.el=FPS.el||$('#hFps');if(FPS.el)FPS.el.textContent=Math.round(FPS.cur)+' FPS'}}
-function fpsReset(){FPS.sum=0;FPS.cnt=0;FPS.min=0;FPS.a=0;FPS.n=0}
+function fpsTick(dt){FPS.a+=dt;FPS.n++;if(FPS.a<.5)return;FPS.cur=FPS.n/FPS.a;FPS.a=0;FPS.n=0;if(raceT>4&&state==='race'){FPS.sum+=FPS.cur;FPS.cnt++;FPS.min=FPS.cnt===1?FPS.cur:Math.min(FPS.min,FPS.cur)}
+ if(S.set.fpsv){FPS.el=FPS.el||$('#hFps');if(FPS.el){const v=Math.round(FPS.cur),tg=S.set.fps60===false?30:60;FPS.el.textContent=v+' FPS';FPS.el.className=v<tg*.5?'bad':v<tg*.75?'lo':''}}}
+function fpsReset(){FPS.sum=0;FPS.cnt=0;FPS.min=0;FPS.a=0;FPS.n=0;FPS.el=FPS.el||$('#hFps');if(FPS.el){FPS.el.textContent='';FPS.el.className=''}}
 function frame(now){requestAnimationFrame(frame);
  if(rafN<90){if(rafPrev){rafA+=now-rafPrev;rafN++;if(rafN===90)rafHi=isTouch&&rafA/90<9.6}rafPrev=now}
  if(rafHi&&(rafOdd^=1))return;
- const dt=Math.min(.05,(now-lastT)/1000);lastT=now;
+ const rdt=(now-lastT)/1000,dt=Math.min(.05,rdt);lastT=now;
  interpOff();pollPad();if(!trk||!player)return;
  const racing=['countdown','race','done','results'].includes(state);
  if(state==='countdown'){updCountdown(dt);const i=playerInput(dt);player.thr=i.thr;for(const k of karts)if(k.ai)k.thr=0}
@@ -32,7 +34,8 @@ function frame(now){requestAnimationFrame(frame);
  for(const k of karts)syncKart(k,live?dt:0);crewUpdate(live?dt:0);
  if(live&&['countdown','race','done'].includes(state))for(const k of karts)vfxKart(k,dt);
  updPuffs(live?dt:0);updVfx(live?dt:0);if(state==='podium')podUpdate(dt);updCam(dt);if(player)cockKitTick(player.m,player,dt);
- if(['countdown','race','done'].includes(state)&&cur==='hud'){updHUD(dt);updTouchWidgets(dt)}
+ // los cuadros por segundo se miden con el tiempo real (sin el tope de física) todo el tiempo que la HUD está a la vista
+ if(['countdown','race','done'].includes(state)&&cur==='hud'){updHUD(dt);updTouchWidgets(dt);if(window.tutTick)tutTick(dt);if(!document.hidden)fpsTick(Math.min(.5,rdt))}
  // sonido según el estado
  if(AU.ac){const rp=state==='replay',mw=!racing&&!rp&&state!=='garage'&&state!=='paused';if(mw!==MUS.on)musicWant(mw);
   if(racing&&cur!=='pause'){cam.getWorldDirection(_cf);_cr.crossVectors(_cf,UP).normalize();audioFrame(dt,player,karts.filter(k=>k!==player),cam.position,_cr,_cf,state==='results'?.12:0);audState='race'}
@@ -41,8 +44,8 @@ function frame(now){requestAnimationFrame(frame);
   else if(audState!=='quiet'){audioQuiet();audState='quiet'}}
  if(window.stuSync)stuSync();rimUpd();cockMirror();drawScene();renderMirror();
  // calidad adaptativa: si el teléfono no llega a 40 cuadros sostenidos, baja un escalón una sola vez
- if(racing&&state==='race'&&!document.hidden){dynRes(dt);fpsTick(dt)}
- if(racing&&state==='race'){fpsAcc+=dt;fpsN++;if(fpsAcc>4){const fps=fpsN/fpsAcc;fpsAcc=0;fpsN=0;if(fps<38&&S.set.q<3&&fpsLow<1){fpsLow++;S.set.q++;save();applyQuality();flash('Calidad gráfica ajustada para más fluidez',1600)}}}}
+ if(racing&&state==='race'&&!document.hidden)dynRes(dt);
+ if(racing&&state==='race'){fpsAcc+=dt;fpsN++;if(fpsAcc>4){const fps=fpsN/fpsAcc;fpsAcc=0;fpsN=0;if(fps<[24,30,38][S.set.q]&&S.set.q<3&&fpsLow<1){fpsLow++;S.set.q++;save();applyQualityLive(false);flash('Calidad gráfica ajustada para más fluidez',1600)}}}}
 
 /* ================= arranque ================= */
 i18nStart();
@@ -53,7 +56,7 @@ function boot(){$('#ldp').style.width='55%';$('#ldt').textContent='Armando la pi
   setTimeout(()=>{state='menu';renderMenu();requestAnimationFrame(t=>{lastT=t;frame(t);
    // el menú (y la salida de la pantalla de carga, que es opaca) recién cuando su fondo ya está dibujado: sin pantallazo de la pista que precalienta la GPU
    requestAnimationFrame(()=>requestAnimationFrame(()=>{if(state==='menu'&&(cur==='load'||!cur))show('menu')}))})},220)},40)}
-(document.fonts&&document.fonts.ready?Promise.race([Promise.all([document.fonts.ready,...['800 40px','700 40px','600 20px'].map(f=>document.fonts.load(f+' '+FD).catch(()=>0))]),new Promise(r=>setTimeout(r,2500))]):Promise.resolve()).then(()=>{$('#ldp').style.width='30%';$('#ldt').textContent='Cargando autos';return Promise.race([loadGLBs(homeCat()),new Promise(r=>setTimeout(r,15000))])}).then(()=>setTimeout(boot,30));
+(document.fonts&&document.fonts.ready?Promise.race([Promise.all([document.fonts.ready,...['700 40px','600 40px','500 20px','italic 700 40px','italic 600 20px'].map(f=>document.fonts.load(f+' '+FD).catch(()=>0))]),new Promise(r=>setTimeout(r,2500))]):Promise.resolve()).then(()=>{$('#ldp').style.width='30%';$('#ldt').textContent='Cargando autos';return Promise.race([loadGLBs(homeCat()),new Promise(r=>setTimeout(r,15000))])}).then(()=>setTimeout(boot,30));
 
 /* ================= ganchos de prueba ================= */
 // sim(ti,ci,diff,skill): corre una carrera completa sin dibujar, con el jugador manejado por la IA

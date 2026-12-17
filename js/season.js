@@ -63,13 +63,13 @@ function wkGrid(c,se){const w=wkOf(c),all=['me',...c.field.map(f=>f.n)];let g;
  if(!g)return null;return g.filter(n=>all.includes(n)).concat(all.filter(n=>!g.includes(n)))}
 // clasificación simulada (cuando el ajuste de clasificación está apagado): tu lugar sale de la dificultad
 function wkSimQ(c){const ref=refT(TRACKS[c.tracks[c.round]].id,CATS[c.ci].id)||90,d=DIFFS[S.set.diff];
- const ai=c.field.map(r=>({n:r.n,t:lapModel(ref,clamp(r.sk+d.sk,.8,1.01),clamp(r.lv+d.lv,0,5))*(1+((rnd()+rnd()+rnd())/3-.5)*.012)})).sort((a,b)=>a.t-b.t).map(x=>x.n);
+ const ai=c.field.map(r=>({n:r.n,t:lapModel(ref,clamp(r.sk+formOf({mode:'career'},r)+d.sk,.8,1.01),clamp(r.lv+d.lv,0,5))*(1+((rnd()+rnd()+rnd())/3-.5)*.012)})).sort((a,b)=>a.t-b.t).map(x=>x.n);
  ai.splice(Math.min(ai.length,d.grid),0,'me');return ai}
 // avanza la sesión; devuelve true si se terminó el fin de semana
 function wkAdvance(c){const w=wkOf(c),ss=wkSessions(c.ci,wkFlags(c));w.s++;if(w.s>=ss.length){c.round++;c.wk=null;return true}return false}
 // campeonatos empezados con la grilla corta: suma los pilotos que faltan (con cero puntos) para llegar a la real.
 // En fórmula completa primero los equipos de un solo auto y después arma equipos nuevos de a dos, con su pintura.
-function fieldFit(c){if(!c||!c.field)return;const N=fieldN(c.ci);if(c.field.length>=N)return;
+function fieldFit(c){if(!c||!c.field)return;for(const g of c.field)if(g.nem&&g.sk>NEM.sk){g.sk=NEM.sk;g.lv=Math.min(g.lv,NEM.lv)}const N=fieldN(c.ci);if(c.field.length>=N)return;
  const F=CATS[c.ci].type!=='kart',cnt={},col={},has=f=>c.field.some(g=>g.n===f.n||g.sh===f.sh||g.num===f.num);
  for(const g of c.field){cnt[g.team]=(cnt[g.team]||0)+1;if(!col[g.team])col[g.team]=[g.c1,g.c2]}
  for(const f of makeField(c.ci,hashS('fit'+c.ci+'s'+(c.season||0)))){if(c.field.length>=N)break;if(f.nem||has(f))continue;

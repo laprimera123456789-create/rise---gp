@@ -12,30 +12,53 @@ function select(i,quiet,wrap){const its=items();if(!its.length)return;i=wrap?(i+
  const l=its[i].parentElement,t=its[i].offsetTop,b=t+its[i].offsetHeight;if(t<l.scrollTop)l.scrollTop=t-4;else if(b>l.scrollTop+l.clientHeight)l.scrollTop=b-l.clientHeight+4;
  if(prev!==i&&!quiet)snd('move');SCR[cur]?.sel?.(its[i],i)}
 const HINTS={
- menu:[['← → ↑ ↓','Elegir'],['Enter','Entrar'],...(isTouch?[]:[['F','Pantalla completa']])],
+ menu:[['↑ ↓','Elegir'],['Enter','Entrar'],...(isTouch?[]:[['F','Pantalla completa']])],
+ qmode:[['↑ ↓','Elegir'],['Enter','Entrar'],['Esc','Volver']],
  career:[['↑ ↓','Elegir'],['Enter','Confirmar'],['Esc','Volver']],
  story:[['Enter','Seguir']],
  offer:[['↑ ↓','Elegir'],['Enter','Firmar']],
- pilot:[['Q E','Pestaña'],['↑ ↓','Elegir'],['← →','Cambiar'],['G','Guardar'],['Esc','Volver']],
+ pilot:[['Q E','Categoría'],['↑ ↓','Elegir'],['← →','Cambiar'],['G','Guardar'],['Esc','Volver']],
  play:[['← → ↑ ↓','Elegir'],['G','Garaje'],['Enter','Largar'],['Esc','Volver']],
  garage:[['↑ ↓','Elegir'],['Enter','Instalar'],['← →','Cambiar'],['Esc','Volver']],
- settings:[['Q E','Pestaña'],['↑ ↓','Opción'],['← →','Cambiar'],['Esc','Volver']],
+ settings:[['Q E','Categoría'],['↑ ↓','Opción'],['← →','Cambiar'],['Esc','Volver']],
  pause:[['↑ ↓','Elegir'],['Enter','Confirmar'],['Esc','Seguir']],
+ tutq:[['↑ ↓','Elegir'],['Enter','Confirmar'],['Esc','Volver']],
  results:[['Enter','Seguir'],['Esc','Menú']]};
 function show(id){const prev=$('.frame.on:not(.leave)');
  if(prev&&prev.id!==id){prev.classList.add('leave');prev.classList.remove('enter');setTimeout(()=>{prev.classList.remove('leave');if(cur!==prev.id)prev.classList.remove('on')},170)}
- cur=id;const f=$('#'+id);f.classList.remove('leave');f.classList.add('on','enter');clearTimeout(f._t);f._t=setTimeout(()=>f.classList.remove('enter'),1100);
+ cur=id;$('#lights').classList.toggle('hid',id!=='hud');const f=$('#'+id);f.classList.remove('leave');f.classList.add('on','enter');clearTimeout(f._t);f._t=setTimeout(()=>f.classList.remove('enter'),1100);
  $$('#'+id+' [data-nav] .it').forEach((e,i)=>e.style.setProperty('--i',i));
  const kb=f.querySelector('.kb');if(kb&&HINTS[id])kb.innerHTML=HINTS[id].map(([k,t])=>`<span>${k.split(' ').map(x=>`<kbd>${x}</kbd>`).join('')}${t}</span>`).join('');
  $$('.cv').forEach(e=>e.textContent=money(S.coins));
  if(items().length)requestAnimationFrame(()=>{select(selIx[id]??0,true);const it=items()[selIx[id]??0];if(it)moveCursor(it,true)})}
 function fadeTo(v,ms){const f=$('#fade');f.style.transitionDuration=ms+'ms';f.style.opacity=v;return new Promise(r=>setTimeout(r,ms+20))}
 const through=(fn,a=220,b=340)=>fadeTo(1,a).then(()=>{errStep('transición desde '+cur);try{fn();updCam(.016);snapCam();if(window.warmGPU)warmGPU()}catch(e){console.error(e);if(window.errNote){errNote(e,'pantalla');errToast(L({es:'No se pudo abrir esa pantalla. Probá de nuevo.',en:"That screen couldn't open. Try again."}))}}errStepEnd();return fadeTo(0,b)});
+// tocar una opción la muestra (su información, el auto con esa pintura); lo que tiene consecuencias (firmar con un equipo,
+// instalar una mejora, largar la fecha) va en su botón. Tocar otra vez la opción ya elegida la ejecuta solo donde no cuesta nada;
+// donde sí cuesta, el botón late para mostrar dónde está la acción. Un doble toque rápido no cuenta como segundo toque
+const CHEV='<svg viewBox="0 0 12 20"><path d="M2.5 2.5l7.5 7.5-7.5 7.5" fill="none" stroke="currentColor" stroke-width="3"/></svg>';
+let tapAt=0;
+function ctaNudge(b){if(!b||b.disabled||!b.getClientRects().length){snd('deny');return}snd('move');b.classList.remove('nudge');void b.offsetWidth;b.classList.add('nudge')}
 document.addEventListener('click',e=>{const tr=e.target.closest('[data-d]');const it=e.target.closest('.it');if(!it)return;const f=it.closest('.frame');if(!f||f.id!==cur)return;const its=items(),i=its.indexOf(it);if(i<0)return;
  audioInit();const op=e.target.closest('[data-o]');if(op&&SCR[cur]?.pick){select(i,true);SCR[cur].pick(it,+op.dataset.o);return}
  if(tr&&SCR[cur]?.lr){select(i,true);SCR[cur].lr(it,+tr.dataset.d);return}
- if(SCR[cur]?.clickSel&&selIx[cur]!==i){select(i);return}select(i,true);SCR[cur]?.act?.(it,i)});
+ const sc=SCR[cur],now=performance.now();
+ if(sc?.clickSel&&selIx[cur]!==i){select(i);tapAt=now;return}
+ if(sc?.clickSel&&now-tapAt<450)return;
+ if(sc?.tapSel?.(it)){select(i,true);ctaNudge(sc.cta?.(it));return}
+ select(i,true);sc?.act?.(it,i)});
 document.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;const it=e.target.closest('.it');if(!it||SCR[cur]?.clickSel)return;const f=it.closest('.frame');if(!f||f.id!==cur)return;const i=items().indexOf(it);if(i>=0&&i!==selIx[cur])select(i)});
+// girar el auto arrastrando sobre el espacio libre (nunca desde listas, paneles ni botones). En el garaje con un auto
+// elegido gira la plataforma; en el menú, el modo historia y los ajustes, la cámara alrededor del auto
+document.addEventListener('pointerdown',e=>{if(ORB.id!==null||e.button>0||!e.isPrimary)return;const t=e.target,c=t&&t.classList;
+ if(!(t===document.body||t.id==='gl'||c&&(c.contains('frame')||c.contains('main'))))return;const f=t.closest&&t.closest('.frame');if(f&&f.id!==cur)return;
+ const tg=state==='garage'&&HG.on?(!HG.ov&&!HG.an?'yaw':null):orbState()?'orbit':null;if(!tg)return;
+ ORB.id=e.pointerId;ORB.x=e.clientX;ORB.t=performance.now();ORB.v=0;ORB.idle=0;ORB.tgt=tg;ORB.dist=0});
+document.addEventListener('pointermove',e=>{if(e.pointerId!==ORB.id)return;const now=performance.now(),dtm=Math.max(8,now-ORB.t)/1000,d=(e.clientX-ORB.x)*clamp(6.5/vpW,.0045,.011);
+ ORB.dist+=Math.abs(e.clientX-ORB.x);ORB.x=e.clientX;ORB.t=now;if(ORB.tgt==='yaw')HG.yaw+=d;else orbit+=d;ORB.v=ORB.v*.5+d/dtm*.5});
+const orbEnd=e=>{if(e.pointerId!==ORB.id)return;if(performance.now()-ORB.t>90)ORB.v=0;ORB.v=clamp(ORB.v,-7,7);ORB.id=null;ORB.idle=0;
+ if(!S.set.spun&&ORB.dist>40){S.set.spun=1;save();document.documentElement.classList.add('spun')}};
+document.addEventListener('pointerup',orbEnd);document.addEventListener('pointercancel',orbEnd);
 $$('[data-back]').forEach(b=>b.onclick=()=>{snd('back');SCR[cur]?.back?.()});
 const tri=d=>`<svg data-d="${d}" width="22" height="22" viewBox="0 0 22 22" style="padding:5px;margin:-5px"><path d="${d<0?'M15 4 6 11l9 7z':'M7 4l9 7-9 7z'}" fill="currentColor"/></svg>`;
 const cyc=t=>tri(-1)+'<b style="font-weight:600;min-width:4.5em;text-align:center">'+t+'</b>'+tri(1);
@@ -64,33 +87,40 @@ const typeTracks=type=>TRACKS.filter(T=>T.type===type).map(T=>T.i);
 const RACEMIN={cad:4.5,jun:5,sen:5.5,f4:6,freg:6.5,f3:7,f2:7.5,fm:8};
 function lapsFor(ci,ti){const C2=CATS[ci],T=TRACKS[ti],ln=S.set.len,r=T&&refT(T.id,C2.id)||(C2.type==='kart'?60:100),
  tgt=RACEMIN[C2.id]*60*[.5,1,2][ln],mn=[2,3,4][ln]+(C2.pit?1:0);return clamp(Math.round(tgt/(r*1.07)),mn,C2.type==='kart'?20:15)}
-function ensureTrack(ti,tod){if(!trk||trk.ti!==ti||(tod!==undefined&&trk.tod!==tod)||trk.uq!==pbrOn())buildTrack(ti,tod??(trk&&trk.ti===ti?trk.tod:undefined))}
+function ensureTrack(ti,tod){if(!trk||trk.ti!==ti||(tod!==undefined&&trk.tod!==tod)||trk.qk!==trkQK())buildTrack(ti,tod??(trk&&trk.ti===ti?trk.tod:undefined))}
 const qsTod=ti=>S.qs.tod>=0?S.qs.tod:todOf(TRACKS[ti]);
 const carTod=c=>(c.tods||[])[c.round]??todOf(TRACKS[c.tracks[c.round]]);
 // auto en exhibición: el del jugador para la categoría dada, en la grilla de la pista dada
 function preview(ci,ti,tod,team){const gid=CATS[ci].id;if(glbWait(gid))loadGLB(gid).then(()=>{if(GLB[gid]&&RC&&RC.mode==='preview'&&RC.ci===ci)preview(ci,ti,tod,team)});if(ti===undefined)ti=trk&&TRACKS[trk.ti].type===CATS[ci].type?trk.ti:typeTracks(CATS[ci].type)[0];ensureTrack(ti,tod);clearKarts();RC={mode:'preview',ci,ti};laps=3;
- const tm=team?teamOf(ci):null;player=addKart(0,{ci,c1:tm?tm.c1:PAINT[S.color][0],c2:tm?tm.c2:DETC[S.det][0],num:String((PILD||S.pilot).num||17),seed:7+S.color*8+S.det,st:catStats(ci,team?upsOf(ci):upsQ(ci)),n:'Vos',sh:'Vos',id:'me',ai:null});
+ const tm=team?(team.c1!==undefined?team:teamOf(ci)):null;player=addKart(0,{ci,c1:tm?tm.c1:PAINT[S.color][0],c2:tm?tm.c2:DETC[S.det][0],num:String((PILD||S.pilot).num||17),seed:7+S.color*8+S.det,st:catStats(ci,team?upsOf(ci):upsQ(ci)),n:'Vos',sh:'Vos',id:'me',ai:null});
  if(trk.lineMesh)trk.lineMesh.visible=false;setGantry(0,false);if(AU.ac)audioVehicle(ci)}
 const homeCat=()=>S.car?S.car.ci:S.qs.cat;
 const homeTrack=()=>S.car?S.car.tracks[S.car.round]:(TRACKS[S.qs.tr].type===CATS[S.qs.cat].type?S.qs.tr:typeTracks(CATS[S.qs.cat].type)[0]);
 function calm(){$('#ctl').classList.remove('on');$('#lights').style.display='none';$('#msg').className='';$('#hud').classList.remove('enter')}
 
 /* ================= menú principal ================= */
-// grilla: 0 historia (columna 1), 1 carrera rápida (columna 2), 2-3 piloto y ajustes apilados en la columna 3
-const MGRID={left:[0,0,1,1],right:[1,2,2,3],up:[0,1,2,2],down:[0,1,3,3]};let tileBusy=false;
-function tileEnter(el,fn){const r=lrect(el),W=vpW,H=vpH,o=document.createElement('div');o.id='tzoom';
- o.innerHTML=`<img src="${el.querySelector('img').src}" alt=""><b>${el.querySelector('b').textContent}</b>`;o.style.cssText=`inset:0;clip-path:inset(${r.top}px ${W-r.right}px ${H-r.bottom}px ${r.left}px)`;
- const t=o.querySelector('b');t.style.transform=`translate(${r.left-6}px,${r.bottom+6-H}px) scale(.62)`;t.style.transformOrigin='0 100%';
- document.body.appendChild(o);o.offsetWidth;o.classList.add('go');o.style.clipPath='inset(0px 0px 0px 0px)';t.style.transform='none';
- setTimeout(()=>{errStep('mosaico '+(el.dataset.go||''));try{fn()}catch(e){console.error(e);if(window.errNote){errNote(e,'menú');errToast(L({es:'No se pudo abrir esa pantalla. Probá de nuevo.',en:"That screen couldn't open. Try again."}))}}errStepEnd();setTimeout(()=>{o.classList.add('out');setTimeout(()=>{o.remove();tileBusy=false},360)},120)},460)}
-SCR.menu={move(cmd){const i=selIx.menu??0,n=MGRID[cmd][i];if(n!==i)select(n)},
- act(e){if(tileBusy)return;tileBusy=true;audioInit();snd('ok');const g=e.dataset.go;e.classList.add('sel');
-  tileEnter(e,()=>{if(g==='career')openCareer(true);else if(g==='race'){S.qs.mode='race';save();openPlay()}else if(g==='pilot'){openPilot()}else{backTo='menu';openSettings()}})}};
+// lista vertical: historia, carrera rápida, piloto y ajustes. Un toque entra (son destinos, no opciones con vista previa)
+let tileBusy=false;
+SCR.menu={act(e){if(tileBusy)return;tileBusy=true;audioInit();snd('ok');const g=e.dataset.go;
+  const go=()=>{if(g==='career')openCareer(true);else if(g==='race')openQMode();else if(g==='garage'){backTo='home';openGarage()}else if(g==='pilot')openPilot();else{backTo='menu';openSettings()}};
+  errStep('menú '+(g||''));try{go()}catch(err){console.error(err);if(window.errNote){errNote(err,'menú');errToast(L({es:'No se pudo abrir esa pantalla. Probá de nuevo.',en:"That screen couldn't open. Try again."}))}}errStepEnd();
+  setTimeout(()=>{tileBusy=false},650)}};
 function renderMenu(){const c=S.car,st=S.set.steer,rec=Object.keys(S.best).length;
  const sub={career:c?`${CATS[c.ci].n}, temporada ${c.season}, fecha ${Math.min(c.round+1,c.tracks.length)} de ${c.tracks.length}`:'Del Kart Cadete a la Fórmula Mundial',
   race:L({es:`${CATS.length} categorías, ${TRACKS.length} circuitos`+(rec?`, ${rec} récords tuyos`:''),en:`${CATS.length} categories, ${TRACKS.length} tracks`+(rec?`, ${rec} of your records`:'')}),
-  pilot:`${pilName()}, número ${S.pilot.num}`,settings:'Controles, cámara, sonido y gráficos'};
- for(const k in sub){const e=$('#ts_'+k);if(e)e.textContent=sub[k]}}
+  garage:L({es:'Mejoras y pintura de tus autos',en:'Upgrades and paint for your cars'}),pilot:`${pilName()}, número ${S.pilot.num}`,settings:'Controles, cámara, sonido y gráficos'};
+ for(const k in sub){const e=$('#ts_'+k);if(e)e.textContent=sub[k]}document.documentElement.classList.toggle('spun',!!S.set.spun)}
+// carrera rápida: primero contra quién. Contra la IA es la carrera rápida de siempre; con amigos todavía no está
+SCR.qmode={act(e){const q=e.dataset.q;audioInit();
+  if(q!=='ai'){snd('deny');const t=e.querySelector('.ptag');if(t){t.classList.remove('bump');void t.offsetWidth;t.classList.add('bump')}
+   errToast(L({es:'Próximamente: jugar con amigos llega en una próxima actualización.',en:'Coming soon: playing with friends arrives in a future update.'}));return}
+  if(tileBusy)return;tileBusy=true;snd('ok');S.qs.mode='race';save();
+  errStep('carrera rápida');try{openPlay()}catch(err){console.error(err);if(window.errNote){errNote(err,'carrera rápida');errToast(L({es:'No se pudo abrir esa pantalla. Probá de nuevo.',en:"That screen couldn't open. Try again."}))}}errStepEnd();
+  setTimeout(()=>{tileBusy=false},650)},
+ back(){toMenu()}};
+// desde el menú el escenario ya está armado (mismo auto, misma toma): cambia solo la lista. Desde la pista se vuelve con fundido
+function openQMode(fade){audioInit();backTo='menu';const go=()=>{if(fade)preview(homeCat(),homeTrack());state='qmode';show('qmode')};
+ if(fade)through(go);else go()}
 function toMenu(fade=true){audioInit();calm();backTo='menu';
  const go=()=>{preview(homeCat(),homeTrack());state='menu';renderMenu();show('menu')};
  if(fade)through(go);else{go();updCam(.016);snapCam()}}
@@ -99,7 +129,7 @@ function toMenu(fade=true){audioInit();calm();backTo='menu';
 const ELENA=['Elena Ruiz','Jefa de equipo'];
 function makeField(ci,seed){const r=rng(seed),F=CATS[ci].type!=='kart',cols=RCOL.slice().sort(()=>r()-.5),used=new Set([1,S.pilot.num]),names=new Set([NEM.n]),shs=new Set([NEM.sh,S.pilot.ln]),teams=TEAMS.filter(t=>t!==NEM.team).sort(()=>r()-.5);
  const num=()=>{let n;do n=2+Math.floor(r()*97);while(used.has(n));used.add(n);return n};
- const f=[{n:NEM.n,sh:NEM.sh,cc:NEM.cc,team:NEM.team,c1:NEM.col,c2:NEM.col2,sk:.962,lv:1.8,num:1,nem:true}],N=window.FIELD_N||fieldN(ci);
+ const f=[{n:NEM.n,sh:NEM.sh,cc:NEM.cc,team:NEM.team,c1:NEM.col,c2:NEM.col2,sk:NEM.sk,lv:NEM.lv,num:1,nem:true}],N=window.FIELD_N||fieldN(ci);
  // en fórmula los compañeros de equipo comparten pintura, como en la realidad
  while(f.length<N){const cc=NCC[Math.floor(r()*NCC.length)],[fn,ln]=NAMES[cc],a=fn[Math.floor(r()*fn.length)],b=ln[Math.floor(r()*ln.length)],n=a+' '+b;if(names.has(n)||shs.has(b))continue;names.add(n);shs.add(b);
   const ti=f.length-1,t=F?ti>>1:ti,c=cols[t%cols.length];f.push({n,sh:b,cc,team:teams[t%teams.length],c1:c[0],c2:c[1],sk:.888+r()*.06,lv:r()*1.4,num:num()})}return f}
@@ -133,12 +163,15 @@ function openCareer(fromMenu){
  if(!S.car){newSeason(0,1);const go=()=>{preview(0,S.car.tracks[0],carTod(S.car),1);openIntro(()=>openStory(storyIntro(),()=>through(()=>openPilot(true))))};through(go);return}
  const go=()=>{errStep('modo historia: armar pista y auto');preview(S.car.ci,S.car.tracks[S.car.round],carTod(S.car),1);if(S.car.offers&&!S.car.team){errStep('modo historia: ofertas');openOffers();return}errStep('modo historia: pantalla');state='career';renderCareer();show('career')};
  if(fromMenu&&trk&&trk.ti===S.car.tracks[S.car.round]&&trk.tod===carTod(S.car)&&player&&player.ci===S.car.ci){go()}else through(go)}
-SCR.career={sel(e){renderCInfo(e.dataset.c)},act(e){const c=e.dataset.c;if(c==='run')careerRun();else if(c==='garage'){snd('ok');backTo='career';openGarage()}else snd('move')},back(){toMenu()}};
+SCR.career={clickSel:true,tapSel:e=>e.dataset.c==='run',cta:()=>$('#bCRun'),sel(e){renderCInfo(e.dataset.c)},act(e){const c=e.dataset.c;if(c==='run')careerRun();else if(c==='garage'){snd('ok');backTo='career';openGarage()}else snd('move')},back(){toMenu()}};
+// íconos de la trayectoria (Phosphor, MIT): tilde de categoría superada y candado de categoría cerrada
+const TICK='<svg viewBox="0 0 256 256" fill="currentColor"><path d="M232.49,80.49l-128,128a12,12,0,0,1-17,0l-56-56a12,12,0,1,1,17-17L96,183,215.51,63.51a12,12,0,0,1,17,17Z"/></svg>',TLOCK='<svg viewBox="0 0 256 256" fill="currentColor"><path d="M208,80H176V56a48,48,0,0,0-96,0V80H48A16,16,0,0,0,32,96V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V96A16,16,0,0,0,208,80ZM96,56a32,32,0,0,1,64,0V80H96Z"/></svg>';
+const CICO={run:'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="2" width="2.2" height="20" rx="1.1"/><path d="M5.2 3.2h15.6v10.6H5.2z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M5.2 3.2h3.9v3.55H5.2zM13 3.2h3.9v3.55H13zM9.1 6.75H13v3.5H9.1zM16.9 6.75h3.9v3.5h-3.9zM5.2 10.25h3.9v3.55H5.2zM13 10.25h3.9v3.55H13z"/></svg>',garage:'<svg viewBox="0 0 24 24"><path d="M2.6 10.2L12 4l9.4 6.2V21h-3.2v-8.8H5.8V21H2.6z" fill="currentColor"/><path d="M7.4 14.3h9.2M7.4 16.9h9.2M7.4 19.5h9.2" stroke="currentColor" stroke-width="1.5"/></svg>',cal:'<svg viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M7 2.5h2v2h6v-2h2v2h2.5c.8 0 1.5.7 1.5 1.5v13.5c0 .8-.7 1.5-1.5 1.5h-15c-.8 0-1.5-.7-1.5-1.5V6c0-.8.7-1.5 1.5-1.5H7zM5 9.5v9.5h14V9.5zM7 11.5h3v2.6H7zM10.6 11.5h3v2.6h-3zM14.2 11.5h3v2.6h-3zM7 15.2h3v2.6H7zM10.6 15.2h3v2.6h-3z"/></svg>',champ:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 3h10v5.2a5 5 0 0 1-10 0z"/><path d="M7 5.2H4.2v1.9a3.9 3.9 0 0 0 3.4 3.9M17 5.2h2.8v1.9a3.9 3.9 0 0 1-3.4 3.9" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10.9 13h2.2v4.2h-2.2zM7.8 18h8.4v3H7.8z"/></svg>',lad:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M2.5 20.5h19v1.8h-19zM3.5 15h4.4v4.6H3.5zM9.8 10.5h4.4v9.1H9.8zM16.1 5.5h4.4v14.1h-4.4z"/></svg>'};
 function renderCareer(){const c=S.car,ci=c.ci,T=TRACKS[c.tracks[c.round]],st=standings(),me=st.findIndex(r=>r.me);
  $('#cCat').textContent=tr(CATS[ci].n)+L({es:', temporada ',en:', season '})+c.season+(teamOf(ci)?', '+teamOf(ci).n:'');
- $('#cList').innerHTML='<span class="cur"></span>'+[
-  ['run',L({es:'Fecha ',en:'Round '})+(c.round+1)+L({es:' de ',en:' of '})+c.tracks.length,tr(wkSes(c).n)],['garage','Garaje',c.dev&&c.round===0?L({es:'Desarrollo abierto',en:'Development open'}):upgSum(ci)],['cal',L({es:'Calendario',en:'Calendar'}),c.tracks.length+L({es:' fechas',en:' rounds'})],['champ','Campeonato',Object.keys(c.pts).length?ord(me+1)+L({es:' con ',en:' with '})+st[me].p:'Sin carreras'],['lad','Escalera',CATS[ci].sh]]
-  .map(([k,a,b])=>`<button class="it" data-c="${k}">${a}<span class="v">${b}</span></button>`).join('');
+ $('#cList').innerHTML=[
+  ['run',L({es:'Fecha ',en:'Round '})+(c.round+1)+L({es:' de ',en:' of '})+c.tracks.length,tr(wkSes(c).n)],['garage','Garaje',c.dev&&c.round===0?L({es:'Desarrollo abierto',en:'Development open'}):upgSum(ci)],['cal',L({es:'Calendario',en:'Calendar'}),c.tracks.length+L({es:' fechas',en:' rounds'})],['champ','Campeonato',Object.keys(c.pts).length?ord(me+1)+L({es:' con ',en:' with '})+st[me].p:'Sin carreras'],['lad',L({es:'Trayectoria',en:'Career path'}),(ci+1)+L({es:' de ',en:' of '})+CATS.length]]
+  .map(([k,a,b])=>`<button class="it" data-c="${k}"><i class="ic" aria-hidden="true">${CICO[k]}</i><span class="tx"><b>${a}</b></span><span class="v">${b}</span></button>`).join('');
  const i=selIx.career??0;$$('#cList .it').forEach((e,j)=>{e.classList.toggle('sel',j===i);e.style.setProperty('--i',j)});renderCInfo(['run','garage','cal','champ','lad'][i])}
 const upgSum=(ci,u=upsOf(ci))=>{const n=u.motor+u.trans+u.tires+u.brakes;return n?n+L({es:' de 20 mejoras',en:' of 20 upgrades'}):'Sin mejoras'};
 function renderCInfo(k){const c=S.car,ci=c.ci,box=$('#cInfo');
@@ -154,8 +187,19 @@ function renderCInfo(k){const c=S.car,ci=c.ci,box=$('#cInfo');
  else if(k==='garage'){const u=upsOf(ci),s=catStats(ci,u);box.innerHTML=`<div class="swap"><h2>${CATS[ci].n}</h2><p style="margin-top:6px">${tr(CATS[ci].spec)}.</p></div>${dl(UPG.map(x=>[x.n,L({es:'Nivel ',en:'Level '})+u[x.k]+L({es:' de 5',en:' of 5'})]))}${dl([['Velocidad máxima',kmh(s.vmax)],['Créditos',money(S.coins)]])}`}
  else if(k==='champ'){const st=standings();box.innerHTML=`<div class="swap"><h3>${L({es:'Campeonato de ',en:'Championship: '})}${tr(CATS[ci].sh)}</h3><p class="sub" style="margin-top:4px">${L({es:`${c.round} de ${c.tracks.length} fechas corridas. Los tres primeros suben.`,en:`${c.round} of ${c.tracks.length} rounds run. The top three move up.`})}</p></div><div class="lad swap">${st.map((r,i)=>`<div class="${r.me?'now':i<3?'done':''}"><em>${i+1}</em><b><span class="tick" style="background:${hexs(r.c1)}"></span>${esc(r.n)}</b><em>${r.p} pts</em></div>`).join('')}</div>`}
  else if(k==='cal'){box.innerHTML=`<div class="swap"><h3>${L({es:'Calendario ',en:'Calendar '})}${2025+c.season}</h3><p class="sub" style="margin-top:4px">${L(SEASON[CATS[ci].id].s)}</p></div><div class="lad cal swap">${c.tracks.map((ti,i)=>{const T2=TRACKS[ti],f=c.flags[i]||{};return`<div class="${i===c.round?'now':i<c.round?'done':''}"><em>${i+1}</em><b>${flagEl(T2.cc)}${esc(roundName(c,i))}${f.sp?`<small>${L({es:'Sprint',en:'Sprint'})}</small>`:f.wc?`<small>${L({es:'Mundial',en:'World Ch.'})}</small>`:''}</b><em>${fmtDate(c.dates[i])}</em></div>`}).join('')}</div>`}
- else{box.innerHTML=`<div class="swap"><h3>Escalera hasta la Fórmula Mundial</h3><p class="sub" style="margin-top:4px">Velocidad de punta aproximada de cada categoría.</p></div><div class="lad swap">${CATS.map((C2,i)=>`<div class="${i===ci?'now':i<ci?'done':i>S.maxCat?'lock':''}"><em>${i+1}</em><b>${C2.n}</b><em>${S.set.unit?Math.round(C2.kmh/1.609)+' mph':C2.kmh+' km/h'}</em></div>`).join('')}</div><p class="swap">${tr(CATS[ci].spec)}. ${tr(CATS[ci].age)}.</p>`}}
-function careerRun(){snd('ok');audioInit();through(careerSession,240,420)}
+ else{const st=standings(),me=st.findIndex(r=>r.me),ran=Object.keys(c.pts).length,yr=s=>2025+s,
+  top=(C2)=>L({es:'Hasta ',en:'Up to '})+(S.set.unit?Math.round(C2.kmh/1.609)+' mph':C2.kmh+' km/h'),
+  // tu mejor resultado final en cada categoría (temporadas terminadas)
+  best=i=>(c.hist||[]).filter(h=>h.ci===i).reduce((a,h)=>!a||h.pos<a.pos?h:a,null);
+  box.innerHTML=`<div class="swap"><h2>${L({es:'Tu trayectoria',en:'Your career path'})}</h2><p class="sub" style="margin-top:6px">${L({es:'De los karts a la Fórmula Mundial: los tres primeros de cada campeonato suben de categoría.',en:'From karts to World Formula: the top three in each championship move up.'})}</p></div>`+
+   `<ol class="tline swap">${CATS.map((C2,i)=>{const b=best(i),k=i<ci?'done':i===ci?'now':i<=S.maxCat?'open':'lock';
+    const sub=k==='now'?yr(c.season)+' · '+(ran?ord(me+1)+L({es:' con ',en:' with '})+st[me].p+' pts':L({es:'Fecha ',en:'Round '})+(c.round+1)+L({es:' de ',en:' of '})+c.tracks.length)
+     :b?(b.pos===1?L({es:'Campeón ',en:'Champion '}):ord(b.pos)+L({es:' en ',en:' in '}))+yr(b.season):k==='done'?L({es:'Superada',en:'Completed'}):top(C2);
+    return`<li class="${k}" style="--i:${i}"><i class="nd" aria-hidden="true">${k==='done'?TICK:k==='lock'?TLOCK:i+1}</i><span class="tc"><b>${tr(C2.n)}</b><small>${sub}</small></span>${k==='now'?`<img src="img/cat_${C2.id}.webp" alt="">`:''}</li>`}).join('')}</ol>`+
+   `<p class="swap">${tr(CATS[ci].spec)}. ${tr(CATS[ci].age)}.</p>`;
+  // la categoría actual (y la que sigue) quedan a la vista; si ya entran, el panel no se mueve y se ve el título
+  requestAnimationFrame(()=>{const n=box.querySelector('.tline .now');if(!n)return;const nx=n.nextElementSibling,b=n.parentElement.offsetTop+(nx||n).offsetTop+(nx||n).offsetHeight+8;if(b>box.clientHeight)box.scrollTop=b-box.clientHeight})}}
+function careerRun(){const c=S.car;if(!S.tut&&c&&tutAsk(careerRun,{ci:c.ci,ti:c.tracks[c.round],tod:carTod(c),kind:'career',team:1}))return;snd('ok');audioInit();through(careerSession,240,420)}
 $('#bCRun').onclick=careerRun;
 
 /* ================= carrera rápida y contrarreloj ================= */
@@ -167,7 +211,7 @@ SCR.play={clickSel:true,
  act(e){},ok(){tryStart()},key(c){if(c==='KeyG')qGarage()},
  lr(e,d){const k=e.dataset.k;if(k==='mode')qSetMode(QMODES[(QMODES.indexOf(S.qs.mode)+d+4)%4]);else if(k==='pd')qSetPd(clamp((S.qs.pd??1)+d,0,2));else if(k==='tod')qSetTod(((S.qs.tod??-1)+1+d+5)%5-1);else if(k==='quali'||k==='ghost')qSetFlag(k)},
  pick(e,v){const k=e.dataset.k;if(k==='mode')qSetMode(QMODES[v]);else if(k==='pd')qSetPd(v);else if(k==='tod')qSetTod(v-1);else if((k==='quali'||k==='ghost')&&v!==+!!(k==='quali'?S.qs.quali:S.set.ghost))qSetFlag(k)},
- back(){toMenu()}};
+ back(){openQMode(true)}};
 // keep: al volver del Garaje se respeta el circuito que ya estaba elegido
 function openPlay(keep){if(!keep)S.qs.tr=homeTrack();if(TRACKS[S.qs.tr].type!==CATS[S.qs.cat].type)S.qs.tr=typeTracks(CATS[S.qs.cat].type)[0];save();
  const go=()=>{preview(S.qs.cat,S.qs.tr,qsTod(S.qs.tr));state='play';$('#pMode').textContent='Carrera rápida';renderQ();selIx.play=S.qs.cat;show('play')};
@@ -177,13 +221,13 @@ function renderQ(){const c=S.qs.cat;
  renderQSide();renderQTracks()}
 const QMODES=['race','tt','prac','chal'];
 function renderQSide(){const m=S.qs.mode,race=m==='race';
- $('#qSide').innerHTML=`<div class="it qo" data-k="mode"><span>Modo</span>${seg(['Carrera',['Contrarreloj','Crono'],'Práctica','Desafío'],Math.max(0,QMODES.indexOf(m)),'eq4')}</div>`+(race?`<div class="it qo" data-k="quali"><span>Clasificación</span>${seg(['No','Sí'],S.qs.quali?1:0,'eq2')}</div>`:m==='tt'?`<div class="it qo" data-k="ghost"><span>Fantasma</span>${seg(['No','Sí'],S.set.ghost?1:0,'eq2')}</div>`:m==='prac'?`<div class="it qo" data-k="pd"><span>Duración</span>${seg(PRAC_MIN.map(x=>x+' min'),S.qs.pd??1,'eq3')}</div>`:'')+(m==='chal'?'':`<div class="it qo" data-k="tod"><span>Hora del día<em class="qv" id="qTodV">${TODO[(S.qs.tod??-1)+1]}</em></span>${seg(TODO.map((t,i)=>[t,TODI[i]]),(S.qs.tod??-1)+1,'eq')}</div>`)+`<div id="qFacts"></div>`;renderQFacts()}
+ $('#qSide').innerHTML=`<div class="it qo" data-k="mode"><span>Modo</span>${seg(['Carrera',['Contrarreloj','Crono'],'Práctica','Desafío'],Math.max(0,QMODES.indexOf(m)),'eq4')}</div>`+(race?`<div class="it qo qsw" data-k="quali"><span>Clasificación</span>${tog(S.qs.quali)}</div>`:m==='tt'?`<div class="it qo qsw" data-k="ghost"><span>Fantasma</span>${tog(S.set.ghost)}</div>`:m==='prac'?`<div class="it qo" data-k="pd"><span>Duración</span>${seg(PRAC_MIN.map(x=>x+' min'),S.qs.pd??1,'eq3')}</div>`:'')+(m==='chal'?'':`<div class="it qo" data-k="tod"><span>Hora del día<em class="qv" id="qTodV">${TODO[(S.qs.tod??-1)+1]}</em></span>${seg(TODO.map((t,i)=>[t,TODI[i]]),(S.qs.tod??-1)+1,'eq')}</div>`)+`<div id="qFacts"></div>`;renderQFacts()}
 function qSetFlag(k){if(k==='quali')S.qs.quali=S.qs.quali?0:1;else S.set.ghost=S.set.ghost?0:1;save();snd('move');setSeg(k,k==='quali'?S.qs.quali:S.set.ghost);renderQFacts()}
 function renderQTracks(){const tr=typeTracks(CATS[S.qs.cat].type),ci=S.qs.cat;
  $('#qTracks').innerHTML=tr.map(ti=>{const T=TRACKS[ti],b=S.best[T.id+'|'+CATS[ci].id];const md=medalOf(T.id,CATS[ci].id);return `<button class="it qt${ti===S.qs.tr?' on':''}" data-t="${ti}">${svgOf(T,'qmap')}<b>${T.n}</b><small>${flagEl(T.cc)}${dec(T.len/1000,2)} km</small><em>${medalSvg(md,15)}${b?'Récord '+fmt(b):'Sin récord'}</em></button>`}).join('');
  const on=$('#qTracks .on');if(on)requestAnimationFrame(()=>scrollIn(on,'center'))}
 // la columna derecha nunca se mete debajo de Largar: si no entra se compacta en pasos y, como último recurso, se desplaza
-function markMore(){for(const e of $$('.frame.on .info,.frame.on .qside,#sList')){const m=e.scrollHeight>e.clientHeight+4&&e.scrollTop+e.clientHeight<e.scrollHeight-4;e.classList.toggle('more-b',m);if(!e._mm){e._mm=1;e.addEventListener('scroll',markMore,{passive:true})}}}
+function markMore(){for(const e of $$('.frame.on .info,.frame.on .qside,#sList,#rSum,#rTbl,#rAna')){const m=e.scrollHeight>e.clientHeight+4&&e.scrollTop+e.clientHeight<e.scrollHeight-4;e.classList.toggle('more-b',m);if(!e._mm){e._mm=1;e.addEventListener('scroll',markMore,{passive:true})}}}
 setInterval(()=>{if(state!=='race'&&state!=='countdown')markMore()},700);
 function fitQSide(){const q=$('#qSide');if(!q||cur!=='play')return;q.classList.remove('c1','c2','c3');
  for(const c of['c1','c2','c3']){if(q.scrollHeight<=q.clientHeight+1)break;q.classList.add(c)}}
@@ -193,7 +237,8 @@ function rqf(){const T=TRACKS[S.qs.tr],ci=S.qs.cat,race=S.qs.mode==='race',f=$('
  if(S.qs.mode==='prac'){const b=S.best[T.id+'|'+CATS[ci].id];f.innerHTML=`<h3>${T.n}</h3><div class="qst"><div><b>${PRAC_MIN[S.qs.pd??1]}</b><span>${L({es:'Minutos',en:'Minutes'})}</span></div><div><b>5</b><span>${L({es:'Rivales en pista',en:'Rivals on track'})}</span></div><div><b>${b?fmt(b):'—'}</b><span>${tr('Récord de pista')}</span></div></div>`;return}
  if(!race){const tg=medalTargets(T.id,CATS[ci].id),b=S.best[T.id+'|'+CATS[ci].id]??1/0,m=medalIx(b,refT(T.id,CATS[ci].id));f.innerHTML=`<h3>${T.n}</h3><div class="mdl">${tg.map(x=>`<div class="${m>=0&&m<=x.i?'got':''}">${medalSvg(x.i,15)}<b>${tr(x.n)}</b>${fmt(x.t)}</div>`).join('')}</div>`;return}
  f.innerHTML=`<h3>${T.n}</h3><div class="qst"><div><b>${race?lapsFor(ci,S.qs.tr):5}</b><span>Vueltas</span></div><div><b>${race?fieldN(ci):0}</b><span>${race?'Rivales, '+DIFFS[S.set.diff].n.toLowerCase():'Rivales'}</span></div><div><b>${money(race?prizeOf(0,ci,'race'):Math.round(200*CATS[ci].mult/10)*10)}</b><span>${race?'Al ganador':'Por récord'}</span></div></div>`}
-const setSeg=(k,v)=>{const e=$(`#qSide [data-k="${k}"]`);if(e)e.querySelectorAll('.seg i').forEach((x,i)=>x.classList.toggle('on',i===v))};
+// actualiza el control de una fila sin redibujar: segmentos o interruptor (Sí/No)
+const setSeg=(k,v)=>{const e=$(`#qSide [data-k="${k}"]`);if(!e)return;e.querySelectorAll('.seg i').forEach((x,i)=>x.classList.toggle('on',i===v));const t=e.querySelector('.tg');if(t){t.classList.toggle('on',!!v);t.dataset.o=v?0:1;t.setAttribute('aria-checked',v?'true':'false')}};
 // el fondo 3D se cambia en el lugar, sin fundido de pantalla; espera a que la selección se asiente para no reconstruir la pista en cada paso
 const qPrev=(fade,ms=170)=>{clearTimeout(swapT);swapT=setTimeout(()=>{if(state!=='play')return;const c=S.qs.mode==='chal'?chalToday():null;preview(S.qs.cat,S.qs.tr,c?c.tod:qsTod(S.qs.tr));updCam(.016);snapCam()},Math.max(ms,320))};
 function qLeaveChal(){if(S.qs.mode!=='chal')return;S.qs.mode='race';renderQSide()}
@@ -207,7 +252,9 @@ function qSetPd(v){if(v===(S.qs.pd??1))return;S.qs.pd=v;save();snd('move');setSe
 function qSetTod(t){if(t===(S.qs.tod??-1))return;S.qs.tod=t;save();snd('move');setSeg('tod',t+1);{const e=$('#qTodV');if(e)e.textContent=TODO[t+1]}renderQFacts();qPrev(true,200)}
 const todName=()=>S.qs.tod>=0?TOD[S.qs.tod]:'Habitual';
 function quickField(ci){const f=makeField(ci,hashS('q'+Date.now()));return f}
-function tryStart(){const ci=S.qs.cat,ti=S.qs.tr,race=S.qs.mode==='race';snd('ok');audioInit();
+function tryStart(){const ci=S.qs.cat,ti=S.qs.tr,race=S.qs.mode==='race';
+ if(!S.tut){const ch=S.qs.mode==='chal'?chalToday():null;if(tutAsk(tryStart,ch?{ci:ch.ci,ti:ch.ti,tod:ch.tod,kind:'chal'}:{ci,ti,tod:qsTod(ti),kind:S.qs.mode}))return}
+ snd('ok');audioInit();
  if(S.qs.mode==='chal'){const c=chalCfg(chalToday());through(()=>startRace(c),240,420);return}
  if(S.qs.mode==='prac'){const c=pracCfg(ci,ti,qsTod(ti));through(()=>startRace(c),240,420);return}
  const cfg={mode:race?'race':'tt',ci,ti,tod:qsTod(ti),laps:race?lapsFor(ci,ti):5,field:race?quickField(ci):[]};through(()=>race&&S.qs.quali?startWeekend(cfg):startRace(cfg),240,420)}
@@ -219,11 +266,21 @@ $('#bGar').onclick=qGarage;
 /* ================= garage ================= */
 let gk=null,blip=0;
 const gStory=()=>backTo==='career'&&!!S.car;
+const gSwatch=(e,P,v)=>{e.querySelector('.v').innerHTML=`<i class="gsw" style="background:${hexs(P[v][0])}"></i>`;e.querySelector('small').textContent=P[v][1]};
+// vista general del hangar: pestañas, nombre y datos del auto marcado. Tocar una pestaña o un auto lo marca; se entra con Elegir
+$('#bGo').onclick=()=>{if(HG.on&&HG.ov&&!(HG.an&&HG.an.rev))hgPick(HG.foc)};
+// atajos del pie según la vista: en el hangar las flechas recorren los autos; con uno elegido, la lista de mejoras
+function gHints(){const kb=$('#garage .kb');if(!kb)return;const H=HG.on&&HG.ov?[['← →','Auto'],['Enter','Elegir'],['Esc','Volver']]:HINTS.garage;
+ kb.innerHTML=H.map(([k,t])=>`<span>${k.split(' ').map(x=>`<kbd>${x}</kbd>`).join('')}${t}</span>`).join('')}
+function gOvUI(){const t=$('#gTabs');if(!t)return;const f=HG.foc;
+ if(t.childElementCount!==CATS.length){t.innerHTML=CATS.map((c,i)=>`<button class="gt" data-c="${i}">${c.sh}</button>`).join('');t.querySelectorAll('.gt').forEach(b=>b.onclick=()=>{const c=+b.dataset.c;if(c!==HG.foc){HG.kb=true;HG.foc=c;snd('move');gOvUI()}})}
+ t.querySelectorAll('.gt').forEach((b,i)=>{b.classList.toggle('on',i===f);b.setAttribute('aria-pressed',i===f)});const on=t.children[f];if(on){const l=on.offsetLeft,r=l+on.offsetWidth;if(l<t.scrollLeft+8||r>t.scrollLeft+t.clientWidth-8)t.scrollLeft=l-t.clientWidth/2+on.offsetWidth/2}
+ const C=CATS[f];$('#goT').textContent=C.n;$('#goD').textContent=`${tr(C.spec)}. ${tr(C.age)}.`}
 const gCat=()=>gStory()?S.car.ci:S.qs.cat;
 const gUps=ci=>gStory()?upsOf(ci):upsQ(ci);
 // en Carrera rápida se puede instalar siempre; en el modo historia, solo en la ventana entre temporadas
 const canBuy=ci=>!gStory()||canDev(ci);
-SCR.garage={clickSel:true,
+SCR.garage={clickSel:true,tapSel:e=>UPG.some(u=>u.k===e.dataset.k),cta:()=>$('#bBuy'),
  sel(e){gk=e.dataset.k;renderGInfo()},
  // en el hangar (vista general) las flechas recorren los autos y Aceptar elige; con un auto elegido, la lista de siempre
  move(cmd){if(HG.on&&HG.ov){if(cmd==='left'||cmd==='right')hgFocus(cmd==='left'?-1:1);return}const i=selIx.garage??0;
@@ -233,18 +290,25 @@ SCR.garage={clickSel:true,
  lr(e,d){const k=e.dataset.k;
   if(k==='cat'){const n=CATS.length,p=S.qs.cat,c=(p+d+n)%n;if(c===p){snd('deny');return}S.qs.cat=c;if(S.qs.mode==='chal')S.qs.mode='race';if(CATS[c].type!==CATS[p].type)S.qs.tr=typeTracks(CATS[c].type)[0];save();snd('move');renderGList();blip=.6;
    if(CATS[c].type!==TRACKS[trk.ti].type)through(()=>preview(c),150,240);else preview(c,trk.ti);renderGInfo()}
-  else if(k==='paint'){S.color=(S.color+d+PAINT.length)%PAINT.length;save();snd('move');preview(gCat(),trk.ti);e.querySelector('.v').innerHTML=swl(PAINT,S.color);renderGInfo()}
-  else if(k==='det'){S.det=(S.det+d+DETC.length)%DETC.length;save();snd('move');preview(gCat(),trk.ti);e.querySelector('.v').innerHTML=swl(DETC,S.det);renderGInfo()}},
+  else if(k==='paint'){S.color=(S.color+d+PAINT.length)%PAINT.length;save();snd('move');preview(gCat(),trk.ti);gSwatch(e,PAINT,S.color);renderGInfo()}
+  else if(k==='det'){S.det=(S.det+d+DETC.length)%DETC.length;save();snd('move');preview(gCat(),trk.ti);gSwatch(e,DETC,S.det);renderGInfo()}},
  pick(e,v){const k=e.dataset.k,c=k==='cat'?S.qs.cat:k==='paint'?S.color:k==='det'?S.det:null;if(c!==null&&v!==c)SCR.garage.lr(e,v-c)},
- back(){if(HG.on&&!HG.ov&&!gStory()){hgBack();return}if(backTo==='career'){backTo='menu';openCareer()}else{backTo='menu';openPlay(true)}}};
+ back(){if(HG.on&&!HG.ov&&!gStory()){hgBack();return}if(backTo==='career'){backTo='menu';openCareer()}else if(backTo==='home'){backTo='menu';toMenu()}else{backTo='menu';openPlay(true)}}};
 // hangar: en Carrera rápida se abre la vista general con todos los autos; en el modo historia, directo al auto propio
 function openGarage(){const ci=gCat();
  through(()=>{if(!player||player.ci!==ci)preview(ci);state='garage';hgEnter(gStory()?ci:-1);selIx.garage=0;renderGList();show('garage');gk=$$('#gList .it')[0]?.dataset.k;renderGInfo();blip=.5})}
+const GICO={motor:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 6.5h6v2h2.6l2 2.2H20V9h2v7h-2v-1.7h-2.4l-2 2.7H8.8L6.6 14.4H4.8v2H2.8V9.6h2v2.1h1.8l1.4-1.6V8.5H7z"/></svg>',
+ trans:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M5 5v14M12 5v14M19 5v7H5"/><circle cx="5" cy="4.6" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="4.6" r="1.6" fill="currentColor" stroke="none"/><circle cx="19" cy="4.6" r="1.6" fill="currentColor" stroke="none"/><circle cx="5" cy="19.4" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="19.4" r="1.6" fill="currentColor" stroke="none"/></svg>',
+ tires:'<svg viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M12 2.6a9.4 9.4 0 1 1 0 18.8a9.4 9.4 0 0 1 0-18.8zM12 7.6a4.4 4.4 0 1 0 0 8.8a4.4 4.4 0 0 0 0-8.8zM12 10.4a1.6 1.6 0 1 1 0 3.2a1.6 1.6 0 0 1 0-3.2z"/></svg>',
+ brakes:'<svg viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M11 3.2a8.6 8.6 0 1 1 0 17.2a8.6 8.6 0 0 1 0-17.2zM11 9.4a2.4 2.4 0 1 0 0 4.8a2.4 2.4 0 0 0 0-4.8z"/><path d="M16.6 4.4c2.6 1.4 4.4 4.2 4.4 7.4s-1.8 6-4.4 7.4l-1.2-2.1c1.9-1 3.2-3 3.2-5.3s-1.3-4.3-3.2-5.3z" fill="#ff3b24"/></svg>',
+ paint:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 2.8h5v2.6h1.6c1 0 1.8.8 1.8 1.8V20c0 .7-.5 1.2-1.2 1.2H6.8c-.7 0-1.2-.5-1.2-1.2V7.2c0-1 .8-1.8 1.8-1.8H8zM18.6 3.4l2.4-.8.4 1.2-2.4.8zM18.8 6.6h2.6v1.3h-2.6zM18.6 10.4l.4-1.2 2.4.8-.4 1.2z"/></svg>',
+ det:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 16.4 13.2 3.6h4.6L7.6 16.4zM10 16.4 20.2 3.6H22v2.2L13.6 16.4zM3 18.6h19v2H3z"/></svg>'};
 function renderGList(){const ci=gCat(),u=gUps(ci),car=gStory();
  $('#gCat').textContent=HG.on&&HG.ov?'':CATS[ci].n;
- const rows=[].concat(UPG.map(x=>`<button class="it" data-k="${x.k}">${x.n}<span class="v">${'<span class="pips" aria-label="'+u[x.k]+'/5">'+[0,1,2,3,4].map(i=>'<i class="'+(i<u[x.k]?'on':'')+'"></i>').join('')+'</span>'}</span></button>`),
-  [`<button class="it" data-k="paint">Pintura<span class="v">${swl(PAINT,S.color)}</span></button>`,`<button class="it" data-k="det">Detalles<span class="v">${swl(DETC,S.det)}</span></button>`]);
- $('#gList').innerHTML='<span class="cur"></span>'+rows.join('');$$('#gList .seg.scroll').forEach(g=>{const o=g.querySelector('.on');if(o)g.scrollLeft=o.offsetLeft-g.clientWidth/2+o.offsetWidth/2});const n=rows.length;selIx.garage=clamp(selIx.garage??0,0,n-1);const i=selIx.garage;
+ const pl=(k,n,sub,v)=>`<button class="it" data-k="${k}"><i class="ic" aria-hidden="true">${GICO[k]}</i><span class="tx"><b>${n}</b><small>${sub}</small></span><span class="v">${v}</span></button>`;
+ const rows=[].concat(UPG.map(x=>pl(x.k,x.n,u[x.k]>=MAXL?tr('Nivel máximo'):L({es:`Nivel ${u[x.k]} de 5`,en:`Level ${u[x.k]} of 5`}),'<span class="pips" aria-label="'+u[x.k]+'/5">'+[0,1,2,3,4].map(i=>'<i class="'+(i<u[x.k]?'on':'')+'"></i>').join('')+'</span>')),
+  [pl('paint','Pintura',PAINT[S.color][1],`<i class="gsw" style="background:${hexs(PAINT[S.color][0])}"></i>`),pl('det','Detalles',DETC[S.det][1],`<i class="gsw" style="background:${hexs(DETC[S.det][0])}"></i>`)]);
+ $('#gList').innerHTML=rows.join('');$$('#gList .seg.scroll').forEach(g=>{const o=g.querySelector('.on');if(o)g.scrollLeft=o.offsetLeft-g.clientWidth/2+o.offsetWidth/2});const n=rows.length;selIx.garage=clamp(selIx.garage??0,0,n-1);const i=selIx.garage;
  $$('#gList .it').forEach((e,j)=>{e.classList.toggle('sel',j===i);e.style.setProperty('--i',j)});requestAnimationFrame(()=>{const it=$$('#gList .it')[i];if(it)moveCursor(it,true)})}
 function t0to(st,v){let x=0,t=0;while(x<v&&t<40){x+=st.acc*Math.max(.05,1-(x/st.vmax)**2)*.01;t+=.01}return t}
 function statRows(ci,k){const u=gUps(ci),s=catStats(ci,u),u2=Object.assign({},u);if(k&&u2[k]!==undefined&&u2[k]<MAXL)u2[k]++;const n=catStats(ci,u2),mx=catStats(ci,{motor:5,trans:5,tires:5,brakes:5}),mn=catStats(ci,null);
@@ -276,6 +340,18 @@ function buy(k){const ci=gCat(),u=gUps(ci),l=u[k];if(!canBuy(ci)||l>=MAXL||S.coi
 /* ================= ajustes ================= */
 const vol=[...Array(11).keys()].map(String);
 const TABS=['Manejo','Controles','Pantalla','Sonido','Datos'];
+const TABSUB=['Dificultad, carrera y ayudas','Dirección, sensibilidad y vibración','Idioma, cámara, HUD y gráficos','Motor, efectos, ambiente y música','Partida, comentarios y créditos'];
+const TABI=['<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="12" cy="12" r="8.7"/><path d="M3.6 11.3c2.6-1 5.4-1.4 8.4-1.4s5.8.4 8.4 1.4M12 14.4v6.2" stroke-linecap="round"/><circle cx="12" cy="12.6" r="2.1" fill="currentColor" stroke="none"/></svg>',
+ '<svg viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M7.3 6.6h9.4c2.5 0 4.3 1.8 4.8 4.4l.9 5c.3 1.9-1.7 3.2-3.3 2.1l-3-2.1H7.9l-3 2.1c-1.6 1.1-3.6-.2-3.3-2.1l.9-5c.5-2.6 2.3-4.4 4.8-4.4zM7.2 9.4v1.7H5.5v1.6h1.7v1.7h1.6v-1.7h1.7v-1.6H8.8V9.4zM15.5 10.3a1.1 1.1 0 1 0 2.2 0a1.1 1.1 0 1 0-2.2 0zM17.3 12.9a1.1 1.1 0 1 0 2.2 0a1.1 1.1 0 1 0-2.2 0z"/></svg>',
+ '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2.6" y="4" width="18.8" height="12.6" rx="1.4"/><path d="M8.4 20.4h7.2M12 16.6v3.8" stroke-linecap="round"/></svg>',
+ '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3.4 9.1h3.7L12 5v14l-4.9-4.1H3.4z"/><path d="M15.3 8.7a4.7 4.7 0 0 1 0 6.6M18 6.1a8.3 8.3 0 0 1 0 11.8" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></svg>',
+ '<svg viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M4.6 3h11.9L21 7.5v12A1.5 1.5 0 0 1 19.5 21h-15A1.5 1.5 0 0 1 3 19.5v-15A1.5 1.5 0 0 1 4.6 3zM7 4.8v4.3h8.3V4.8zM6.3 13.1v6.1h11.4v-6.1z"/></svg>'];
+const CHV=d=>`<svg viewBox="0 0 10 16" aria-hidden="true"><path d="${d<0?'M8 2 2 8l6 6':'M2 2l6 6-6 6'}" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+// controles de cada fila: Sí/No es un interruptor; una lista, ‹ valor › (las flechas cambian al toque); el volumen, barras
+const isTog=s=>!!s.o&&s.o.length===2&&s.o[0]==='No';
+const tog=v=>`<span class="tg${v?' on':''}" data-o="${v?0:1}" role="switch" aria-checked="${v?'true':'false'}"></span>`;
+const scyc=(o,v)=>`<span class="cyc"><i data-d="-1" role="button" aria-label="Anterior">${CHV(-1)}</i><b>${o[v]??''}</b><i data-d="1" role="button" aria-label="Siguiente">${CHV(1)}</i></span>`;
+const GO=`<i class="go" aria-hidden="true">${CHV(1)}</i>`;
 const SETS=[
  {t:0,k:'diff',n:'Dificultad',o:DIFFS.map(d=>d.n),d:'Ritmo de los rivales, nivel de sus autos y lugar de largada: en Fácil largás 4º, en Normal 6º y en Difícil o Experto, último.'},
  {t:0,k:'len',n:'Duración de carrera',o:['Corta','Normal','Larga'],d:'Las vueltas dependen del circuito: en Normal la carrera dura unos 5 minutos en karting y unos 8 en Fórmula Mundial. Corta es la mitad y Larga, el doble. Vale para el modo historia y la carrera rápida.'},
@@ -297,6 +373,7 @@ const SETS=[
  {t:1,k:'calib',n:'Centrar inclinación',act:1,d:'Sostené el teléfono como vas a jugar y elegí esta opción. En carrera también está el botón Centrar.'},
  {t:1,k:'hand',n:'Lado de la dirección',o:['Izquierda','Derecha'],d:'Lado de la pantalla para las flechas o el volante. Los pedales van del otro lado.'},
  {t:1,k:'btn',n:'Tamaño de los controles',o:['Chico','Normal','Grande','Enorme'],d:'Agranda las flechas, el volante, los pedales y los botones de cambio. Grande y Enorme sirven en tablets o con dedos grandes.'},
+ {t:1,k:'tut',n:'Tutorial',act:1,d:'Práctica guiada de unos dos minutos en la pista del menú, sin rivales: acelerar, doblar, frenar, cambiar la cámara y llegar a la meta. Usa los controles que tengas elegidos.'},
  {t:1,k:'vib',n:'Vibración',o:['No','Sí'],d:'Vibra en choques y toques con otros autos. Solo en Android con navegador compatible.'},
  {t:2,k:'lang',n:'Idioma',o:LANGS.map(l=>l[1]),d:'Idioma de los menús, la historia y la carrera. Al cambiarlo el juego se recarga en el mismo lugar del menú; no se pierde nada.'},
  {t:2,k:'cam',n:'Cámara',o:['Lejana','Cercana','Cabina','Capó','Alta'],d:'Lejana y Alta muestran más pista hacia adelante y son las más fáciles. Cabina pone la cámara en el casco y Capó arriba de la toma de aire: más velocidad, menos visión de los costados. En carrera se cambia con el botón de cámara o la tecla C.'},
@@ -314,7 +391,7 @@ const SETS=[
  {t:4,k:'imp',n:'Importar partida',act:1,d:'Pegá un código exportado o abrí el archivo guardado. Reemplaza el progreso de este dispositivo por el del código; los ajustes vienen incluidos.'},
  {t:4,k:'fb',n:'Enviar comentario',act:1,d:'Abre tu app de correo con un mensaje para Rise GP. Contá qué te gustó, qué cambiarías o qué falló. El mensaje ya trae la versión del juego, el modelo de pantalla y el rendimiento de tu última carrera, para entender mejor qué pasó. Lo mandás vos: el juego no envía nada solo.'},
  {t:4,k:'err',n:'Informe de errores',act:1,d:'Si el juego falló, acá quedan los últimos errores con los datos del teléfono. Copialo y mandalo para que se pueda arreglar. No incluye tu partida ni datos personales.'},
- {t:4,k:'cred',n:'Créditos',act:1,d:'Piloto: cuerpo «Universal Base Characters» de Quaternius (CC0); el buzo, los guantes y las botas están hechos sobre esa misma malla. Casco: «Racing helmet» de mizucorp4 en Sketchfab (CC BY 4.0), con visera, franja y colores cambiados. Karts: «3d Kart go» de koushik-gallery en CGTrader (Royalty Free), reducido y con la pintura del juego. Texturas de superficie: Poly Haven (CC0). Trazados de Fórmula: bacinger/f1-circuits, © Tomislav Bacinger (MIT). Kartódromos y tribunas: © colaboradores de OpenStreetMap (ODbL). Motor 3D: three.js (MIT). Tipografía: Quicksilver de Darrell Flood.'},
+ {t:4,k:'cred',n:'Créditos',act:1,d:'Piloto: cuerpo «Universal Base Characters» de Quaternius (CC0); el buzo, los guantes y las botas están hechos sobre esa misma malla. Casco: «Racing helmet» de mizucorp4 en Sketchfab (CC BY 4.0), con visera, franja y colores cambiados. Karts: «3d Kart go» de koushik-gallery en CGTrader (Royalty Free), reducido y con la pintura del juego. Texturas de superficie: Poly Haven (CC0). Trazados de Fórmula: bacinger/f1-circuits, © Tomislav Bacinger (MIT). Kartódromos y tribunas: © colaboradores de OpenStreetMap (ODbL). Motor 3D: three.js (MIT). Tipografía: Saira, de Héctor Gatti y Omnibus-Type (SIL OFL 1.1). Íconos: Phosphor Icons (MIT).'},
  {t:4,k:'reset',n:'Borrar progreso',act:1,d:'Vuelve a $ 600, borra el modo historia, las mejoras y los récords. Los ajustes se mantienen. Pide confirmación.'}];
 let sTab=0,resetArm=false;
 /* partida: todas las claves risegp.* del navegador (progreso, ajustes y fantasmas) comprimidas en un código de texto */
@@ -332,7 +409,11 @@ document.addEventListener('pointerdown',e=>{const r=e.target.closest('.rng');if(
  const mv=ev=>{if(ev.pointerId===e.pointerId)at(ev)},up=ev=>{if(ev.pointerId!==e.pointerId)return;off();save();snd('move')};
  at(e);L3.forEach((t,i)=>addEventListener(t,i?up:mv,true))},true);
 function svClose(){const p=$('#sPanel');if(p)p.remove()}
-function svPanel(h,t){svClose();sDesc(t);const d=document.createElement('div');d.id='sPanel';d.className='svp';d.innerHTML=h;$('#sDesc').after(d);return d}
+// exportar, importar, comentario e informe: una hoja encima de las filas, con el nombre de la opción y una cruz para cerrar
+function svPanel(h,t){svClose();const it=$$('#sList .it')[selIx.settings??0],s=it&&SETS.find(x=>x.k===it.dataset.s);
+ const d=document.createElement('div');d.id='sPanel';d.className='svp';d.setAttribute('role','dialog');
+ d.innerHTML=`<div class="svh"><b>${s?s.n:''}</b><button class="svx" aria-label="${L({es:'Cerrar',en:'Close'})}"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3 3 13" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button></div>${t?`<p class="svt">${t}</p>`:''}${h}`;
+ $('#settings .spanel').appendChild(d);d.querySelector('.svx').onclick=()=>{snd('back');svClose()};return d}
 async function svExport(){snd('ok');let code='';try{code=await svPack()}catch(e){sDesc(L({es:'No se pudo armar el código en este navegador.',en:"Couldn't build the code in this browser."}));return}
  const kb=(code.length/1024).toFixed(1).replace('.',LANG==='en'?'.':',');
  const d=svPanel(`<textarea id="svCode" readonly spellcheck="false" aria-label="${L({es:'Código de partida',en:'Save code'})}"></textarea><div class="svb"><button id="svCopy">${L({es:'Copiar',en:'Copy'})}</button><button id="svDl">${L({es:'Descargar archivo',en:'Download file'})}</button></div><small>${L({es:`${kb} KB. Guardalo en tus notas, un mail o un archivo.`,en:`${kb} KB. Keep it in your notes, an email or a file.`})}</small>`,L({es:'Tu código de partida:',en:'Your save code:'}));
@@ -370,47 +451,77 @@ function svImport(){snd('ok');let arm=null;
   try{const del=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('risegp.'))del.push(k)}del.forEach(k=>localStorage.removeItem(k));for(const k in o.k)if(k.startsWith('risegp.'))localStorage.setItem(k,o.k[k])}catch(e){snd('deny');msg(L({es:'No hay espacio para guardar la partida en este navegador.',en:'There is no room to store the save in this browser.'}));return}
   snd('ok');msg(L({es:'Partida cargada. Reiniciando…',en:'Save loaded. Restarting…'}));setTimeout(()=>location.reload(),600)}}
 function valOf(s){if(s.k==='full')return document.fullscreenElement?1:0;if(s.k==='lang')return Math.max(0,LANGS.findIndex(l=>l[0]===LANG));const v=S.set[s.k];return typeof v==='boolean'?(v?1:0):v}
-function setV(s){if(s.k==='err'){const n=typeof ERR!=='undefined'?ERR.log.length:0;return n?(n===1?L({es:'1 registrado',en:'1 logged'}):L({es:n+' registrados',en:n+' logged'})):L({es:'Sin errores',en:'No errors'})}if(s.k==='exp'||s.k==='imp'||s.k==='cred'||s.k==='fb')return '';if(s.k==='reset')return resetArm?'<b style="color:#fff">Tocá de nuevo para confirmar</b>':'';if(s.k==='calib')return tilt.ok?'Listo para centrar':'Sin sensor';if(s.r){const v=valOf(s);return `<span class="rng" data-r="${s.k}"><i style="--p:${((v-s.r[0])/(s.r[1]-s.r[0])*100).toFixed(1)}%"></i><b>${v} %</b></span>`}return s.o===vol?lvl(valOf(s)):seg(s.o,valOf(s))}
-function renderTabs(){$('#sTabs').innerHTML=TABS.map((t,i)=>`<button class="tab${i===sTab?' on':''}" data-tab="${i}">${t}</button>`).join('');$$('#sTabs .tab').forEach(b=>b.onclick=()=>setTab(+b.dataset.tab))}
-function setTab(i){if(i===sTab)return;sTab=(i+TABS.length)%TABS.length;resetArm=false;snd('tab');renderTabs();selIx.settings=0;renderSets(true)}
-function renderSets(anim){const L=SETS.filter(s=>s.t===sTab),i0=clamp(selIx.settings??0,0,L.length-1);selIx.settings=i0;
- $('#sList').innerHTML='<span class="cur"></span>'+L.map(s=>`<button class="it" data-s="${s.k}">${s.n}<span class="v">${setV(s)}</span></button>`).join('');
+function setV(s){if(s.k==='err'){const n=typeof ERR!=='undefined'?ERR.log.length:0;return `<span class="vt">${n?(n===1?L({es:'1 registrado',en:'1 logged'}):L({es:n+' registrados',en:n+' logged'})):L({es:'Sin errores',en:'No errors'})}</span>`+GO}if(s.k==='exp'||s.k==='imp'||s.k==='cred'||s.k==='fb'||s.k==='tut')return GO;if(s.k==='reset')return resetArm?'<b style="color:#ff5a45">Tocá de nuevo para confirmar</b>':GO;if(s.k==='calib')return `<span class="vt">${tilt.ok?'Listo para centrar':'Sin sensor'}</span>`;if(s.r){const v=valOf(s);return `<span class="rng" data-r="${s.k}"><i style="--p:${((v-s.r[0])/(s.r[1]-s.r[0])*100).toFixed(1)}%"></i><b>${v} %</b></span>`}return s.o===vol?lvl(valOf(s)):isTog(s)?tog(valOf(s)):scyc(s.o,valOf(s))}
+function renderTabs(){$('#sTabs').innerHTML=TABS.map((t,i)=>`<button class="it${i===sTab?' sel':''}" data-tab="${i}" aria-pressed="${i===sTab}"><i class="ic" aria-hidden="true">${TABI[i]}</i><span class="tx"><b>${t}</b><small>${TABSUB[i]}</small></span></button>`).join('');$$('#sTabs .it').forEach(b=>b.onclick=()=>setTab(+b.dataset.tab))}
+function setTab(i){if(i===sTab)return;sTab=(i+TABS.length)%TABS.length;resetArm=false;svClose();snd('tab');renderTabs();selIx.settings=0;renderSets(true);$('#sList').scrollTop=0}
+function renderSets(anim){const L=SETS.filter(s=>s.t===sTab&&!(s.k==='tut'&&backTo==='pause')),i0=clamp(selIx.settings??0,0,L.length-1);selIx.settings=i0;
+ $('#sList').innerHTML=L.map(s=>`<button class="it" data-s="${s.k}"><span class="sl">${s.n}</span><span class="v">${setV(s)}</span></button>`).join('');
  $$('#sList .it').forEach((e,j)=>{e.classList.toggle('sel',j===i0);e.style.setProperty('--i',j);if(anim)e.style.animation=`inL .3s var(--e) both ${j*30}ms`});
  const it=$$('#sList .it')[i0];if(it)requestAnimationFrame(()=>moveCursor(it,true));$('#sDesc').textContent=L[i0].d}
 const sDesc=t=>{const d=$('#sDesc');d.textContent=t};
+// créditos a pantalla completa: los nombres suben en cascada, como al final de una película. Se cierran con la X, con atrás o al terminar
+function openCredits(){if($('#credits'))return;const C=[
+ [L({es:'Modelos 3D',en:'3D models'}),[[L({es:'Piloto',en:'Driver'}),'«Universal Base Characters» · Quaternius',L({es:'CC0 · buzo, guantes y botas hechos sobre esa malla',en:'CC0 · suit, gloves and boots built on that mesh'})],
+  [L({es:'Casco',en:'Helmet'}),'«Racing helmet» · mizucorp4 (Sketchfab)',L({es:'CC BY 4.0 · visera, franja y colores modificados',en:'CC BY 4.0 · visor, stripe and colours modified'})],
+  ['Karts','«3d Kart go» · koushik-gallery (CGTrader)',L({es:'Royalty Free · reducido y con la pintura del juego',en:'Royalty Free · reduced and repainted for the game'})],
+  [L({es:'Fórmulas, volante y conductor',en:'Formula cars, wheel and driver'}),'CGTrader',L({es:'Royalty Free · adaptados para el juego',en:'Royalty Free · adapted for the game'})]]],
+ [L({es:'Pistas',en:'Tracks'}),[[L({es:'Trazados de Fórmula',en:'Formula layouts'}),'bacinger/f1-circuits · © Tomislav Bacinger','MIT'],
+  [L({es:'Kartódromos y tribunas',en:'Kart tracks and grandstands'}),L({es:'© colaboradores de OpenStreetMap',en:'© OpenStreetMap contributors'}),'ODbL'],
+  [L({es:'Texturas de superficie',en:'Surface textures'}),'Poly Haven','CC0']]],
+ [L({es:'Tecnología y diseño',en:'Technology and design'}),[[L({es:'Motor 3D',en:'3D engine'}),'three.js','MIT'],
+  [L({es:'Tipografía',en:'Typeface'}),L({es:'Saira · Héctor Gatti y Omnibus-Type',en:'Saira · Héctor Gatti and Omnibus-Type'}),'SIL OFL 1.1'],
+  [L({es:'Íconos',en:'Icons'}),'Phosphor Icons','MIT']]]];
+ const d=document.createElement('div');d.id='credits';d.setAttribute('role','dialog');d.setAttribute('aria-label',L({es:'Créditos',en:'Credits'}));
+ d.innerHTML=`<button class="crX" aria-label="${L({es:'Cerrar',en:'Close'})}"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 3l12 12M15 3 3 15" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg></button><div class="crV"><div class="crIn"><img class="crLogo" src="img/logo.svg" alt="Rise GP">`+
+  C.map(([h,r])=>`<h3>${esc(h)}</h3>`+r.map(([t,n,l])=>`<dl><dt>${esc(t)}</dt><dd>${esc(n)}<small>${esc(l)}</small></dd></dl>`).join('')).join('')+`<p class="crEnd">${L({es:'Gracias por jugar',en:'Thanks for playing'})}</p></div></div>`;
+ document.body.appendChild(d);const inn=d.querySelector('.crIn'),H=d.clientHeight;inn.style.transform=`translateY(${H}px)`;d.querySelector('.crX').onclick=closeCredits;
+ // la subida se mide en píxeles reales (sirve con el teléfono girado y con el zoom de escritorio); la anima el compositor
+ requestAnimationFrame(()=>{const h=inn.offsetHeight,a=inn.animate([{transform:`translateY(${H}px)`},{transform:`translateY(${-h}px)`}],{duration:(H+h)/42*1000,easing:'linear',fill:'forwards'});
+  a.onfinish=()=>setTimeout(closeCredits,800);d.classList.add('on')});snd('ok')}
+function closeCredits(){const d=$('#credits');if(!d||d.dataset.x)return;d.dataset.x=1;d.classList.remove('on');setTimeout(()=>d.remove(),360)}
 async function cycle(k,dir,abs){const s=SETS.find(x=>x.k===k),it=$$('#sList .it').find(x=>x.dataset.s===k);
  if(k==='reset'){if(!resetArm){resetArm=true;snd('deny')}else{resetArm=false;const set=S.set;S=JSON.parse(JSON.stringify(DEF));S.set=set;save();snd('ok');sDesc('Progreso borrado. El modo historia vuelve a empezar en Kart Cadete.')}if(it)it.querySelector('.v').innerHTML=setV(s);return}
- if(k==='cred')return;if(k==='exp'){svExport();return}if(k==='err'){svErrors();return}if(k==='fb'){svFeedback();return}if(k==='imp'){svImport();return}
+ if(k==='cred'){openCredits();return}if(k==='tut'){if(!tutReplay())snd('deny');return}if(k==='exp'){svExport();return}if(k==='err'){svErrors();return}if(k==='fb'){svFeedback();return}if(k==='imp'){svImport();return}
  if(k==='calib'){const ok=await tiltEnable();setTimeout(()=>{if(tilt.ok){tiltCalibrate();snd('ok');sDesc('Centro guardado en la posición actual del teléfono.')}else{snd('deny');sDesc(ok?'No llegan datos del sensor de movimiento. Dentro de algunas vistas el navegador lo bloquea; abrí el juego en una pestaña propia.':'El navegador no dio permiso para usar el sensor de movimiento.')}if(it)it.querySelector('.v').innerHTML=setV(s)},400);return}
  if(k==='full'){try{document.fullscreenElement?await document.exitFullscreen():await document.documentElement.requestFullscreen();try{screen.orientation.lock('landscape').catch(()=>{})}catch(_){}}catch(e){sDesc('Este navegador no permite pantalla completa acá.')}setTimeout(()=>{if(it)it.querySelector('.v').innerHTML=setV(s)},250);return}
  if(s.r){const v=clamp(abs??valOf(s)+dir*5,s.r[0],s.r[1]);if(v===valOf(s))return;S.set[k]=v;save();snd('move');if(it){const b=it.querySelector('.rng');b.querySelector('i').style.setProperty('--p',((v-s.r[0])/(s.r[1]-s.r[0])*100)+'%');b.querySelector('b').textContent=v+' %'}return}
  const n=s.o.length,v=abs??(valOf(s)+dir+n)%n;if(k==='lang'){S.set.lang=LANGS[v][0];save();snd('ok');setTimeout(()=>location.reload(),180);return}S.set[k]=typeof DSET[k]==='boolean'?!!v:v;save();snd('move');
  if(k==='steer'&&v===2){const ok=await tiltEnable();setTimeout(()=>sDesc(tilt.ok?'Inclinación activa. Se centra sola en cada largada.':ok?'Todavía no llegan datos del sensor. Si en la carrera no responde, se pasa a flechas.':'Sin permiso para el sensor de movimiento: en la carrera vas a manejar con flechas.'),600)}
- if(k==='q')applyQuality();if(k==='hud'||k==='mirror'||k==='fpsv')applyHud();if(k==='line'&&trk)trk.lineMesh.visible=!!S.set.line&&RC&&RC.mode!=='preview';if(['eng','sfx','amb','mus'].includes(k)){audioInit();setVolumes();if(k==='eng')blip=.8}
+ if(k==='q')applyQualityLive();if(k==='hud'||k==='mirror'||k==='fpsv')applyHud();if(k==='line'&&trk)trk.lineMesh.visible=!!S.set.line&&RC&&RC.mode!=='preview';if(['eng','sfx','amb','mus'].includes(k)){audioInit();setVolumes();if(k==='eng')blip=.8}
  if(it)it.querySelector('.v').innerHTML=setV(s)}
-SCR.settings={sel(e){const s=SETS.find(x=>x.k===e.dataset.s);svClose();if(s.k!=='reset'&&resetArm){resetArm=false;const r=$$('#sList .it').find(x=>x.dataset.s==='reset');if(r)r.querySelector('.v').innerHTML=''}$('#sDesc').textContent=s.d},
+SCR.settings={clickSel:true,sel(e){const s=SETS.find(x=>x.k===e.dataset.s);svClose();if(s.k!=='reset'&&resetArm){resetArm=false;const r=$$('#sList .it').find(x=>x.dataset.s==='reset');if(r)r.querySelector('.v').innerHTML=''}$('#sDesc').textContent=s.d},
  act(e){const s=SETS.find(x=>x.k===e.dataset.s);if(!s.r)cycle(e.dataset.s,1)},lr(e,d){const s=SETS.find(x=>x.k===e.dataset.s);if(!s.act)cycle(s.k,d)},pick(e,v){const s=SETS.find(x=>x.k===e.dataset.s);if(s&&!s.act&&v!==valOf(s))cycle(s.k,0,v)},tab(d){setTab(sTab+d)},
- back(){resetArm=false;if(backTo==='pause'){backTo='menu';state='paused';openPause(true)}else toMenu()}};
+ back(){if($('#sPanel')){snd('back');svClose();return}resetArm=false;if(backTo==='pause'){backTo='menu';state='paused';openPause(true)}else toMenu()}};
 function openSettings(){if(backTo!=='pause')state='settings';renderTabs();renderSets();show('settings')}
 
 /* ================= pausa ================= */
-let prevState='race',quitArm=false;
+// reiniciar y abandonar pierden lo hecho: el primer toque (o Enter) solo los arma y la placa dice cómo confirmar; el segundo,
+// al menos medio segundo después, lo hace. Seguir y Ajustes van directo; en práctica, contrarreloj y tutorial terminar no pierde nada
+let prevState='race',paArm=null,paArmT=0;
+const pRisky=a=>!RC.tut&&(a==='restart'||a==='quit'&&!['prac','tt'].includes(RC.mode));
+const pAgain=()=>pad.on?L({es:'Apretá A de nuevo para confirmar',en:'Press A again to confirm'}):isTouch?L({es:'Tocá de nuevo para confirmar',en:'Tap again to confirm'}):L({es:'Apretá Enter de nuevo para confirmar',en:'Press Enter again to confirm'});
+const PICO={resume:'<svg viewBox="0 0 256 256" fill="currentColor"><path d="M240,128a15.74,15.74,0,0,1-7.6,13.51L88.32,229.65a16,16,0,0,1-16.2.3A15.86,15.86,0,0,1,64,216.13V39.87a15.86,15.86,0,0,1,8.12-13.82,16,16,0,0,1,16.2.3L232.4,114.49A15.74,15.74,0,0,1,240,128Z"/></svg>',
+ restart:'<svg viewBox="0 0 256 256" fill="currentColor"><path d="M224,128a96,96,0,0,1-94.71,96H128A95.38,95.38,0,0,1,62.1,197.8a8,8,0,0,1,11-11.63A80,80,0,1,0,71.43,71.39a3.07,3.07,0,0,1-.26.25L60.63,81.29l17,17A8,8,0,0,1,72,112H24a8,8,0,0,1-8-8V56A8,8,0,0,1,29.66,50.3L49.31,70,60.25,60A96,96,0,0,1,224,128Z"/></svg>',
+ settings:'<svg viewBox="0 0 256 256" fill="currentColor"><path d="M237.94,107.21a8,8,0,0,0-3.89-5.4l-29.83-17-.12-33.62a8,8,0,0,0-2.83-6.08,111.91,111.91,0,0,0-36.72-20.67,8,8,0,0,0-6.46.59L128,41.85,97.88,25a8,8,0,0,0-6.47-.6A111.92,111.92,0,0,0,54.73,45.15a8,8,0,0,0-2.83,6.07l-.15,33.65-29.83,17a8,8,0,0,0-3.89,5.4,106.47,106.47,0,0,0,0,41.56,8,8,0,0,0,3.89,5.4l29.83,17,.12,33.63a8,8,0,0,0,2.83,6.08,111.91,111.91,0,0,0,36.72,20.67,8,8,0,0,0,6.46-.59L128,214.15,158.12,231a7.91,7.91,0,0,0,3.9,1,8.09,8.09,0,0,0,2.57-.42,112.1,112.1,0,0,0,36.68-20.73,8,8,0,0,0,2.83-6.07l.15-33.65,29.83-17a8,8,0,0,0,3.89-5.4A106.47,106.47,0,0,0,237.94,107.21ZM128,168a40,40,0,1,1,40-40A40,40,0,0,1,128,168Z"/></svg>',
+ quit:'<svg viewBox="0 0 256 256" fill="currentColor"><path d="M120,216a8,8,0,0,1-8,8H48a8,8,0,0,1-8-8V40a8,8,0,0,1,8-8h64a8,8,0,0,1,0,16H56V208h56A8,8,0,0,1,120,216Zm109.66-93.66-40-40A8,8,0,0,0,176,88v32H112a8,8,0,0,0,0,16h64v32a8,8,0,0,0,13.66,5.66l40-40A8,8,0,0,0,229.66,122.34Z"/></svg>'};
 const PDESC={resume:'Volvés a la pista donde la dejaste.',restart:'Larga de nuevo desde la grilla, con los mismos rivales.',settings:'Dirección, cámara, retrovisor y sonido. Algunos cambios se aplican al seguir.',
- quit:()=>RC.mode==='quali'||RC.mode==='prac'?'Termina la sesión con el mejor tiempo que marcaste.':RC.mode==='career'?'Abandonar cuenta como carrera no terminada: 0 puntos y sin premio.':RC.mode==='tt'?'Termina la sesión y guarda tu mejor vuelta.':'Volvés al menú sin premio.'};
-SCR.pause={sel(e){const a=e.dataset.a;if(a!=='quit'&&quitArm){quitArm=false;renderPause()}const d=PDESC[a];$('#paDesc').textContent=typeof d==='function'?d():d},
- act(e){const a=e.dataset.a;
+ quit:()=>RC.tut?(TUT.menu||!TUT.next?'Volvés al menú. El tutorial se repite desde Ajustes, en Controles.':'Vas directo a la sesión que ibas a largar. El tutorial se repite desde Ajustes, en Controles.'):RC.mode==='quali'||RC.mode==='prac'?'Termina la sesión con el mejor tiempo que marcaste.':RC.mode==='career'?'Abandonar cuenta como carrera no terminada: 0 puntos y sin premio.':RC.mode==='tt'?'Termina la sesión y guarda tu mejor vuelta.':'Volvés al menú sin premio.'};
+SCR.pause={sel(e){const a=e.dataset.a;if(paArm&&a!==paArm){paArm=null;renderPause();return}const d=PDESC[a];$('#paDesc').textContent=typeof d==='function'?d():d},
+ act(e){const a=e.dataset.a,now=performance.now();
+  if(pRisky(a)&&(paArm!==a||now-paArmT<450)){if(paArm!==a){paArm=a;paArmT=now;snd('deny');renderPause()}return}
+  paArm=null;
   if(a==='resume'){snd('ok');resume()}
   else if(a==='restart'){snd('ok');through(()=>RC.mode==='quali'&&QW?startQuali():startRace(Object.assign({},RC,{field:RC.field})),220,380)}
   else if(a==='settings'){snd('ok');backTo='pause';openSettings()}
-  else{if(RC.mode==='career'&&!quitArm){quitArm=true;snd('deny');renderPause();return}snd('back');quitArm=false;
-   if(RC.mode==='race')toMenu();else through(()=>finishRace({dnf:RC.mode==='career'}),200,300)}},
+  else{snd('back');
+   if(RC.tut){tutFinish();return}if(RC.mode==='race')toMenu();else through(()=>finishRace({dnf:RC.mode==='career'}),200,300)}},
  back(){resume()}};
-function renderPause(){const qm=RC.mode==='quali'||RC.mode==='prac',L=[['resume','Seguir'],...(RC.mode!=='career'?[['restart',qm?'Reiniciar sesión':'Reiniciar carrera']]:[]),['settings','Ajustes'],['quit',qm?'Terminar sesión':quitArm?'Confirmar abandono':'Abandonar']];
- $('#paList').innerHTML='<span class="cur"></span>'+L.map(([a,t])=>`<button class="it" data-a="${a}">${t}</button>`).join('');
- const i=clamp(selIx.pause??0,0,L.length-1);$$('#paList .it').forEach((e,j)=>{e.classList.toggle('sel',j===i);e.style.setProperty('--i',j)});requestAnimationFrame(()=>{const it=$$('#paList .it')[i];if(it)moveCursor(it,true)});
- const d=PDESC[L[i][0]];$('#paDesc').textContent=typeof d==='function'?d():d}
-function pause(){if(!['race','countdown','done'].includes(state)||cur!=='hud'||!player||!trk)return;prevState=state;state='paused';audioQuiet();quitArm=false;
- $('#pInfo').textContent=trk.T.n+', vuelta '+clamp(player.lap,1,laps)+' de '+laps;$('#ctl').classList.remove('on');selIx.pause=0;openPause()}
+function renderPause(){const qm=RC.mode==='quali'||RC.mode==='prac'||RC.mode==='tt',tu=!!RC.tut,PL=[['resume','Seguir'],...(RC.mode!=='career'?[['restart',tu?'Reiniciar tutorial':qm?'Reiniciar sesión':'Reiniciar carrera']]:[]),['settings','Ajustes'],['quit',tu?(TUT.menu||!TUT.next?'Terminar tutorial':'Saltar tutorial'):qm?'Terminar sesión':'Abandonar']];
+ $('#paList').innerHTML=PL.map(([a,t])=>`<button class="it${paArm===a?' arm':''}" data-a="${a}"><i class="ic" aria-hidden="true">${PICO[a]}</i><span class="tx"><b>${tr(t)}</b>${paArm===a?`<small>${pAgain()}</small>`:''}</span><i class="chev" aria-hidden="true">${CHEV}</i></button>`).join('');
+ const i=clamp(selIx.pause??0,0,PL.length-1);selIx.pause=i;$$('#paList .it').forEach((e,j)=>{e.classList.toggle('sel',j===i);e.style.setProperty('--i',j)});
+ const d=PDESC[PL[i][0]];$('#paDesc').textContent=typeof d==='function'?d():d}
+function pause(){if(!['race','countdown','done'].includes(state)||cur!=='hud'||!player||!trk)return;prevState=state;state='paused';audioQuiet();paArm=null;
+ $('#pInfo').textContent=RC.tut?'Tutorial, '+trk.T.n:trk.T.n+', vuelta '+clamp(player.lap,1,laps)+' de '+laps;$('#ctl').classList.remove('on');selIx.pause=0;openPause()}
 function openPause(keep){renderPause();show('pause')}
 function resume(){if(state!=='paused')return;state=prevState;backTo='menu';show('hud');applyHud();showCtl();for(const k in keys)keys[k]=false;tc.l=tc.r=tc.gas=tc.brake=0;lastT=performance.now()}
 $('#pauseB').onclick=e=>{e.stopPropagation();pause()};
@@ -437,19 +548,19 @@ function finishRace(o={}){if(RC.mode==='quali'){qResults(o);return}if(RC.mode===
   const st=standings(),me=st.findIndex(r=>r.me),nm=st.findIndex(r=>r.nem),nemRace=rk.findIndex(k=>k.ai&&k.ai.nem);
   const left=c.tracks.length-c.round,flp=se.fl&&pos<10&&!o.dnf&&player===(se.fl===2?fastLap.k:flk);
   say=LANG==='en'?(o.dnf?'You retired: zero points. ':pos===0?`You won the ${ses}. `:pos<3?`Podium, ${ord(pos+1)}. `:pts?`${ord(pos+1)} and ${pts} points. `:`${ord(pos+1)}, outside the points. `)+(flp?'You scored the fastest-lap point. ':'')+(player.pen?'The penalty for not pitting cost you 20 seconds. ':'')+
-   `You're ${ord(me+1)} in the championship with ${st[me].p}`+(nemRace>=0?`; ${NEM.sh} finished ${ord(nemRace+1)}${nm<me?` and leads you by ${st[nm].p-st[me].p}`:me<nm?` and you lead him by ${st[me].p-st[nm].p}`:''}`:'')+'. '+
+   `You're ${ord(me+1)} in the championship with ${st[me].p} ${st[me].p===1?'point':'points'}`+(nemRace>=0&&nm>=0?`; ${NEM.sh} finished ${ord(nemRace+1)}${st[nm].p===st[me].p?` and you're level on points`:nm<me?` and leads you by ${st[nm].p-st[me].p}`:` and you lead him by ${st[me].p-st[nm].p}`}`:'')+'. '+
    (nx?`Next up: ${tr(nx.n)}.`:left?`${left} ${left>1?'rounds':'round'} left.`:'The season is over.')
    :(o.dnf?'Abandonaste: cero puntos. ':pos===0?`Ganaste la ${ses.toLowerCase()}. `:pos<3?`Podio, ${ord(pos+1)}. `:pts?`${ord(pos+1)} y ${pts} puntos. `:`${ord(pos+1)}, fuera de los puntos. `)+(flp?'Sumaste el punto de la vuelta más rápida. ':'')+(player.pen?'La penalización por no parar en boxes te costó 20 segundos. ':'')+
-   `Quedás ${ord(me+1)} en el campeonato con ${st[me].p}`+(nemRace>=0?`; ${NEM.sh} llegó ${ord(nemRace+1)}${nm<me?` y te lleva ${st[nm].p-st[me].p}`:me<nm?` y le llevás ${st[me].p-st[nm].p}`:''}`:'')+'. '+
+   `Quedás ${ord(me+1)} en el campeonato con ${st[me].p} ${st[me].p===1?'punto':'puntos'}`+(nemRace>=0&&nm>=0?`; ${NEM.sh} llegó ${ord(nemRace+1)}${st[nm].p===st[me].p?' y están igualados en puntos':nm<me?` y te lleva ${st[nm].p-st[me].p}`:` y le llevás ${st[me].p-st[nm].p}`}`:'')+'. '+
    (nx?`Sigue: ${tr(nx.n).toLowerCase()}.`:left?`Quedan ${left} ${left>1?'fechas':'fecha'}.`:'Terminó la temporada.')}
  save();
- $('#rTrack').textContent=T.n;$('#rMode').textContent=mode==='career'?tr(CATS[ci].sh)+', '+roundName(S.car,RC.rnd??0)+', '+RC.sesN:(RC.chal?L({es:'Desafío del día',en:'Daily challenge'}):mode==='race'?tr('Carrera rápida'):tr('Contrarreloj'))+', '+tr(CATS[ci].sh);
- $('#rPos').textContent=mode==='tt'?fmt(player.best):o.dnf?'Abandono':ord(pos+1);$('#rPos').style.fontSize=mode==='tt'||o.dnf?'clamp(52px,8vw,96px)':'';
+ $('#rTrack').textContent=T.n;const rnm=mode==='career'?roundName(S.car,RC.rnd??0):'';$('#rMode').textContent=mode==='career'?tr(CATS[ci].sh)+', '+(rnm!==T.n?rnm:L({es:'Fecha ',en:'Round '})+((RC.rnd??0)+1))+', '+RC.sesN:(RC.chal?L({es:'Desafío del día',en:'Daily challenge'}):mode==='race'?tr('Carrera rápida'):tr('Contrarreloj'))+', '+tr(CATS[ci].sh);
+ $('#rPos').textContent=mode==='tt'?fmt(player.best):o.dnf?'Abandono':ord(pos+1);$('#rPos').style.fontSize='';$('#rPos').classList.toggle('wordy',mode==='tt'||!!o.dnf);
  $('#rTitle').textContent=mode==='tt'?(rec?'Nuevo récord de pista':'Tu mejor vuelta'):o.dnf?'Sin puntos':pos===0?'Ganaste la carrera':pos<=2?'Subiste al podio':L({es:'Terminaste ',en:'You finished '})+ord(pos+1);
  const md=medalIx(S.best[key]??1/0,refT(T.id,CATS[ci].id)),md0=medalIx(prev,refT(T.id,CATS[ci].id)),sum=[['Premio','+'+money(coins)],['Tu mejor vuelta',fmt(player.best)],['Récord de pista',rec?L({es:'Nuevo: ',en:'New: '})+fmt(player.best):fmt(prev)]];if(md>=0)sum.push(['Medalla',medalSvg(md,18)+' '+tr(MEDALS[md].n)+(md!==md0&&(md0<0||md<md0)?L({es:', nueva',en:', new'}):'')]);if(mode==='career')sum.splice(1,0,['Puntos','+'+pts]);if(CH)sum.unshift(CH.row);
- $('#rSum').innerHTML=sum.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')+(say?`<p class="say" style="margin-top:10px"><b style="font-family:var(--fd);font-stretch:112.5%;font-size:16px">Elena Ruiz.</b> ${say}</p>`:'');
+ $('#rSum').innerHTML=sum.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')+(say?`<p class="say rsay"><b>Elena Ruiz.</b> ${say}</p>`:'');
  const lead=est(rk[0]),showP=mode==='career';$('#rPh').style.display=showP?'':'none';
- $('#rBody').innerHTML=rk.map((k,i)=>{const t=est(k),nm=k===player?'Vos':k.name;return `<tr class="${k===player?'me':''}${k.ai&&k.ai.nem?' nem':''}" style="--i:${i}"><td class="p">${i+1}</td><td><span class="tick" style="background:${hexs(k.color)}"></span>${k.cc?flagEl(k.cc):''}${esc(k===player?pilName():nm)}</td><td class="r">${!isFinite(t)?'Abandonó':(i===0?fmt(t):'+'+dec(t-lead,3))+(k.pen||k.tlPen?' (pen.)':'')}</td><td class="r${fastLap.k===k&&karts.length>1?' fl':''}">${fmt(k.best)}</td>${showP?`<td class="r">${sesPts(RC.ses,i,k,o)}</td>`:''}</tr>`}).join('');
+ $('#rBody').innerHTML=rk.map((k,i)=>{const t=est(k),nm=k===player?'Vos':k.name;return `<tr class="${k===player?'me':''}${k.ai&&k.ai.nem?' nem':''}" style="--i:${i}"><td class="p">${i+1}</td><td><span class="tick" style="background:${hexs(k.color)}"></span>${k.cc?flagEl(k.cc):''}<span class="fn">${esc(k===player?pilName():nm)}</span><span class="sn">${esc(k===player?pilShort():(k.short||nm))}</span></td><td class="r">${!isFinite(t)?'Abandonó':(i===0?fmt(t):gapTxt(t,lead))+(k.pen||k.tlPen?' (pen.)':'')}</td><td class="r${fastLap.k===k&&karts.length>1?' fl':''}">${fmt(k.best)}</td>${showP?`<td class="r">${sesPts(RC.ses,i,k,o)}</td>`:''}</tr>`}).join('');
  $('#rH3').textContent=tr('Tiempo');$('#rH4').textContent=tr('Mejor vuelta');$('#rTabs').classList.toggle('one',false);rTab(mode==='tt'?1:0);$('#rTabs').classList.toggle('one',mode==='tt');resAct=null;$('#bRNext').textContent=tr('Seguir');
  const car=mode==='career';$('#bRNext').style.display=car?'':'none';$('#bRRep').style.display=typeof repHas==='function'&&repHas()?'':'none';$('#bAgain').style.display=car?'none':'';$('#bRGarage').style.display=car?'none':'';$('#bRMenu').style.display=car?'none':'';
  HINTS.results=car?[['Enter','Seguir'],['← →','Pestaña']]:mode==='tt'?[['Enter','Correr de nuevo'],['G','Garage'],['Esc','Menú']]:[['Enter','Correr de nuevo'],['← →','Pestaña'],['G','Garage'],['Esc','Menú']];
@@ -458,14 +569,14 @@ function finishRace(o={}){if(RC.mode==='quali'){qResults(o);return}if(RC.mode===
 function qResults(o){const Q=QW;if(!Q){toMenu();return}$('#bRRep').style.display='none';state='results';calm();const F=qFinish(),rows=F.rows,en=LANG==='en',ses=Q.f.ses[Q.stage],mi=rows.findIndex(x=>x.me),cont=Q.f.ko&&!F.last&&!F.meOut;
  if(F.meOut)qSimRest();const gp=Q.grid.indexOf('me'),mt=rows[mi].t;
  $('#rTrack').textContent=trk.T.n;$('#rMode').textContent=tr(CATS[RC.ci].n)+', '+tr(ses);
- $('#rPos').textContent=isFinite(mt)?ord(mi+1):tr('Sin tiempo');$('#rPos').style.fontSize=isFinite(mt)?'':'clamp(46px,7vw,86px)';
+ $('#rPos').textContent=isFinite(mt)?ord(mi+1):tr('Sin tiempo');$('#rPos').style.fontSize='';$('#rPos').classList.toggle('wordy',!isFinite(mt));
  $('#rTitle').textContent=cont?(en?'Through to ':'Pasás a ')+Q.f.ses[Q.stage+1]:F.meOut?(en?`Out in ${ses}: you start ${ord(gp+1)}`:`Afuera en ${ses}: largás ${ord(gp+1)}`):gp===0?'Pole position':(en?'You start ':'Largás ')+ord(gp+1);
  const sum=[['Tu mejor vuelta',fmt(player.best)],['Vuelta ideal',fmt(idealOf(TM.me))]];
- if(isFinite(rows[0].t)&&mi>0&&isFinite(mt))sum.push([en?'Gap to first':'A la primera posición','+'+dec(mt-rows[0].t,3)]);
+ if(isFinite(rows[0].t)&&mi>0&&isFinite(mt))sum.push([en?'Gap to first':'A la primera posición','+'+decT(mt-rows[0].t,3)]);
  if(Q.f.ko&&!F.last&&F.cut<rows.length&&isFinite(rows[F.cut-1].t))sum.push([en?'Cut-off time':'Tiempo de corte',fmt(rows[F.cut-1].t)]);
  $('#rSum').innerHTML=sum.map(([a,b])=>`<div><dt>${tr(a)}</dt><dd>${b}</dd></div>`).join('');
  $('#rH3').textContent=tr('Mejor vuelta');$('#rH4').textContent=tr('Diferencia');$('#rPh').style.display='none';
- $('#rBody').innerHTML=rows.map((x,i)=>`<tr class="${x.me?'me':''}${i>=F.cut?' ko':''}${i===F.cut?' cutl':''}" style="--i:${i}"><td class="p">${i+1}</td><td><span class="tick" style="background:${hexs(x.me?player.color:x.c1)}"></span>${x.cc?flagEl(x.cc):''}${esc(x.n)}</td><td class="r">${fmt(x.t)}</td><td class="r">${i===0||!isFinite(x.t)||!isFinite(rows[0].t)?'':'+'+dec(x.t-rows[0].t,3)}</td></tr>`).join('');
+ $('#rBody').innerHTML=rows.map((x,i)=>`<tr class="${x.me?'me':''}${i>=F.cut?' ko':''}${i===F.cut?' cutl':''}" style="--i:${i}"><td class="p">${i+1}</td><td><span class="tick" style="background:${hexs(x.me?player.color:x.c1)}"></span>${x.cc?flagEl(x.cc):''}<span class="fn">${esc(x.n)}</span><span class="sn">${esc(x.sh||x.n)}</span></td><td class="r">${fmt(x.t)}</td><td class="r">${i===0||!isFinite(x.t)||!isFinite(rows[0].t)?'':'+'+decT(x.t-rows[0].t,3)}</td></tr>`).join('');
  $('#rTabs').classList.remove('one');rTab(0);
  for(const id of['#bAgain','#bRGarage','#bRMenu'])$(id).style.display='none';const nx=cont?(en?'Go to ':'Ir a ')+Q.f.ses[Q.stage+1]:tr('Ir a la carrera');$('#bRNext').style.display='';$('#bRNext').textContent=nx;
  resAct=()=>{snd('ok');if(cont){Q.stage++;through(startQuali,220,380)}else through(qToRace,240,420)};
@@ -476,17 +587,29 @@ let pendingOffers=null;
 function offersFor(me,avg){const by=t=>ESC.filter(e=>e.tier===t).sort(()=>rnd()-.5),perf=me+(avg>3.5?1:0)+(avg>5.5?1:0);
  if(perf<=0)return[...by(1),by(2)[0]];if(perf===1)return[by(1)[0],...by(2)];if(perf===2)return[by(2)[0],...by(3)];return by(3).concat(by(2).slice(0,1))}
 const lvW=v=>['Débil','Normal','Bueno','Muy bueno','El mejor'][clamp(v+1,0,4)];
+const TIERN=['','De punta','Mitad de tabla','Equipo chico'];
+// escudo del equipo: sus dos colores en diagonal dentro del escudo, con filete blanco. Cada uso lleva su propio id de recorte
+const SHLD='M224,56v56c0,52.72-25.52,84.67-46.93,102.19-23.06,18.86-46,25.27-47,25.53a8,8,0,0,1-4.2,0c-1-.26-23.91-6.67-47-25.53C57.52,196.67,32,164.72,32,112V56A16,16,0,0,1,48,40H208A16,16,0,0,1,224,56Z';
+const teamBadge=(e,u)=>`<svg viewBox="0 0 256 256" aria-hidden="true"><clipPath id="${u}"><path d="${SHLD}"/></clipPath><g clip-path="url(#${u})"><rect width="256" height="256" fill="${hexs(e.c1)}"/><path d="M0 182L256 62v58L0 240z" fill="${hexs(e.c2)}"/></g><path d="${SHLD}" fill="none" stroke="#fff" stroke-opacity=".92" stroke-width="14"/></svg>`;
+// medidor de cinco tramos: débil, normal, bueno, muy bueno, el mejor
+const mtr=v=>`<i class="mtr" aria-hidden="true">${[1,2,3,4,5].map(i=>`<i${i<=clamp(v+2,1,5)?' class="on"':''}></i>`).join('')}</i>`;
 function openOffers(){state='offer';selIx.offer=0;renderOffers();show('offer')}
-function renderOffers(){const c=S.car,L=c.offers.map(id=>ESCI[id]);$('#oCat').textContent=CATS[c.ci].n;
- $('#oList').innerHTML='<span class="cur"></span>'+L.map(e=>`<button class="it" data-o="${e.id}">${esc(e.n)}<span class="v">${['','De punta','Mitad de tabla','Equipo chico'][e.tier]}</span></button>`).join('');
- $$('#oList .it').forEach((e,j)=>{e.classList.toggle('sel',j===(selIx.offer??0));e.style.setProperty('--i',j)});renderOInfo(L[selIx.offer??0].id)}
+function renderOffers(){const c=S.car,O=c.offers.map(id=>ESCI[id]);$('#oCat').textContent=tr(CATS[c.ci].n);
+ $('#oList').innerHTML=O.map(e=>`<button class="it" data-o="${e.id}"><i class="ic" aria-hidden="true">${teamBadge(e,'tbl'+e.id)}</i><span class="tx"><b>${esc(e.n)}</b><small>${flagEl(e.cc)}${tr(TIERN[e.tier])}</small></span><i class="chev" aria-hidden="true">${CHEV}</i></button>`).join('');
+ const i=clamp(selIx.offer??0,0,O.length-1);selIx.offer=i;$$('#oList .it').forEach((e,j)=>{e.classList.toggle('sel',j===i);e.style.setProperty('--i',j)});renderOInfo(O[i].id)}
 function renderOInfo(id){const e=ESCI[id],ci=S.car.ci,base=catStats(ci,upsOf(ci)),t=teamStats(base,e);
- $('#oInfo').innerHTML=`<div class="swap"><h2>${esc(e.n)}<span class="tick" style="background:${hexs(e.c1)};margin:0 4px 0 14px;width:16px;height:16px"></span><span class="tick" style="background:${hexs(e.c2)};width:16px;height:16px"></span></h2></div>`+
-  dl([['Motor',tr(lvW(e.mot))+', '+kmh(t.vmax)],['Chasis',lvW(e.chas)],['Frenos',lvW(e.brk)],['Sueldo',Math.round(e.pay*100)+(LANG==='en'?'%':' %')],['Mejoras',e.upg<1?Math.round((1-e.upg)*100)+L({es:' % menos',en:'% cheaper'}):'Normal']])+
-  `<p class="swap pc"><b>${tr('A favor.')}</b> ${tr(e.pro)}</p><p class="swap pc"><b>${tr('En contra.')}</b> ${tr(e.con)}</p>`}
+ $('#oInfo').innerHTML=`<div class="ohd swap"><i class="obd">${teamBadge(e,'tbi'+e.id)}</i><div class="ohn"><h2>${esc(e.n)}</h2><p class="sub">${flagEl(e.cc)}${esc(cName(e.cc))}<span class="osep" aria-hidden="true">/</span>${tr(TIERN[e.tier])}</p></div></div>`+
+  `<div class="orows swap">${[['Motor',mtr(e.mot),tr(lvW(e.mot))+', '+kmh(t.vmax)],['Chasis',mtr(e.chas),tr(lvW(e.chas))],['Frenos',mtr(e.brk),tr(lvW(e.brk))],
+   ['Sueldo','',Math.round(e.pay*100)+L({es:' % del premio',en:'% of prize money'})],['Mejoras','',e.upg<1?Math.round((1-e.upg)*100)+L({es:' % más baratas',en:'% cheaper'}):L({es:'Precio normal',en:'Normal price'})]]
+   .map(([a,m,v])=>`<div><span>${tr(a)}</span>${m||'<i></i>'}<b>${v}</b></div>`).join('')}</div>`+
+  `<p class="swap pc"><b>${tr('A favor.')}</b> ${tr(e.pro)}</p><p class="swap pc"><b>${tr('En contra.')}</b> ${tr(e.con)}</p>`;
+ $('#bSign').textContent=L({es:'Firmar con ',en:'Sign with '})+e.n;offerCar(e)}
+// vista previa: el auto de la categoría nueva con la pintura del equipo elegido (tus colores guardados no cambian)
+function offerCar(e){if(state!=='offer'||!S.car)return;if(player&&player._tm===e.id)return;const c=S.car;preview(c.ci,c.tracks[c.round],carTod(c),e);if(player)player._tm=e.id}
 function sign(id){const e=ESCI[id],c=S.car;c.team=id;c.offers=null;save();snd('buy');
  through(()=>{preview(c.ci,c.tracks[c.round],carTod(c),1);openStory([[...ELENA,LANG==='en'?`You signed with ${e.n}. ${e.mot>=2?"You'll have the engine to fight on the straights.":e.chas>=2?'The car will be strong in the corners.':"The car isn't special: upgrades and your driving will make the difference."} ${e.pay<1?'The salary is lower, so watch your credits.':e.pay>1?"With what they pay you'll be able to upgrade the car fast.":''}`:`Firmaste con ${e.n}. ${e.mot>=2?'Vas a tener motor para pelear en las rectas.':e.chas>=2?'El auto va a ser fuerte en las curvas.':'El auto no sobra: las mejoras y tu manejo van a hacer la diferencia.'} ${e.pay<1?'El sueldo es más bajo, así que cuidá los créditos.':e.pay>1?'Con lo que pagan vas a poder mejorar el auto rápido.':''}`]],()=>{state='career';selIx.career=0;renderCareer();show('career')})},240,400)}
-SCR.offer={sel(e){renderOInfo(e.dataset.o)},act(e){sign(e.dataset.o)},back(){snd('deny')}};
+// tocar un equipo solo lo muestra (datos y pintura en el auto): se firma con el botón «Firmar con…» o con Enter
+SCR.offer={clickSel:true,tapSel:()=>true,cta:()=>$('#bSign'),sel(e){renderOInfo(e.dataset.o)},act(e){sign(e.dataset.o)},back(){snd('deny')}};
 function careerNext(){const c=S.car;snd('ok');
  if(c.round<c.tracks.length){openCareer();return}
  const st=standings(),me=st.findIndex(r=>r.me),ci=c.ci,bonus=me<4?Math.round([2000,1400,1000,600][me]*CATS[ci].mult/10)*10:Math.round(300*CATS[ci].mult/10)*10;S.coins+=bonus;
@@ -508,7 +631,7 @@ function careerNext(){const c=S.car;snd('ok');
 let resAct=null;$('#bRNext').onclick=()=>resAct?resAct():careerNext();
 $$('#rTabs .rtab').forEach((b,i)=>b.onclick=()=>{snd('tab');rTab(i)});
 $('#bSign').onclick=()=>{const it=items()[selIx.offer??0];if(cur==='offer'&&it)sign(it.dataset.o)};
-$('#bAgain').onclick=()=>{snd('ok');const c=Object.assign({},RC,{field:RC.mode==='race'?quickField(RC.ci):RC.field});delete c.grid;delete c.qres;through(()=>RC.mode==='race'&&S.qs.quali?startWeekend(c):startRace(c),220,380)};
+$('#bAgain').onclick=()=>{snd('ok');const c=Object.assign({},RC,{field:RC.mode==='race'?quickField(RC.ci):RC.field});delete c.grid;delete c.qres;delete c.fs;through(()=>RC.mode==='race'&&S.qs.quali?startWeekend(c):startRace(c),220,380)};
 $('#bRMenu').onclick=()=>{snd('back');toMenu()};
 $('#bRGarage').onclick=()=>{snd('ok');backTo='play';S.qs.cat=RC.ci;if(CATS[RC.ci].type!==TRACKS[S.qs.tr].type)S.qs.tr=RC.ti;save();through(()=>{preview(RC.ci,trk.ti);openGarage()})};
 SCR.results={ok(){(RC.mode==='career'||RC.mode==='quali'?$('#bRNext'):$('#bAgain')).click()},back(){if(RC.mode!=='career'&&RC.mode!=='quali')$('#bRMenu').click()},key(c){if(c==='KeyG'&&RC.mode!=='career'&&RC.mode!=='quali')$('#bRGarage').click();else if(c==='KeyT'&&!$('#rTabs').classList.contains('one'))rTab($('#rTbl').hidden?0:1)},
@@ -517,9 +640,9 @@ SCR.results={ok(){(RC.mode==='career'||RC.mode==='quali'?$('#bRNext'):$('#bAgain
 /* ================= entrada: teclado, gamepad ================= */
 // pantalla completa con F en computadora
 function toggleFull(){const d=document;try{if(d.fullscreenElement)d.exitFullscreen();else d.documentElement.requestFullscreen({navigationUI:'hide'}).catch(()=>{})}catch(e){}}
-function nav(cmd){
+function nav(cmd){if($('#credits')){closeCredits();return}
  const inRace=['race','countdown','done'].includes(state)&&cur==='hud';
- if(inRace){if(cmd==='start'||cmd==='back')pause();else if(cmd==='cam')camNext();else if(cmd==='pit')pitToggle();else if(cmd==='tabR')shiftReq(1);else if(cmd==='tabL')shiftReq(-1);return}
+ if(inRace){if(cmd==='start'||cmd==='back')pause();else if(cmd==='ok'){if(typeof tutOk==='function')tutOk()}else if(cmd==='cam')camNext();else if(cmd==='pit')pitToggle();else if(cmd==='tabR')shiftReq(1);else if(cmd==='tabL')shiftReq(-1);return}
  const h=SCR[cur];if(!h)return;const i=selIx[cur]??0;
  if(h.move&&['up','down','left','right'].includes(cmd))h.move(cmd);
  else if(cmd==='up')select(i-1,false,true);else if(cmd==='down')select(i+1,false,true);
@@ -585,7 +708,11 @@ tapB('#gUp',()=>{shiftReq(1);vib(8)});tapB('#gDn',()=>{shiftReq(-1);vib(8)});
 /* ================= piloto ================= */
 // se edita un borrador (PILD); nada se guarda hasta tocar Guardar
 const PTABS=['Datos','Casco','Buzo'],PCOL=new Set(['h1','h2','suit']);
-const PROWS=[[['fn','Nombre'],['ln','Apellido'],['cc','País'],['num','Número']],[['h1','Color del casco'],['h2','Franja'],['vis','Visor']],[['suit','Color del buzo']]];
+// categorías en placas, como en Ajustes: ícono, nombre y qué tiene adentro
+const PTABSUB=['Nombre, país y número','Colores, franja y visor','Color del buzo'];
+const PTABI=['<svg viewBox="0 0 256 256" fill="currentColor"><path d="M112,120a16,16,0,1,1-16-16A16,16,0,0,1,112,120ZM232,56V200a16,16,0,0,1-16,16H40a16,16,0,0,1-16-16V56A16,16,0,0,1,40,40H216A16,16,0,0,1,232,56ZM135.75,166a39.76,39.76,0,0,0-17.19-23.34,32,32,0,1,0-45.12,0A39.84,39.84,0,0,0,56.25,166a8,8,0,0,0,15.5,4c2.64-10.25,13.06-18,24.25-18s21.62,7.73,24.25,18a8,8,0,1,0,15.5-4ZM200,144a8,8,0,0,0-8-8H152a8,8,0,0,0,0,16h40A8,8,0,0,0,200,144Zm0-32a8,8,0,0,0-8-8H152a8,8,0,0,0,0,16h40A8,8,0,0,0,200,112Z"/></svg>','<svg viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M12 4C7 4 3 7.6 3 12.6V17c0 .6.4 1 1 1h9.5l2-3.1H21c.6 0 1-.5.9-1.1C21.2 8.3 17.2 4 12 4zM13 9.3h7.3c.3.8.5 1.7.6 2.6H13z"/></svg>','<svg viewBox="0 0 256 256" fill="currentColor"><path d="M247.59,61.22,195.83,33A8,8,0,0,0,192,32H160a8,8,0,0,0-8,8,24,24,0,0,1-48,0,8,8,0,0,0-8-8H64a8,8,0,0,0-3.84,1L8.41,61.22A15.76,15.76,0,0,0,1.82,82.48l19.27,36.81A16.37,16.37,0,0,0,35.67,128H56v80a16,16,0,0,0,16,16H184a16,16,0,0,0,16-16V128h20.34a16.37,16.37,0,0,0,14.58-8.71l19.27-36.81A15.76,15.76,0,0,0,247.59,61.22ZM35.67,112a.62.62,0,0,1-.41-.13L16.09,75.26,56,53.48V112Zm185.07-.14a.55.55,0,0,1-.41.14H200V53.48l39.92,21.78Z"/></svg>'];
+// la placa de la categoría ya dice si es el casco o el buzo: la fila dice solo «Color»
+const PROWS=[[['fn','Nombre'],['ln','Apellido'],['cc','País'],['num','Número']],[['h1','Color'],['h2','Franja'],['vis','Visor']],[['suit','Color']]];
 let pTab=0,pArm=0,pArmT=0,pSaved=false,pick=false,pilT=0;
 const clone=o=>JSON.parse(JSON.stringify(o)),pDirty=()=>!!PILD&&JSON.stringify(PILD)!==JSON.stringify(S.pilot);
 const pkCat=()=>2;// el editor muestra el piloto en un Kart Senior: el casco y el buzo se ven enteros
@@ -598,19 +725,18 @@ function pStoryGo(){pStory=false;$('#pilot .crumb b').textContent=tr('Piloto');$
 function pilV(k){const p=PILD;
  if(k==='fn'||k==='ln')return `<input class="ed" data-k="${k}" maxlength="14" value="${esc(p[k])}" autocomplete="off" spellcheck="false">`;
  if(k==='num')return `<i class="stp" data-d="-1">−</i><input class="ed nm" data-k="num" inputmode="numeric" maxlength="2" value="${p.num}" autocomplete="off"><i class="stp" data-d="1">+</i>`;
- if(k==='cc')return flagEl(p.cc)+`<b class="cnm">${cName(p.cc)}</b><i class="chg">Cambiar</i>`;
- if(k==='vis')return `<span class="cn">${VISP[p.vis][0]}</span><span class="pal p5">${VISP.map((v,i)=>`<i data-c="${i}" class="${i===p.vis?'on':''}" style="background:${v[4]}" title="${v[0]}"></i>`).join('')}</span>`;
- return `<span class="cn">${HPAL[p[k]][1]}</span><span class="pal">${HPAL.map((c,i)=>`<i data-c="${i}" class="${i===p[k]?'on':''}" style="background:${hexs(c[0])}" title="${c[1]}"></i>`).join('')}</span>`}
+ if(k==='cc')return `<span class="cnw">${flagEl(p.cc)}<b class="cnm">${cName(p.cc)}</b></span><i class="chg">Cambiar</i>`;
+ if(k==='vis')return `<span class="pcn">${VISP[p.vis][0]}</span><span class="pal p5">${VISP.map((v,i)=>`<i data-c="${i}" class="${i===p.vis?'on':''}" style="background:${v[4]}" title="${v[0]}"></i>`).join('')}</span>`;
+ return `<span class="pcn">${HPAL[p[k]][1]}</span><span class="pal">${HPAL.map((c,i)=>`<i data-c="${i}" class="${i===p[k]?'on':''}" style="background:${hexs(c[0])}" title="${c[1]}"></i>`).join('')}</span>`}
 function renderPilot(){
- $('#pTabs').innerHTML=PTABS.map((t,i)=>`<button class="tab${i===pTab?' on':''}" data-tab="${i}">${t}</button>`).join('');$$('#pTabs .tab').forEach(b=>b.onclick=()=>pSetTab(+b.dataset.tab));
- $('#piList').innerHTML='<span class="cur"></span>'+PROWS[pTab].map(([k,n])=>`<div class="it${PCOL.has(k)||k==='vis'?' col':''}" data-k="${k}" tabindex="-1"><span class="lb">${n}</span><span class="v">${pilV(k)}</span></div>`).join('');
+ $('#pTabs').innerHTML=PTABS.map((t,i)=>`<button class="it${i===pTab?' sel':''}" data-tab="${i}" aria-pressed="${i===pTab}"><i class="ic" aria-hidden="true">${PTABI[i]}</i><span class="tx"><b>${tr(t)}</b><small>${tr(PTABSUB[i])}</small></span></button>`).join('');$$('#pTabs .it').forEach(b=>b.onclick=()=>{audioInit();if(+b.dataset.tab!==pTab)pSetTab(+b.dataset.tab)});
+ $('#piList').innerHTML=PROWS[pTab].map(([k,n])=>`<div class="it${PCOL.has(k)||k==='vis'||k==='cc'?' col':''}" data-k="${k}" tabindex="-1"><span class="lb">${n}</span><span class="v">${pilV(k)}</span></div>`).join('');
  const i=Math.min(selIx.pilot??0,PROWS[pTab].length-1);selIx.pilot=i;$$('#piList .it').forEach((e,j)=>{e.classList.toggle('sel',j===i);e.style.setProperty('--i',j)});
- requestAnimationFrame(()=>{const it=items()[selIx.pilot];if(it)moveCursor(it,true)});
  $$('#piList input').forEach(inp=>{const k=inp.dataset.k;
   inp.addEventListener('input',()=>{if(k==='num'){const n=parseInt(inp.value.replace(/\D/g,''),10);if(n>=2&&n<=99){PILD.num=n;pChanged('num',true)}}else{PILD[k]=inp.value.replace(/[<>"&]/g,'').slice(0,14);pChanged(k,true)}});
   inp.addEventListener('blur',()=>{if(!PILD)return;if(k==='num')inp.value=PILD.num;else if(!PILD.fn.trim()&&!PILD.ln.trim()){PILD.fn='Piloto';inp.value=PILD[k]||'';pChanged(k)}});inp.addEventListener('pointerdown',e=>e.stopPropagation())});
  renderPCard();renderPState()}
-function renderPCard(){const p=PILD;$('#pCard').innerHTML=`<b class="no">${p.num}</b><div class="nm"><span>${esc(p.fn)}</span><b>${esc(p.ln)}</b><small>${flagEl(p.cc)}${cName(p.cc)}</small></div>`}
+function renderPCard(){const p=PILD;$('#pCard').innerHTML=`<div class="nr"><b class="no">${p.num}</b>${flagEl(p.cc,'nf')}</div><div class="nm"><span>${esc(p.fn)}</span><b>${esc(p.ln)}</b><small>${flagEl(p.cc)}${cName(p.cc)}</small></div>`}
 function renderPState(){const d=pDirty(),b=$('#bPSave');if(pStory){b.disabled=false;b.textContent=L({es:'Guardar y seguir',en:'Save and continue'});$('#pState').textContent=pArm?L({es:'Hay cambios sin guardar. Tocá Seguir otra vez para descartarlos.',en:'Unsaved changes. Tap Continue again to discard them.'}):L({es:'Elegí tu nombre, número, país, casco y buzo. Se puede cambiar después desde Piloto.',en:'Pick your name, number, country, helmet and suit. You can change it later from Driver.'});$('#pState').classList.toggle('warn',!!pArm);return}
  b.disabled=!d;b.textContent=d||!pSaved?'Guardar':'Guardado';
  $('#pState').textContent=pArm?'Hay cambios sin guardar. Tocá Volver otra vez para descartarlos.':d?'Cambios sin guardar':'';$('#pState').classList.toggle('warn',!!pArm)}
@@ -634,14 +760,15 @@ function pPickOpen(){pick=true;const P=$('#piPick');P.innerHTML=`<div class="ph"
 function pPickFill(q){const f=fold(q.trim());$('#pCG').innerHTML=COUNTRIES.filter(x=>!f||fold(x.n).includes(f)).map(x=>`<button data-cc="${x.c}" class="${x.c===PILD.cc?'on':''}">${flagEl(x.c)}<span>${x.n}</span></button>`).join('')||'<p>No hay países con ese nombre.</p>';
  $$('#pCG button').forEach(b=>b.onclick=()=>{PILD.cc=b.dataset.cc;snd('ok');pPickClose();pChanged('cc')})}
 function pPickClose(){if(!pick)return;pick=false;const P=$('#piPick');P.classList.remove('on');P.innerHTML=''}
-$('#piList').addEventListener('click',e=>{const sw=e.target.closest('[data-c]');if(!sw)return;e.stopPropagation();audioInit();const it=sw.closest('.it'),k=it.dataset.k;select(items().indexOf(it),true);PILD[k]=+sw.dataset.c;snd('move');pChanged(k)});
+$('#piList').addEventListener('click',e=>{const ch=e.target.closest('.chg');if(ch){e.stopPropagation();audioInit();select(items().indexOf(ch.closest('.it')),true);snd('ok');if(pick)pPickClose();else pPickOpen();return}
+ const sw=e.target.closest('[data-c]');if(!sw)return;e.stopPropagation();audioInit();const it=sw.closest('.it'),k=it.dataset.k;select(items().indexOf(it),true);PILD[k]=+sw.dataset.c;snd('move');pChanged(k)});
 $('#bPSave').onclick=()=>{audioInit();pSave()};
 // arrastrar sobre la vista gira la cámara alrededor del casco
 {const v=$('#pView');let id=null,x0=0;
  v.addEventListener('pointerdown',e=>{id=e.pointerId;x0=lpt(e).x;pilDrag=true;try{v.setPointerCapture(id)}catch(_){}});
  v.addEventListener('pointermove',e=>{if(e.pointerId!==id)return;pilOff+=(lpt(e).x-x0)*.012;x0=lpt(e).x});
  const end=e=>{if(e.pointerId!==id)return;id=null;pilDrag=false};['pointerup','pointercancel','lostpointercapture'].forEach(t=>v.addEventListener(t,end))}
-SCR.pilot={act(e){const k=e.dataset.k;if(k==='fn'||k==='ln'||k==='num'){const i=e.querySelector('input');if(i){i.focus();i.select()}}else if(k==='cc')pick?pPickClose():pPickOpen();else pilCycle(k,1)},
+SCR.pilot={clickSel:true,act(e){const k=e.dataset.k;if(k==='fn'||k==='ln'||k==='num'){const i=e.querySelector('input');if(i&&document.activeElement!==i){i.focus();i.select()}}else if(k==='cc')pick?pPickClose():pPickOpen();else pilCycle(k,1)},
  lr(e,d){pilCycle(e.dataset.k,d)},tab(d){pSetTab(pTab+d)},key(c){if(c==='KeyG')pSave()},
  back(){if(pick){pPickClose();return}if(pDirty()&&!pArm){pArm=1;clearTimeout(pArmT);pArmT=setTimeout(()=>{pArm=0;renderPState()},4000);renderPState();return}
   pArm=0;clearTimeout(pilT);PILD=null;if(pStory){pStoryGo();return}toMenu()}};

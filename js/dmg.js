@@ -17,6 +17,7 @@ function dmFx(k){const d=dmOf(k),isF=k.T.type!=='kart',fs=Math.max(d.fl,d.fr),rs
 function dmReset(k){k.dm={fw:0,rw:0,fl:0,fr:0,rl:0,rr:0};k.dmG=k.dmV=1;k.dmP=0;k.dmg=0;k.ret=0;k.stk=0;k.ghost=0;k.dmBoxSaid=0;k.dmSusSaid=0}
 // ¿vale la pena parar? solo si hay algo que boxes arregla (alerones)
 const dmBoxWorth=k=>{const d=dmOf(k);return k.T.type!=='kart'&&(d.fw>=.2||d.rw>=.3)};
+const dmBoxAI=k=>{const d=dmOf(k);return k.T.type!=='kart'&&(d.fw>=.4||d.rw>=.5)};
 const dmTotal=k=>{const d=dmOf(k);return DMP.reduce((s,p)=>s+d[p],0)};
 // golpe en coordenadas locales del auto (lx: derecha, lz: adelante), con la velocidad de impacto en m/s
 // car: roce entre autos (más tolerante que un muro). La IA se rompe menos y abandona como mucho dos autos por carrera,
@@ -40,7 +41,7 @@ function dmHit(k,lx,lz,v,car){if(!dmOn()||k.fin||k.dnf||k.pitPh||k.ghost>0)retur
 function dmName(p){return LANG==='en'?{fl:'front left',fr:'front right',rl:'rear left',rr:'rear right'}[p]:{fl:'delantera izquierda',fr:'delantera derecha',rl:'trasera izquierda',rr:'trasera derecha'}[p]}
 // consejo del ingeniero: parar solo si sirve
 function dmAdvise(){const k=player,d=dmOf(k);if(!RC.box||k.pitReq||k.pitPh)return;
- if(dmBoxWorth(k)){if(!k.dmBoxSaid){k.dmBoxSaid=1;setTimeout(()=>{if(state==='race'&&dmBoxWorth(player)&&!player.pitReq&&!player.pitPh)flash(L({es:'Box recomendado: '+(d.fw>=.2?'cambiamos la nariz':'cambiamos el alerón trasero'),en:'Box recommended: '+(d.fw>=.2?'we change the nose':'we change the rear wing')}),2000,true)},2100)}}
+ if(dmBoxWorth(k)){if(!k.dmBoxSaid){k.dmBoxSaid=1;setTimeout(()=>{if(state==='race'&&dmBoxWorth(player)&&!player.pitReq&&!player.pitPh)radSay(L({es:'Box, box: '+(d.fw>=.2?'dañaste la nariz, entrá y la cambiamos.':'dañaste el alerón trasero, entrá y lo cambiamos.'),en:'Box, box: '+(d.fw>=.2?'front wing damage, come in for a new nose.':'rear wing damage, come in and we change it.')})+radBoxHint(),3,'dmg',20)||flash(L({es:'Box recomendado: '+(d.fw>=.2?'cambiamos la nariz':'cambiamos el alerón trasero'),en:'Box recommended: '+(d.fw>=.2?'we change the nose':'we change the rear wing')}),2000,true)},2100)}}
  else if(!k.dmSusSaid&&['fl','fr','rl','rr'].some(p=>d[p]>=.2)){k.dmSusSaid=1;setTimeout(()=>{if(state==='race')flash(L({es:'La suspensión no se arregla en boxes: seguí en pista',en:'Suspension cannot be fixed in the pits: stay out'}),2000)},2100)}}
 function dmRepair(k){const d=dmOf(k),fx=d.fw>=.2,rx=d.rw>=.3;if(fx)d.fw=0;if(rx)d.rw=0;dmFx(k);k.dmBoxSaid=0;return{fx,rx}}
 const dmPitTime=k=>{const d=dmOf(k);return(d.fw>=.2?3.4:0)+(d.rw>=.3?7.5:0)};
@@ -78,7 +79,18 @@ function carContact(A,B){if(Math.abs((A.y||0)-(B.y||0))>2)return;
 
 /* ---------- muro: la esquina del auto que más se pasa define el choque ---------- */
 let pitHint=-1;
-function wallContact(k){const WL=trk.wall,i=k.idx,ux=trk.nx[i],uz=trk.nz[i],hl=k.T.len/2,hw=k.T.width/2,fx=Math.sin(k.h),fz=Math.cos(k.h),rx=fz,rz=-fx;
+// columna del arco al alcance de los autos (la horquilla que desemboca en la meta comparte la escapatoria): obstáculo sólido, como un muro
+function postContact(k){const P=trk.posts;if(!P||!P.length)return;const N=trk.N,i=k.idx;if(Math.min(i,N-i)*trk.ds>45)return;
+ const hl=k.T.len/2,hw=k.T.width/2,fx=Math.sin(k.h),fz=Math.cos(k.h),rx=fz,rz=-fx;
+ for(const[cx,cz,r]of P){const dx=cx-k.x,dz=cz-k.z;if(dx*dx+dz*dz>(r+hl+hw)**2)continue;
+  // punto del auto (caja orientada) más cercano al centro de la columna
+  const a=clamp(dx*fx+dz*fz,-hl,hl),b=clamp(dx*rx+dz*rz,-hw,hw),qx=k.x+fx*a+rx*b,qz=k.z+fz*a+rz*b;let ux=qx-cx,uz=qz-cz,d=Math.hypot(ux,uz);if(d>=r)continue;
+  if(d<1e-4){d=Math.hypot(dx,dz)||1;ux=-dx/d;uz=-dz/d;d=0}else{ux/=d;uz/=d}
+  const pen=r-d;k.x+=ux*pen;k.z+=uz*pen;k.d+=(ux*trk.nx[i]+uz*trk.nz[i])*pen;const vn=-(k.vx*ux+k.vz*uz);if(vn<=0)continue;
+  k.vx+=ux*vn*1.3;k.vz+=uz*vn*1.3;k.vx*=.82;k.vz*=.82;
+  if(k===player&&vn>2.5){thud(Math.min(1,vn/14),'wall');shake=Math.min(.5,vn/22);vib(Math.min(80,vn*6))}
+  if(vn>3)dmHit(k,b,a,vn*1.1)}}
+function wallContact(k){postContact(k);const WL=trk.wall,i=k.idx,ux=trk.nx[i],uz=trk.nz[i],hl=k.T.len/2,hw=k.T.width/2,fx=Math.sin(k.h),fz=Math.cos(k.h),rx=fz,rz=-fx;
  // zona de boxes: el muro exterior se corre hasta los garajes y el muro de boxes separa la calle de la pista desde los dos lados
  let lo=WL,hi=WL,inr=0,shut=false;const P=trk.pit;if(P){const N=trk.N,core=i>=N-P.n||i<P.n;if(core||i>=N-P.n-P.en||i<P.n+P.ex){let lim;
   // la calle de boxes solo se abre con la parada pedida: sin pedirla, la línea blanca de la entrada (y de la salida) hace de muro
@@ -103,9 +115,10 @@ function rescue(k){const i=k.idx,N=trk.N,j=(i+2)%N,s=Math.sign(k.d)||1,d=s*Math.
  if(k===player&&!SIM){flash(L({es:'Los comisarios te devolvieron a la pista',en:'Marshals put you back on track'}),1800,true);snd('ok')}}
 
 /* ---------- diagrama del auto en la HUD ---------- */
-const DMSVG={f:`<svg viewBox="0 0 40 84" aria-hidden="true"><rect data-p="fw" x="3" y="2" width="34" height="6" rx="1.5"/><path class="b" d="M17 8h6l2 14h3l1 10v22l-2 14h-3l-1 6h-6l-1-6h-3l-2-14V32l1-10h3z"/>
- <rect data-p="fl" x="2" y="16" width="8" height="15" rx="2"/><rect data-p="fr" x="30" y="16" width="8" height="15" rx="2"/><rect data-p="rl" x="1" y="56" width="9" height="16" rx="2"/><rect data-p="rr" x="30" y="56" width="9" height="16" rx="2"/><rect data-p="rw" x="6" y="75" width="28" height="7" rx="1.5"/></svg>`,
- kart:`<svg viewBox="0 0 40 60" aria-hidden="true"><path class="b" d="M12 4h16l3 8v36l-3 8H12l-3-8V12z"/><rect data-p="fl" x="1" y="8" width="8" height="13" rx="2"/><rect data-p="fr" x="31" y="8" width="8" height="13" rx="2"/><rect data-p="rl" x="0" y="38" width="9" height="15" rx="2"/><rect data-p="rr" x="31" y="38" width="9" height="15" rx="2"/></svg>`};
+// diagramas vistos desde arriba: carrocería gris, cockpit oscuro, piezas que se rompen en blanco/ámbar/rojo; todo con contorno para leerse sobre cualquier fondo
+const DMSVG={f:`<svg viewBox="0 0 40 84" aria-hidden="true"><path class="s" d="M10.4 16.5 17.6 15.2M10.4 22.5 17.4 23.4M29.6 16.5 22.4 15.2M29.6 22.5 22.6 23.4M10 60.5 13.6 58.6M10 66 15.6 66.6M30 60.5 26.4 58.6M30 66 24.4 66.6"/><path class="b" d="M18.7 9.4H21.3L22.6 22 24.6 24V33L29.6 37.5 30.6 43V52L28.6 58.5 25 63 23.2 68.5 24.8 71V74.5H15.2V71L16.8 68.5 15 63 11.4 58.5 9.4 52V43L10.4 37.5 15.4 33V24L17.4 22Z"/><ellipse class="c" cx="20" cy="31" rx="2.5" ry="4.8"/>
+ <path data-p="fw" d="M2.5 7.8 4 3.2H36L37.5 7.8V9.6H2.5Z"/><rect data-p="fl" x="4" y="13" width="6.4" height="13" rx="1.8"/><rect data-p="fr" x="29.6" y="13" width="6.4" height="13" rx="1.8"/><rect data-p="rl" x="2" y="57" width="8" height="16" rx="2"/><rect data-p="rr" x="30" y="57" width="8" height="16" rx="2"/><path data-p="rw" d="M7 71.5H9.6V75H30.4V71.5H33V82H7Z"/></svg>`,
+ kart:`<svg viewBox="0 0 40 60" aria-hidden="true"><path class="s" d="M8.5 15H13M31.5 15H27M9 45.5H31"/><path class="b" d="M12.5 2H27.5L30 9.5H10Z"/><rect class="b" x="13" y="9" width="14" height="38" rx="2"/><rect class="b" x="5.5" y="24" width="6.5" height="14" rx="2"/><rect class="b" x="28" y="24" width="6.5" height="14" rx="2"/><path class="c" d="M15.5 27H24.5L25.5 40.5Q20 44 14.5 40.5Z"/><path class="s" d="M16 21.5Q20 19 24 21.5"/><rect class="b" x="6" y="54" width="28" height="4" rx="1.5"/><rect data-p="fl" x="1.5" y="9" width="7" height="12" rx="2"/><rect data-p="fr" x="31.5" y="9" width="7" height="12" rx="2"/><rect data-p="rl" x=".5" y="38" width="8.5" height="15" rx="2.2"/><rect data-p="rr" x="31" y="38" width="8.5" height="15" rx="2.2"/></svg>`};
 function dmHudInit(){const e=$('#hCar');if(!e)return;const on=!!(RC&&RC.dmg&&player);e.classList.toggle('on',on);if(!on)return;const ty=player.T.type==='kart'?'kart':'f';if(e.dataset.ty!==ty){e.innerHTML=DMSVG[ty];e.dataset.ty=ty}e.querySelectorAll('[data-p]').forEach(p=>p.setAttribute('class',''))}
 // «Box recomendado» va en la columna de avisos (en celular y en compu); el botón de boxes solo titila: un cartel colgado de él tapaba la cubierta
 function updDmg(){const e=$('#hDmg'),c=$('#hCar');if(!player)return;const d=dmOf(player);

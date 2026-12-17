@@ -1,8 +1,9 @@
 'use strict';
-/* ================= posproceso (solo calidad Ultra) =================
-   Brillo suave en luces y reflejos fuertes, viñeta leve y un poco más de contraste.
-   Los módulos de three se bajan recién cuando se elige Ultra; si fallan, se sigue dibujando directo. */
-let FX=null,fxState='off';
+/* ================= posproceso (solo calidad Ultra, solo de noche) =================
+   De noche: brillo en faroles, luces y reflejos, viñeta leve. De día no se usa: el halo lavaba los colores y el doble
+   dibujado (antialias en un render target + brillo + gradación) costaba más que todo lo demás junto.
+   Los módulos de three se bajan recién cuando se pide; si fallan, se sigue dibujando directo. */
+let FX=null,fxState='off',fxNight=false;
 const FXBASE='lib/ex/';
 const FXMODS=['shaders/CopyShader.js','shaders/LuminosityHighPassShader.js','postprocessing/EffectComposer.js','postprocessing/RenderPass.js','postprocessing/ShaderPass.js','postprocessing/UnrealBloomPass.js'];
 const GRADE={uniforms:{tDiffuse:{value:null},vig:{value:.2},sat:{value:1.06}},
@@ -11,7 +12,7 @@ const GRADE={uniforms:{tDiffuse:{value:null},vig:{value:.2},sat:{value:1.06}},
   void main(){vec4 c=texture2D(tDiffuse,vUv);vec2 d=(vUv-.5)*vec2(1.,.82);float v=1.-vig*smoothstep(.28,.78,length(d));
    float l=dot(c.rgb,vec3(.2126,.7152,.0722));c.rgb=mix(vec3(l),c.rgb,sat)*v;gl_FragColor=c;}`};
 function fxLoad(src){return new Promise((ok,ko)=>{const s=document.createElement('script');s.src=FXBASE+src;s.onload=ok;s.onerror=ko;document.head.appendChild(s)})}
-function fxWanted(){return S.set.q===0}
+function fxWanted(){return S.set.q===0&&fxNight}
 async function fxEnsure(){if(!fxWanted()||fxState!=='off')return;fxState='loading';
  try{for(const m of FXMODS)await fxLoad(m);fxBuild();fxState='on'}catch(e){fxState='fail';FX=null}}
 function fxBuild(){const w=vpW,h=vpH,pr=R.getPixelRatio();
@@ -20,10 +21,9 @@ function fxBuild(){const w=vpW,h=vpH,pr=R.getPixelRatio();
  const bloom=new THREE.UnrealBloomPass(new THREE.Vector2(w,h),.3,.45,.88);comp.addPass(bloom);
  const grade=new THREE.ShaderPass(GRADE);comp.addPass(grade);FX={comp,bloom,grade};fxResize()}
 function fxResize(){if(!FX)return;FX.comp.setPixelRatio(R.getPixelRatio());FX.comp.setSize(vpW,vpH)}
-// noche: más brillo en faroles y luces; día: apenas en los reflejos del sol
-function fxTune(night){if(!FX)return;FX.bloom.strength=night?.55:.28;FX.bloom.threshold=night?.72:.88}
+function fxTune(night){fxNight=!!night;if(fxNight)fxEnsure();if(!FX)return;FX.bloom.strength=.55;FX.bloom.threshold=.72}
 // compila los materiales nuevos y dibuja un cuadro mientras la pantalla está en negro: el tirón de armar shaders
 // (en un celular, de un cuarto de segundo a más de uno) pasa dentro del fundido y no en la primera curva
 function warmGPU(){try{drawScene()}catch(e){if(window.errNote)errNote(e,'gpu')}}
-function drawScene(){const sc=window.stuScene?stuScene():scene,e=R.toneMappingExposure;if(sc!==scene)R.toneMappingExposure=STU.exp;
+function drawScene(){const sc=window.stuScene?stuScene():scene,e=R.toneMappingExposure;const st=sc!==scene;IBLD.value=st?1:.35;PAINTK.value=st?PAINTS.k:.58;PAINTE.value=st?PAINTS.e:.6;if(sc!==scene)R.toneMappingExposure=STU.exp;
  if(FX&&fxState==='on'&&fxWanted()){FX.comp.passes[0].scene=sc;FX.comp.render()}else R.render(sc,cam);R.toneMappingExposure=e}

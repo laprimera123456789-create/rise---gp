@@ -28,7 +28,7 @@ La sensibilidad va de 1 % a 100 %. El 50 % es el punto de partida recomendado.
 | `models/` | Autos, karts, piloto y tribunas (glTF en formato compacto propio) |
 | `tex/`, `img/` | Texturas, logo, fotos del menú y banderas |
 | `snd/` | Música del menú |
-| `fonts/` | Tipografía Quicksilver en formato web |
+| `fonts/` | Tipografías Rise Display y Rise Text (derivadas de Saira) en formato web, con su licencia |
 | `licenses/` | Textos de licencia de componentes de terceros |
 
 No hace falta compilar nada. Para probarlo en tu compu servís la carpeta con cualquier servidor estático, por ejemplo `python3 -m http.server`, y abrís `http://localhost:8000`.
@@ -44,10 +44,11 @@ El progreso queda en el navegador (localStorage). Desde **Ajustes › Datos** se
 | Three.js r128 | three.js authors | MIT, ver `licenses/three.js-MIT.txt` |
 | Cuerpo del piloto: «Universal Base Characters» | Quaternius | CC0 |
 | Casco: «Racing helmet» (visera, franja y colores modificados) | mizucorp4, Sketchfab | CC BY 4.0 |
-| Texturas de superficie | Poly Haven | CC0 |
+| Texturas de superficie y cielos | Poly Haven | CC0 |
 | Trazados de los circuitos de Fórmula: bacinger/f1-circuits | Tomislav Bacinger | MIT, ver `licenses/f1-circuits-MIT.txt` |
 | Trazados de kartódromos y tribunas | colaboradores de OpenStreetMap | ODbL |
-| Tipografía Quicksilver (con tildes y ñ agregadas) | Darrell Flood | Uso personal y comercial libre. No se permite redistribuir los archivos de la fuente por separado. |
+| Tipografías Rise Display y Rise Text (versiones modificadas de Saira) | © 2020 The Saira Project Authors | SIL Open Font License 1.1, ver `fonts/OFL-Saira.txt`. Los cortes modificados llevan otro nombre, como pide la licencia. |
+| Íconos (algunos adaptados) | Phosphor Icons | MIT, ver `img/LICENSE-Phosphor-Icons.txt` |
 
 La música, los modelos de los autos y karts, el logo y el resto del código son propios del juego.
 

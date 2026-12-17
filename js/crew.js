@@ -5,7 +5,10 @@
    los gatos levantan el auto, sale la rueda vieja, entra la nueva, bajan el auto y el jefe da la salida.
    Todo va en mallas instanciadas: tres poses (parado, agachado, brazo arriba) × (buzo en color del equipo + negro),
    más las ruedas sueltas. Son 7 llamadas de dibujo para toda la calle de boxes. */
-const CREW={on:false,grp:null,P:null,W:null,list:[],n:0};
+const CREW={on:false,grp:null,P:null,W:null,list:[],n:0,ps:null};
+// lejos de boxes no se dibujan: una persona de 1,8 m a más de ~300 m ocupa pocos píxeles y el grupo entero (tres poses × 198 instancias,
+// más su sombra) costaba más que todos los autos juntos. La lógica de la parada sigue corriendo igual; solo cambia lo que se dibuja
+const CREW_FAR=300;
 const _cm=new THREE.Matrix4(),_cq=new THREE.Quaternion(),_cp=new THREE.Vector3(),_cs=new THREE.Vector3(),_cZ=new THREE.Matrix4().makeScale(0,0,0),_cE=new THREE.Euler(),_cn=new THREE.Vector3(),CN=9;
 let crewGeo=null;
 function crewGeos(){if(crewGeo)return crewGeo;const V3=(x,y,z)=>new THREE.Vector3(x,y,z),U=new THREE.Vector3(0,1,0);
@@ -50,11 +53,12 @@ function crewBuild(){crewClear();if(!RC||!RC.box||!trk.pit)return;const G0=crewG
   for(const s2 of[-1,1]){add(new THREE.BoxGeometry(.14,.012,bl),s2*bw/2,0,.03);add(new THREE.BoxGeometry(bw,.012,.14),0,s2*bl/2,.03)}
   if(p.bld){const g=new THREE.BoxGeometry(4.6,.75,.06),fa=p.o+4.5-(p.o-4.2)-.05;_cw(c,fa,0,pv2);g.rotateY(Math.atan2(c.L.x,c.L.y));g.translate(pv2.x,3.9,pv2.z);parts.push([g,col])}}
  if(parts.length){const bm=new THREE.Mesh(merge(parts),new THREE.MeshLambertMaterial({vertexColors:true,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}));bm.receiveShadow=true;grp.add(bm)}
- CREW.grp=grp;scene.add(grp);CREW.on=true;crewUpdate(0,true)}
+ CREW.ps=new Int8Array(n).fill(-1);CREW.grp=grp;scene.add(grp);CREW.on=true;crewUpdate(0,true)}
 const _cw=(c,a,f,o)=>o.set(c.B.x+c.L.x*a+c.F.x*f,0,c.B.y+c.L.y*a+c.F.y*f);
 function _cYaw(c,la,lf){const dx=c.L.x*la+c.F.x*lf,dz=c.L.y*la+c.F.y*lf;return Math.atan2(dx,dz)}
 function crewSet(im,i,x,y,z,yaw,s=1){_cE.set(0,yaw,0);_cq.setFromEuler(_cE);_cm.compose(_cp.set(x,y,z),_cq,_cs.set(s,s,s));im.setMatrixAt(i,_cm)}
-function crewUpdate(dt,force){if(!CREW.on||!trk||!trk.pit)return;const p=trk.pit,ds=trk.ds,t=performance.now()/1000;let any=force;
+function crewUpdate(dt,force){if(!CREW.on||!trk||!trk.pit)return;const p=trk.pit,ds=trk.ds,t=performance.now()/1000;let any=force,wv=false;
+ {const far=CREW_FAR*Math.max(1,60/(cam.fov||60));let dm=1e18;for(const c of CREW.list){const dx=cam.position.x-c.B.x,dz=cam.position.z-c.B.y,d=dx*dx+dz*dz;if(d<dm)dm=d}CREW.grp.visible=dm<far*far&&!(typeof POD!=='undefined'&&POD.on)/* en el podio no tapan la ceremonia */}
  for(let ci=0;ci<CREW.list.length;ci++){const c=CREW.list[ci],k=c.k;if(!k.m)continue;
   const d=(c.sb-pitS(k))*ds;
   if(k.pitPh===3){if(!c.T0)c.T0=Math.max(.5,k.pitT);c.u=clamp(1-k.pitT/c.T0,0,1);c.rel=0;c.aft=1}else{if(c.T0){c.T0=0;c.u=1;c.rel=0}c.rel+=dt;if(c.w===0&&!(k.pitPh===2))c.aft=0}
@@ -64,8 +68,8 @@ function crewUpdate(dt,force){if(!CREW.on||!trk||!trk.pit)return;const p=trk.pit
   // auto: gatos y ruedas
   // qué se hace en esta parada: ruedas (carrera con boxes) y/o nariz (daño); se fija al llegar
   if(k.pitPh===2&&c.w===0)c.ns=k.dmg>0;if(k.pitPh===3&&!c.lk){c.lk=1;c.ns=k.dmg>0}if(k.pitPh!==3)c.lk=0;
-  const WH=RC.pit,NS=c.ns;
-  const lift=stop?.075*sstep(0,.12,u)*(1-sstep(.78,.92,u)):0;if(lift)k.m.g.position.y=lift;
+  const WH=RC.pit,NS=c.ns;if(WH&&c.w>0)wv=true;
+  const lift=stop?.075*sstep(0,.12,u)*(1-sstep(.78,.92,u)):0;if(lift)k.m.g.position.y=(k.gy??k.y??0)+lift;
   const off=WH&&stop&&u>.12&&u<.72;for(const f of k.m.fw)f.pv.visible=!off;k.m.rw.visible=!off;
   // nariz: se saca hacia adelante, se lleva al costado del garage, vuelve la nueva y se encastra
   let na=0,nf=0,nv=false;const ns=k.m.nose;
@@ -96,8 +100,8 @@ function crewUpdate(dt,force){if(!CREW.on||!trk||!trk.pit)return;const p=trk.pit
    // en posición miran al auto; caminando, hacia donde van; en la puerta del garage, hacia la calle
    let yw=atPos?_cYaw(c,M.la,M.lf):_cYaw(c,-1,0);if(mv){const dir=out?1:-1;yw=_cYaw(c,(ta-M.ha)*dir,(tf-M.hf)*dir)}
    const x=_cp.x,z=_cp.z;
-   for(const P of CREW.P){const on=(P===CREW.P[0]&&ps==='st')||(P===CREW.P[1]&&ps==='cr')||(P===CREW.P[2]&&ps==='up');
-    if(on){crewSet(P.s,ix,x,bob,z,yw,M.sc);crewSet(P.k,ix,x,bob,z,yw,M.sc)}else{P.s.setMatrixAt(ix,_cZ);P.k.setMatrixAt(ix,_cZ)}}}
+   const pi=ps==='st'?0:ps==='cr'?1:2;CREW.ps[ix]=pi;
+   CREW.P.forEach((P,q)=>{if(q===pi){crewSet(P.s,ix,x,bob,z,yw,M.sc);crewSet(P.k,ix,x,bob,z,yw,M.sc)}else{P.s.setMatrixAt(ix,_cZ);P.k.setMatrixAt(ix,_cZ)}})}
   // ruedas sueltas: 4 nuevas (las traen desde el garage) y 4 viejas (salen del auto)
   if(!WH)continue;const hubs=[[c.fx,c.fz],[-c.fx,c.fz],[c.fx,c.rz],[-c.fx,c.rz]],fr=k.m.T.fr||.33,hy=yawOf(c);
   for(let h=0;h<4;h++){const[ha,hf]=hubs[h],sg=Math.sign(ha),wn=ci*8+h*2,wo=wn+1,sa=ha+sg*1.55;
@@ -109,5 +113,7 @@ function crewUpdate(dt,force){if(!CREW.on||!trk||!trk.pit)return;const p=trk.pit
    const had=(stop&&u>.12)||(!stop&&c.aft);
    if(!had||c.w<.02){CREW.W.setMatrixAt(wo,_cZ)}else{let a,f;if(stop&&u<.4){const e=sstep(.12,.38,u);a=lerp(ha,sa,e);f=lerp(hf,hf-.85,e)}else if(stop){a=sa;f=hf-.85}else{const e=sstep(0,1,c.w);a=lerp(M0a(c),sa,e);f=lerp(-3+h*.6,hf-.85,e)}
     _cw(c,a,f,_cp);crewSet(CREW.W,wo,_cp.x,fr+(stop&&u<.38?lift:0),_cp.z,hy)}}}
- if(any){for(const P of CREW.P){P.s.instanceMatrix.needsUpdate=true;P.k.instanceMatrix.needsUpdate=true}CREW.W.instanceMatrix.needsUpdate=true}}
+ // una pose sin nadie en ella no se dibuja (casi siempre están todos parados en la puerta: agachado y brazo arriba quedan apagados)
+ if(any){const has=[0,0,0];for(let i=0;i<CREW.ps.length;i++){const v=CREW.ps[i];if(v>=0)has[v]=1}
+  CREW.P.forEach((P,q)=>{P.s.visible=P.k.visible=!!has[q];P.s.instanceMatrix.needsUpdate=true;P.k.instanceMatrix.needsUpdate=true});CREW.W.visible=wv;CREW.W.instanceMatrix.needsUpdate=true}}
 const M0a=c=>c.m[0].ca+.4,yawOf=c=>Math.atan2(c.F.x,c.F.y);

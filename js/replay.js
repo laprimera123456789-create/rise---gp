@@ -75,7 +75,7 @@ function repCam(dt){const k=karts[REP.ki]||player,T=k.T,F=T.type==='f',N=trk.N,c
  for(const o of karts)o.m.hd.visible=!(mode===2&&o===k);if(player)cockKitShow(player.m,F&&mode===2&&k===player);
  if(instant){REP.pos.copy(_rq);REP.look.copy(_rl);REP.fov=fov}else{const f=1-Math.exp(-dt*(mode===0?7:8));REP.pos.lerp(_rq,mode===0?1:f);REP.look.lerp(_rl,f);REP.fov+=(fov-REP.fov)*Math.min(1,dt*4)}
  if(cam.view&&cam.view.enabled)cam.clearViewOffset();cam.position.copy(REP.pos);cam.lookAt(REP.look);const asp=vpW/vpH;cam.fov=REP.fov*(asp<1?1.3:1);cam.updateProjectionMatrix();
- sunAt(k.x,k.z,size);sky.position.copy(cam.position);sunSpr.position.copy(cam.position).addScaledVector(SUND,900)}
+ sunAt(k.x,k.z,size);sky.position.copy(cam.position);sunSpr.position.copy(cam.position).addScaledVector(SUNV,900)}
 // pantalla
 SCR.rp={ok(){repToggle()},back(){repExit()},move(c){if(c==='left'||c==='right'){repSeek(REP.t+(c==='left'?-10:10))}else repSpeed(c==='up'?1:-1)},
  key(c){if(c==='KeyC')repCamNext();else if(c==='KeyF'||c==='Tab')repFollow(1);else if(c==='KeyR')repFollow(-1)}};
