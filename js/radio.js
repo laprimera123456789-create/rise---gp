@@ -1,6 +1,6 @@
 /* ================= radio del equipo (Fórmula 3, Fórmula 2 y Fórmula Mundial) =================
    El ingeniero manda mensajes escritos y breves en una placa debajo de la torre de posiciones: consejos para el momento
-   (atacar, defender, dejar pasar, parar en boxes, límites de pista, última vuelta). Uno por vez y con pausa entre
+   (atacar, defender, dejar pasar, parar en boxes, límites de pista, parciales, última vuelta). Uno por vez y con pausa entre
    mensajes para no saturar; los urgentes (boxes, bandera azul, final) pasan antes. */
 const RAD={p:null,on:false,acc:0};
 function radOn(){return !!(RC&&player&&karts.length>1&&CATS[RC.ci]&&['f3','f2','fm'].includes(CATS[RC.ci].id)&&!['tt','quali','prac','preview'].includes(RC.mode))}
@@ -21,6 +21,16 @@ function radShow(txt){const e=$('#radio'),m=$('#radM');if(!e||!m)return;RAD.t=ra
 function radRejoin(k,v){const PL=typeof pitLoss==='function'?pitLoss():20;let pos=1,ahd=1e9,bhd=1e9;
  for(const o of karts){if(o===k||o.fin||o.dnf)continue;const dt=(k.prog-o.prog)*trk.ds/v;if(dt<PL){pos++;ahd=Math.min(ahd,PL-dt)}else bhd=Math.min(bhd,dt-PL)}
  return{pos,clean:ahd>2&&bhd>1.2}}
+// parciales: a veces (no siempre) el ingeniero comenta el sector que acabás de cerrar: tu mejor parcial, el más rápido
+// de todos, cómo andás contra el de adelante en ese sector o cuánto perdiste. Nunca en la primera vuelta, en boxes ni con VSC.
+function radSector(k,j,t,pm,po,pur){if(!RAD.on||SIM||k!==player||RAD.p!==player||state!=='race'||k.lap<2||k.pitPh||(typeof VSC!=='undefined'&&VSC.on)||Math.random()>.4)return;
+ const n=j+1,d=x=>decT(x,2)+' s',rk=ranking(),a=rk[rk.indexOf(k)-1],at=a&&a.secL?a.secL[j]:NaN,near=!!a&&!a.pitPh&&(a.prog-k.prog)*trk.ds<140;let m=null;
+ if(pur&&isFinite(po))m=L({es:`Sector ${n} violeta: el más rápido de todos. Seguí así.`,en:`Purple sector ${n}: fastest of anyone. Keep it up.`});
+ else if(isFinite(pm)&&pm-t>.08)m=L({es:`Sector ${n}: tu mejor parcial, ${d(pm-t)} más rápido.`,en:`Sector ${n}: personal best, ${d(pm-t)} quicker.`});
+ else if(near&&isFinite(at)&&at-t>.15)m=L({es:`Le sacás ${d(at-t)} a ${nm(a)} en el sector ${n}. Ahí lo podés atacar.`,en:`You're ${d(at-t)} quicker than ${nm(a)} in sector ${n}. Attack there.`});
+ else if(near&&isFinite(at)&&t-at>.15)m=L({es:`${nm(a)} es ${d(t-at)} más rápido en el sector ${n}. Recuperá en el resto de la vuelta.`,en:`${nm(a)} is ${d(t-at)} quicker in sector ${n}. Make it up elsewhere.`});
+ else if(isFinite(pm)&&t-pm>.5&&t-pm<3)m=L({es:`Perdiste ${d(t-pm)} en el sector ${n} contra tu mejor parcial.`,en:`You lost ${d(t-pm)} in sector ${n} against your best.`});
+ if(m)radSay(m,1,'sec',75)}
 function radTick(dt){if(SIM||!player)return;if(RAD.p!==player)radReset();if(!RAD.on)return;
  if((RAD.acc+=dt)<.25)return;RAD.acc=0;
  const k=player,rk=ranking(),pi=rk.indexOf(k),pos=pi+1;

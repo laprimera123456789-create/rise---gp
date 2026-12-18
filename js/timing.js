@@ -48,9 +48,10 @@ function tmKart(k,prev,dt){if(k.lap<1||k.fin)return;const N=trk.N,i=k.idx;
  const R=TM.rec;if(R){const tl=raceT-k.ls;while(R.x.length*.05<=tl){R.x.push(k.x);R.z.push(k.z);R.h.push(k.h)}}}
 const SEC_C=['','#a34dff','#33e07a','#f2c230'];
 function tmSector(k,j,t){if(!isFinite(t)||t<=0)return;const solo=tmSolo();
- if(k!==player){if(t<TM.ov[j])TM.ov[j]=t;return}
- const pur=solo?t<TM.at[j]:t<TM.ov[j],grn=t<TM.me[j];TM.chips[j]=pur?1:grn?2:3;if(t<TM.ov[j])TM.ov[j]=t;if(t<TM.me[j])TM.me[j]=t;
+ if(k!==player){if(t<TM.ov[j])TM.ov[j]=t;(k.secL||(k.secL=[]))[j]=t;return}
+ const pur=solo?t<TM.at[j]:t<TM.ov[j],grn=t<TM.me[j],pm=TM.me[j],po=TM.ov[j];TM.chips[j]=pur?1:grn?2:3;if(t<TM.ov[j])TM.ov[j]=t;if(t<TM.me[j])TM.me[j]=t;
  if(SIM)return;
+ if(!solo&&typeof radSector==='function')radSector(k,j,t,pm,po,pur);
  // tiempo parcial acumulado contra la vuelta de comparación (como los parciales de la transmisión)
  const C=TM.cmp,cum=j===0?k.s1:j===1?k.s2:null;
  if(C&&C.sec&&cum!==null){const rc=j===0?C.sec[0]:C.sec[0]+C.sec[1],d=cum-rc;tmNote(`S${j+1}  ${d>=0?'+':'−'}${decT(Math.abs(d),3)}`,d<0?'g':'r',2.6)}
@@ -156,7 +157,7 @@ function qTowerBuild(){const r=$('#tRows');r.innerHTML='';const Q=QW;const all=[
  $('#tower').classList.remove('solo');towN=towFit(all.length);$('#tRows').style.height=`calc(${towN*23}px*var(--hs))`}
 function qTower(){const Q=QW;if(!Q||!Q.rowEl)return;const rows=qRows(),pi0=rows.findIndex(x=>x.me),cut=Q.f.ko&&Q.stage<2?rows.length-Q.f.out[Q.stage]:99;const lo=towLo(pi0,rows.length);
  rows.forEach((x,i)=>{const el=Q.rowEl[x.me?'me':x.n];if(!el)return;const vis=i>=lo&&i<lo+towN;el.style.opacity=vis?1:0;el.style.transform=`translateY(${(i-lo)*100}%)`;el.children[0].textContent=i+1;el.classList.toggle('ko',i>=cut);
-  el.children[3].textContent=!isFinite(x.t)?(hudCompact?'—':LANG==='en'?'No time':'Sin tiempo'):i===0?fmt(x.t):'+'+decT(x.t-rows[0].t,3)});
+  el.children[3].textContent=!isFinite(x.t)?'—':i===0?fmt(x.t):'+'+decT(x.t-rows[0].t,3)});
  setT('#hPos',(pi0+1)+'/'+rows.length);setT('#hLap',(QW.f.ko?QW.f.ses[QW.stage]:tr(CATS[RC.ci].type==='kart'?'Crono':'Clasif.'))+' '+clamp(player.lap,1,laps)+'/'+laps)}
 // fin de una sesión: tabla con la zona de eliminación y la grilla que va quedando
 function qFinish(){const Q=QW,rows=qRows(),ko=Q.f.ko&&Q.stage<2,out=ko?Q.f.out[Q.stage]:0,cut=rows.length-out;
@@ -196,7 +197,7 @@ function tmAnaHTML(){const en=LANG==='en',B=TM.best,key=recKey();let h='';
 function rTab(i){const t0=$('#rTabs .rtab');if(t0)t0.textContent=L({es:'Clasificación',en:'Results'});// «Clasificación» suelta se traduce como la sesión del sábado
  $$('#rTabs .rtab').forEach((b,j)=>b.classList.toggle('on',j===i));$('#rTbl').hidden=i!==0;$('#rAna').hidden=i!==1;if(i===1)$('#rAna').innerHTML=tmAnaHTML();if(i===0)requestAnimationFrame(rShowMe)}
 // al abrir la clasificación, tu fila queda a la vista (centrada si la tabla se desplaza)
-function rShowMe(){const t=$('#rTbl'),m=t&&t.querySelector('tr.me');if(!m||t.hidden)return;const th=t.querySelector('th'),rows=[...t.querySelectorAll('tbody tr')],R=e=>e.getBoundingClientRect();
+function rShowMe(){const t=$('#rTbl'),m=t&&t.querySelector('tr.me');if(!m||t.hidden)return;const th=t.querySelector('th'),rows=[...t.querySelectorAll('tbody tr')],R=e=>typeof lrect==='function'?lrect(e):e.getBoundingClientRect();/* con el celular vertical el juego se dibuja girado: medir en el sistema de la página, no de la pantalla */
  t.style.maxHeight='';t.scrollTop=0;if(!th||t.scrollHeight<=t.clientHeight+1)return;const sc=R(t).height/(t.offsetHeight||1)||1;
  // alto visible en filas enteras (medido, sirve con cualquier escala): el borde de abajo cae justo entre dos filas
  const bot=R(t).top+(t.clientTop+t.clientHeight)*sc;for(const q of rows){const g=R(q);if(g.bottom>bot+.5){if(bot-g.top>.5)t.style.maxHeight=(t.offsetHeight-(bot-g.top)/sc)+'px';break}}

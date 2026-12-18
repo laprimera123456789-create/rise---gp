@@ -284,7 +284,7 @@ function hgDecor(){const g=new THREE.Group();g.visible=false;STU.sc.add(g);HG.g=
 function hgEvents(){if(HG.ev)return;HG.ev=true;const el=$('#garage');let p0=null;
  el.addEventListener('pointerdown',e=>{if(state!=='garage'||!HG.on||e.target.closest('button,.list,.info,header,.gtabs,.gov'))return;p0={x:e.clientX,y:e.clientY,id:e.pointerId}});
  const up=e=>{if(!p0||e.pointerId!==p0.id)return;const mv=Math.hypot(e.clientX-p0.x,e.clientY-p0.y);p0=null;
-  if(e.type==='pointerup'&&HG.ov&&mv<14){const c=hgHit(e.clientX,e.clientY);if(c>=0){HG.blk=performance.now()+450;if(c===HG.foc)hgPick(c);else{HG.kb=true;HG.foc=c;snd('move');if(window.gOvUI)gOvUI()}}}};
+  if(e.type==='pointerup'&&HG.ov&&mv<14){const q=lpt(e),c=hgHit(q.x,q.y);if(c>=0){HG.blk=performance.now()+450;if(c===HG.foc)hgPick(c);else{HG.kb=true;HG.foc=c;snd('move');if(window.gOvUI)gOvUI()}}}};
  el.addEventListener('click',e=>{if(performance.now()<HG.blk){e.stopPropagation();e.preventDefault()}},true);
  el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up)}
 // qué auto quedó bajo el dedo: proyecta la caja de cada uno a la pantalla
@@ -293,8 +293,14 @@ function hgHit(px,py){cam.updateMatrixWorld();let best=-1,bd=1e9;
   for(let i=0;i<8;i++){_gV.set(i&1?B.max.x:B.min.x,i&2?B.max.y:B.min.y,i&4?B.max.z:B.min.z).project(cam);const x=(_gV.x+1)/2*vpW,y=(1-_gV.y)/2*vpH;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
   const pad=12;if(px<x0-pad||px>x1+pad||py<y0-pad*2||py>y1+pad)continue;const d=Math.hypot(px-(x0+x1)/2,py-(y0+y1)/2);if(d<bd){bd=d;best=c}}
  return best}
+// sombra de contacto del hangar: mancha suave bajo el auto y más marcada bajo cada rueda (sobre el piso oscuro la sombra
+// de la luz sola casi no se lee y el auto parecía flotar); va dentro del grupo del auto, así lo acompaña al manejar y girar
+let hgSh=null;function hgShadow(m,c,d){if(!hgSh){const cv=document.createElement('canvas');cv.width=128;cv.height=256;const x=cv.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,128,256);
+  x.filter='blur(12px)';x.fillStyle='rgb(125,125,125)';x.fillRect(21,26,86,204);x.filter='blur(4px)';x.fillStyle='rgb(235,235,235)';for(const v of[.21,.8])for(const u of[.125,.875]){x.beginPath();x.ellipse(u*128,v*256,10,15,0,0,7);x.fill()}
+  hgSh=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({color:0,transparent:true,alphaMap:new THREE.CanvasTexture(cv),depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}));hgSh.rotation.x=-Math.PI/2;hgSh.userData.blob=1;hgSh.renderOrder=2}
+ hgSh.scale.set(d.x*1.12,d.z*1.06,1);hgSh.position.set(c.x,c.y-d.y/2+.006,c.z);m.g.add(hgSh)}
 function hgEnter(sel){if(!STU.sc)stuBuild();if(!HG.g)hgDecor();hgEvents();HG.on=true;HG.g.visible=true;HG.ov=sel<0;HG.foc=player.ci;HG.an=null;HG.pl=null;HG.yaw=0;HG.unw=null;HG.t=0;HG.kb=false;HG.snap=true;HG.gapT=0;HG.z=parseFloat(getComputedStyle($('#garage')).zoom)||1;hgMode()}
-function hgExit(){HG.on=false;HG.an=null;if(HG.g)HG.g.visible=false;hgLight(false);if(STU.fog){STU.fog.near=12;STU.fog.far=30}
+function hgExit(){HG.on=false;HG.an=null;if(hgSh&&hgSh.parent)hgSh.parent.remove(hgSh);if(HG.g)HG.g.visible=false;hgLight(false);if(STU.fog){STU.fog.near=12;STU.fog.far=30}
  const k=player;if(k&&k._home){k.x=k._home.x;k.z=k._home.z;k.h=k._home.h;k.vf=0;k.steer=0;k._home=null}$('#garage').classList.remove('hov')}
 function hgMode(){const el=$('#garage');el.classList.toggle('hov',HG.ov);
  $('#gHint').textContent=isTouch?L({es:'Tocá un auto para mejorarlo',en:'Tap a car to upgrade it'}):L({es:'Hacé clic en un auto o elegilo con las flechas',en:'Click a car or pick one with the arrow keys'});
@@ -306,17 +312,21 @@ function hgPick(c){if(!HG.ov||HG.an&&HG.an.rev)return;snd('ok');
 function hgBack(){let y=HG.yaw%(2*Math.PI);if(y>Math.PI)y-=2*Math.PI;else if(y<-Math.PI)y+=2*Math.PI;HG.yaw=y;HG.unw=Math.abs(y)>.003?{y0:y,t:0,d:.22+.3*Math.abs(y)/Math.PI}:null;ORB.v=0;ORB.id=null;
  HG.ov=true;HG.foc=player.ci;hgMode();hgDrive(true)}
 // recorrido de su lugar al centro (o de vuelta, marcha atrás): curva con la salida y la llegada alineadas al auto
-function hgDrive(rev){const s=hgSlots()[player.ci],f0=V(Math.sin(HG_H),0,Math.cos(HG_H)),f3=V(Math.sin(HG_STH),0,Math.cos(HG_STH)),P0=V(s.x,0,s.z),P3=V(0,0,0),a=P0.distanceTo(P3)*.42;
- const P=[P0,P0.clone().addScaledVector(f0,a),P3.clone().addScaledVector(f3,-a),P3];HG.an={P,rev,u:0,dur:.75+P0.distanceTo(P3)*.07}}
+function hgDrive(rev,c=player.ci){const s=hgSlots()[c],f0=V(Math.sin(HG_H),0,Math.cos(HG_H)),f3=V(Math.sin(HG_STH),0,Math.cos(HG_STH)),P0=V(s.x,0,s.z),P3=V(0,0,0),
+  // primero derecho hasta que la cola pasa la trompa de los vecinos (el más largo sobresale 2,6 m), después la curva al centro
+  E=(CATS[c].type==='kart'?1.9:5)/2+2.9,Q=P0.clone().addScaledVector(f0,E),a=Q.distanceTo(P3)*.42,lc=Q.distanceTo(P3)*1.1;
+ const P=[Q,Q.clone().addScaledVector(f0,a),P3.clone().addScaledVector(f3,-Math.min(a,2)),P3];HG.an={P,P0,f0,E,u1:E/(E+lc),rev,u:0,dur:.75+(E+lc)*.07}}
+function hgPath(A,u,o,d){if(!A.u1)return hgBez(A.P,u,o,d);if(u<A.u1){o.copy(A.P0).addScaledVector(A.f0,A.E*u/A.u1);d.copy(A.f0).multiplyScalar(A.E/A.u1);return o}
+ hgBez(A.P,(u-A.u1)/(1-A.u1),o,d);d.multiplyScalar(1/(1-A.u1));return o}
 function hgBez(P,u,o,d){const v=1-u;o.set(0,0,0).addScaledVector(P[0],v*v*v).addScaledVector(P[1],3*v*v*u).addScaledVector(P[2],3*v*u*u).addScaledVector(P[3],u*u*u);
  d.set(0,0,0).addScaledVector(P[0],-3*v*v).addScaledVector(P[1],3*v*v-6*u*v).addScaledVector(P[2],6*u*v-3*u*u).addScaledVector(P[3],3*u*u);return o}
 const _gP=V(),_gD=V(),_gP2=V(),_gD2=V();
 function hgTick(dt){const k=player;if(!k||!HG.on)return;const m=k.m;
- if(HG.pl!==k){HG.pl=k;if(!k._home)k._home={x:k.x,z:k.z,h:k.h};const B=hgBox(m.g,true);k._hgc=B.getCenter(new THREE.Vector3());HG.dim=B.getSize(new THREE.Vector3())}
+ if(HG.pl!==k){HG.pl=k;if(!k._home)k._home={x:k.x,z:k.z,h:k.h};const B=hgBox(m.g,true);k._hgc=B.getCenter(new THREE.Vector3());HG.dim=B.getSize(new THREE.Vector3());hgShadow(m,k._hgc,HG.dim)}
  const s=hgSlots()[k.ci];
  if(HG.an&&HG.an.rev&&HG.unw){const U=HG.unw;U.t+=dt;const x=Math.min(1,U.t/U.d),e=x<.5?2*x*x:1-(-2*x+2)**2/2;HG.yaw=U.y0*(1-e);if(x>=1){HG.yaw=0;HG.unw=null}hgPut(m.g,k._hgc,{x:0,z:0},HG_STH+HG.yaw,k)}
- else if(HG.an){const A=HG.an;A.u=Math.min(1,A.u+dt/A.dur);const e=A.u<.5?4*A.u**3:1-(-2*A.u+2)**3/2,u=A.rev?1-e:e;hgBez(A.P,u,_gP,_gD);
-  const h=Math.atan2(_gD.x,_gD.z),u2=Math.min(1,u+.01);hgBez(A.P,u2,_gP2,_gD2);const ds=_gP.distanceTo(_gP2),dh=Math.atan2(_gD2.x,_gD2.z)-h,T=k.T,wb=Math.abs(T.fz-T.rz)||1;
+ else if(HG.an){const A=HG.an;A.u=Math.min(1,A.u+dt/A.dur);const e=A.u<.5?4*A.u**3:1-(-2*A.u+2)**3/2,u=A.rev?1-e:e;hgPath(A,u,_gP,_gD);
+  const h=Math.atan2(_gD.x,_gD.z),u2=Math.min(1,u+.01);hgPath(A,u2,_gP2,_gD2);const ds=_gP.distanceTo(_gP2),dh=Math.atan2(_gD2.x,_gD2.z)-h,T=k.T,wb=Math.abs(T.fz-T.rz)||1;
   const sp=_gD.length()*(A.u<1?(A.u<.5?12*A.u**2:3*(-2*A.u+2)**2):0)/A.dur;
   k.vf=(A.rev?-1:1)*sp;k.steer=ds>1e-4?clamp(-Math.atan(wb*dh/ds)/(T.steerMax||.4),-1,1):0;hgPut(m.g,k._hgc,_gP,h,k);if(A.u>=1){HG.an=null;k.vf=0;k.steer=0}}
  else{if(!HG.ov)HG.yaw+=orbStep(dt,0);hgPut(m.g,k._hgc,HG.ov?s:{x:0,z:0},HG.ov?HG_H:HG_STH+HG.yaw,k)}

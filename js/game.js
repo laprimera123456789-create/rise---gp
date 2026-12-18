@@ -169,8 +169,8 @@ function pitAuto(k){const p=trk.pit;if(!p||SIM||AUTOP)return;const N=trk.N,i=k.i
  if(!RC.pit&&!RC.box)return;k.pitReq=true;if(RC.pit)k.nextT=tyPick(k);pitGo(k,o)}
 function pitOff(k,i){const p=trk.pit,N=trk.N,ds=trk.ds,lane=p.s*(trk.W/2+9),box=p.s*(p.o-4.2),s=pitS(k,i),sb=p.n-Math.round(pbOff(k)/ds);
  if(k.pitPh===1){if(k.pitI0!=null){const len=Math.max(1,(N-p.n-k.pitI0+N)%N),t=clamp((((i-k.pitI0)+N)%N)/len,0,1);return lerp(k.pitO0,lane,sstep(0,1,t))}const a=N-p.n-Math.round(150/ds);const t=clamp((((i-a)+N)%N)/Math.round(120/ds),0,1);return lerp(trk.lo[i],lane,sstep(0,1,t))}
- if(k.pitPh===2||k.pitPh===3){const d=(sb-s)*ds;return d<32&&d>-5?lerp(lane,box,sstep(0,1,1-d/32)):lane}
- if(k.pitPh===4){const d=(s-sb)*ds;return i>=N-p.n||i<p.n?(d<30?lerp(box,lane,sstep(0,1,d/30)):lane):lerp(lane,trk.lo[i],sstep(0,1,((i-p.n)*ds)/130))}
+ if(k.pitPh===2||k.pitPh===3){const d=(sb-s)*ds,dk=(sb-pitS(k))*ds;return dk<10&&d<10&&d>-5?lerp(lane,box,sstep(0,1,1-d/10)):lane}/* por el carril rápido hasta que el propio auto (no el punto que mira adelante) está a 10 m: así pasa al equipo del box anterior sin rozarlo */
+ if(k.pitPh===4){const d=(s-sb)*ds;return i>=N-p.n||i<p.n?(d<10?lerp(box,lane,sstep(0,1,d/10)):lane):lerp(lane,trk.lo[i],sstep(0,1,((i-p.n)*ds)/130))}
  return trk.lo[i]}
 function pitStop(k){k.pitPh=3;k.pitT=(RC.pit?(k.ai?2.3+rnd()*.9:2.5):.6)+dmPitTime(k);k.vx=k.vz=k.vf=0;if(k===player&&!SIM){snd('pit');flash(RC.pit?L({es:'Cambio de neumáticos',en:'Tyre change'}):L({es:'Cambio de nariz',en:'Nose change'}),1500);updTyreSel()}}
 // estacionar en el box: los últimos metros se guían de forma exacta para que el auto quede centrado y derecho entre las líneas
@@ -178,9 +178,9 @@ function boxPose(k){const p=trk.pit,N=trk.N,i=((N-Math.round(pbOff(k)/trk.ds))%N
  if(!k.bp||k.bp.i!==i||k.bp.t!==trk)k.bp={i,t:trk,x:trk.px[i]+trk.nx[i]*b,z:trk.pz[i]+trk.nz[i]*b,tx:trk.tx[i],tz:trk.tz[i],nx:trk.nx[i],nz:trk.nz[i]};return k.bp}
 function pitPark(k,dt){const B=boxPose(k),dx=k.x-B.x,dz=k.z-B.z;let f=dx*B.tx+dz*B.tz;const e=dx*B.nx+dz*B.nz;
  if(k.pitPh===3){k.x=B.x;k.z=B.z;k.h=Math.atan2(B.tx,B.tz);k.vx=k.vz=k.vf=0;return}
- if(!k.pk){if(f<-18||f>2)return;k.pk=1;k.pkF=Math.min(-.5,f);k.pkE=e;k.pkV=Math.max(3,Math.min(PITV,k.vf))}
+ if(!k.pk){if(f<-10||f>2)return;k.pk=1;k.pkF=Math.min(-.5,f);k.pkE=e;k.pkV=Math.max(3,Math.min(PITV,k.vf))}
  const v=Math.min(k.pkV,Math.max(.9,Math.sqrt(2*5.5*Math.max(0,-f))));f=Math.min(0,f+v*dt);
- const r=f/k.pkF,ee=k.pkE*r*r,de=2*k.pkE*r/k.pkF,dl=Math.hypot(1,de),ux=(B.tx+B.nx*de)/dl,uz=(B.tz+B.nz*de)/dl;
+ const r=f/k.pkF,ee=k.pkE*r*r*r*(r*(6*r-15)+10),de=30*k.pkE*r*r*(r-1)*(r-1)/k.pkF,dl=Math.hypot(1,de),ux=(B.tx+B.nx*de)/dl,uz=(B.tz+B.nz*de)/dl;
  k.x=B.x+B.tx*f+B.nx*ee;k.z=B.z+B.tz*f+B.nz*ee;k.h=Math.atan2(ux,uz);k.vf=v;k.vx=ux*v;k.vz=uz*v;
  if(f>-.05){k.x=B.x;k.z=B.z;k.h=Math.atan2(B.tx,B.tz);k.pk=0;pitStop(k)}}
 function pitInput(k){const p=trk.pit,N=trk.N,ds=trk.ds,i=k.idx,v=Math.max(0,k.vf),s=pitS(k),sb=p.n-Math.round(pbOff(k)/ds),inL=i>=N-p.n||i<p.n;let vt;
@@ -342,6 +342,8 @@ function menuGap(dt){if(MF.s!==cur){MF.s=cur;MF.t=0}if((MF.t-=dt)>0&&MF.G)return
 // lente angosta (teleobjetivo): el auto queda chico-mediano entre el 55 y el 75 % de la altura, por encima del velocímetro, y la pista no se deforma
 const CAMP={f:[[5.1,1.48,10,-.3,46],[4.5,1.28,8,-.28,46],[12.5,5.4,18,.95,56]],kart:[[4.6,1.25,7,-.2,48],[3.7,1.05,5.5,-.18,48],[7.8,3.7,10,.62,56]]},CAMN=['Cámara lejana','Cámara cercana','Cámara de cabina','Cámara de capó','Cámara alta'];
 const _hood=V(),_HF=V(0,.43,-.55),_HK=V(0,.46,-.8);
+/* cámaras a bordo de las fórmulas: cabina (respecto del volante) y cámara T (respecto de su punto en el modelo); pd = cuánto mira hacia abajo a 24 m */
+const OBC={ck:[0,.17,-.32],ckPd:1.8,tc:[0,0,-.06],tcPd:4.2,tcF:58},_tcO=new THREE.Vector3();
 function updCam(dt){raceCam=false;viewOffYT=0;
  if(state==='replay'){repCam(dt);return}
  if(window.PHOTO||state==='podium'){const P=window.PHOTO||{p:POD.cp,t:POD.ct,f:34,s:14};if(cam.view&&cam.view.enabled)cam.clearViewOffset();cam.position.copy(P.p);cam.lookAt(P.t);cam.fov=P.f||40;cam.updateProjectionMatrix();sunAt(P.t.x,P.t.z,P.s||16);sky.position.copy(cam.position);sunSpr.position.copy(cam.position).addScaledVector(SUNV,900);return}
@@ -371,17 +373,20 @@ function updCam(dt){raceCam=false;viewOffYT=0;
   const onb=cm===2||cm===3;
   // a bordo en fórmula: cabina detrás de los ojos con el volante (pantalla, luces y guantes) abajo al centro y el halo arriba;
   // cámara T sobre la toma de aire, alta y atrás, con el halo y la trompa abajo. En karting quedan como estaban.
-  if(onb){const c=F?(cm===2?_hood.set(0,T.swP.y+.21,T.swP.z-.5):Tc.tc?_hood.copy(Tc.tc):_hood.set(0,Tc.cock.y+.33,Tc.cock.z-.74)):cm===2?Tc.cock:_hood.copy(Tc.cock).add(_HK),sh=Math.sin(k.h),ch=Math.cos(k.h);tPos.set(k.x+sh*c.z+ch*c.x,c.y,k.z+ch*c.z-sh*c.x);
-   const pd=F?(cm===2?3:2.2):(cm===2?.3:.55);tLook.set(k.x+sh*24,c.y-pd,k.z+ch*24);
+  if(onb){const c=F?(cm===2?_hood.set(0,T.swP.y+OBC.ck[1],T.swP.z+OBC.ck[2]):(Tc.tc?_hood.copy(Tc.tc):_hood.set(0,Tc.cock.y+.33,Tc.cock.z-.74)).add(_tcO.set(0,OBC.tc[1],OBC.tc[2]))):cm===2?Tc.cock:_hood.copy(Tc.cock).add(_HK),sh=Math.sin(k.h),ch=Math.cos(k.h);tPos.set(k.x+sh*c.z+ch*c.x,c.y,k.z+ch*c.z-sh*c.x);
+   const pd=F?(cm===2?OBC.ckPd:OBC.tcPd):(cm===2?.3:.55);tLook.set(k.x+sh*24,c.y-pd,k.z+ch*24);
    // cabeza del piloto: se va hacia afuera de la curva con la carga lateral (suave; sin vibración aleatoria, que hace temblar el chasis en cuadro)
    const sp=Math.min(1,Math.abs(k.vf)/k.st.vmax),hl=cm===2?k.steer*Math.min(1,sp*1.6)*.04:0;k.hl=(k.hl||0)+(hl-(k.hl||0))*Math.min(1,dt*4);tPos.x+=ch*k.hl;tPos.z-=sh*k.hl}
   else{raceCam=true;// cámaras externas: miran un punto mezcla entre el frente del auto y la trazada más adelante, para ver la curva que viene
    const P=CAMP[F?'f':'kart'][cm===1?1:cm===4?2:0],dist=P[0]+Math.max(0,k.vf)/k.st.vmax*(cm===4?0:.7),h=P[1],la=P[2];
    tPos.set(k.x-fx*dist,h,k.z-fz*dist);const ax=k.x+fx*la,az=k.z+fz*la;tLook.set(ax,P[3],az)}
-  raceCamT+=dt;camRate=raceCamT<1.8?1.6+raceCamT*4:onb?40:cm===4?6:10;viewOffT=0;fovT=(onb?(F?(cm===2?59:50):cm===2?72:66):CAMP[F?'f':'kart'][cm===1?1:cm===4?2:0][4])+Math.max(0,k.vf)/k.st.vmax*(onb?(F?6:10):cm===4?9:5);{const sb=(F?(cm===4?55:40):(cm===4?36:28)),fo=onb?.45:.38;sunAt(k.x+fx*sb*fo,k.z+fz*sb*fo,sb)}
+  raceCamT+=dt;camRate=raceCamT<1.8?1.6+raceCamT*4:onb?40:cm===4?6:10;viewOffT=0;fovT=(onb?(F?(cm===2?59:OBC.tcF):cm===2?72:66):CAMP[F?'f':'kart'][cm===1?1:cm===4?2:0][4])+Math.max(0,k.vf)/k.st.vmax*(onb?(F?6:10):cm===4?9:5);{const sb=(F?(cm===4?55:40):(cm===4?36:28)),fo=onb?.45:.38;sunAt(k.x+fx*sb*fo,k.z+fz*sb*fo,sb)}
   // base del auto: a bordo va abulonada (altura del apoyo y el mismo cabeceo/inclinación del piso que el auto: la cabina queda fija en cuadro);
   // afuera, altura del trazado + asfalto, sin seguir los saltos de los pianos
-  if(onb){const by=k.gy??k.y??0;tPos.y+=by;tLook.y+=by;if(k.gp||k.gr){_gE.set(k.gp||0,k.h,k.gr||0,'YXZ');_gQ.setFromEuler(_gE).multiply(_gQ2.setFromAxisAngle(_gUp,-k.h));_gO.set(k.x,by,k.z);
+  if(onb){const by=k.gy??k.y??0;tPos.y+=by;tLook.y+=by;
+   /* en Alta y Ultra, vibración fina de la cámara a bordo según la velocidad (milímetros): se siente el auto */
+   if(S.set.q<=1&&raceCam!==null){const sp=Math.min(1,Math.abs(k.vf||0)/((k.st&&k.st.vmax)||1)),a=sp*sp*.0032,tt=performance.now()*.001;tPos.y+=a*(Math.sin(tt*71)*.6+Math.sin(tt*43.7)*.4);tPos.x+=a*.45*Math.sin(tt*57.3)}
+   if(k.gp||k.gr){_gE.set(k.gp||0,k.h,k.gr||0,'YXZ');_gQ.setFromEuler(_gE).multiply(_gQ2.setFromAxisAngle(_gUp,-k.h));_gO.set(k.x,by,k.z);
    tPos.sub(_gO).applyQuaternion(_gQ).add(_gO);tLook.sub(_gO).applyQuaternion(_gQ).add(_gO);camUpT.set(0,1,0).applyQuaternion(_gQ)}else camUpT.set(0,1,0)}
   else{const by=(k.y||0)+.03;tPos.y+=by;tLook.y+=by;camUpT.set(0,1,0)}
   k.m.hd.visible=F?!onb:cm!==2;cockKitShow(k.m,F&&onb);camOnb=onb;const ck=F&&cm===2;if(ck!==hudCock){hudCock=ck;$('#hud').classList.toggle('cock',ck)}}}
@@ -416,8 +421,9 @@ function renderMirror(){if(!mirRect||!mirOn()||!player)return;const k=player,c=k
 // la mitad izquierda de la imagen en el espejo izquierdo y la derecha en el derecho (invertidas, como un espejo)
 const mirMat=new THREE.MeshBasicMaterial({map:mirRT.texture,color:0xd8dde2,toneMapped:false,side:THREE.DoubleSide});
 function mirMesh(k){const M=k.T.mir;if(!M)return null;if(k.m.mirG)return k.m.mirG;const P=[],U=[],I=[],w=M.x1-M.x0,y=[M.y0+.004,M.y1-.004],z=M.z-.0015;
- for(const sd of[1,-1]){const b=P.length/3;for(const yy of y)for(const x of[M.x0+.004,M.x1-.004]){const X=x*sd;P.push(X,yy,z);const s=sd>0?.5*(M.x1-x)/w:.5+.5*(x-M.x0)/w;U.push(1-s,.24+.56*(yy-M.y0)/(M.y1-M.y0))}I.push(b,b+1,b+3,b,b+3,b+2)}
- const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setIndex(I);
+ if(M.tri){const T=M.tri;for(let i=0;i<T.length;i+=3){const X=T[i],x=Math.abs(X),yy=T[i+1],s=X>0?.5*(M.x1-x)/w:.5+.5*(x-M.x0)/w;P.push(X,yy,T[i+2]-.002);U.push(1-s,.24+.56*(yy-M.y0)/(M.y1-M.y0))}}
+ else for(const sd of[1,-1]){const b=P.length/3;for(const yy of y)for(const x of[M.x0+.004,M.x1-.004]){const X=x*sd;P.push(X,yy,z);const s=sd>0?.5*(M.x1-x)/w:.5+.5*(x-M.x0)/w;U.push(1-s,.24+.56*(yy-M.y0)/(M.y1-M.y0))}I.push(b,b+1,b+3,b,b+3,b+2)}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));if(I.length)g.setIndex(I);
  const ms=new THREE.Mesh(g,mirMat);ms.visible=false;k.m.b.add(ms);return k.m.mirG=ms}
 function cockMirror(){const k=player;if(!k||!k.m)return;const on=camOnb&&['countdown','race','done','paused'].includes(state)&&!!k.T.mir&&S.set.q<3,ms=on?mirMesh(k):k.m.mirG;if(!ms)return;ms.visible=on;if(!on)return;
  if(mirRect&&mirOn())return;// el retrovisor del HUD ya lo está dibujando
@@ -455,7 +461,16 @@ function towFit(m){if(hudCompact)return Math.min(3,m);const r=$('#tRows'),hud=$(
  let lim=vpH-10;for(const s of ['#wheel','#arrows','#tiltW','#gbx','#bRecen']){const e=$(s);if(!e)continue;const b=lrect(e);if(b.width>0&&b.height>0&&b.left<tw.right&&b.right>tw.left&&b.top>top)lim=Math.min(lim,b.top-8)}
  /* hs incluye la escala con que se ve la torre (en escritorio se dibuja más grande): filas y radio medidas en pantalla */const hs=(parseFloat(getComputedStyle(hud).getPropertyValue('--hs'))||1)*(tw.width/($('#tower').offsetWidth||tw.width)||1);if(radOn())lim-=82*hs;/* lugar para la radio del equipo, debajo de la torre */return clamp(Math.floor((lim-top)/(23*hs)),Math.min(3,m),m)}
 function towLo(pi0,len){return towN>=len?0:clamp(pi0-Math.floor((towN-1)/2),0,len-towN)}
-function sizeTower(){const m=$('#tRows').children.length||karts.length;towN=towFit(m);$('#tRows').style.height=`calc(${towN*23}px*var(--hs))`}
+// sombras de los rivales solo cerca de la cámara: en la largada, 22 autos con su pase de sombras duplicaban los objetos
+// a dibujar (831 por cuadro contra 412 a mitad de carrera); lejos, la sombra de contacto ya los apoya en el piso
+let shcA=0,shcOn=false;const _shF=new THREE.Vector3();function shadCull(dt,on){if(!on&&!shcOn)return;if(on&&(shcA+=dt)<.2)return;shcA=0;shcOn=on;const R2=(S.set.q<=1?30:24)**2,cx=cam.position.x,cz=cam.position.z;
+ /* tampoco proyectan los que quedan detrás de la cámara: su sombra (1-2 m con el sol alto) no puede caer en pantalla */cam.getWorldDirection(_shF);const fl=Math.hypot(_shF.x,_shF.z)||1,fx=_shF.x/fl,fz=_shF.z/fl;
+ for(const k of karts){const m=k.m;if(k===player||!m||!m.g)continue;if(!m.shL){m.shL=[];m.g.traverse(x=>{if(x.isMesh&&x.castShadow)m.shL.push(x)})}
+  const dx=k.x-cx,dz=k.z-cz,w=!on||dx*dx+dz*dz<R2*(m.shO?1.2:1)&&dx*fx+dz*fz>(m.shO?-8:-6);if(w!==m.shO){m.shO=w;for(const x of m.shL)x.castShadow=w}}}
+// en la cuenta regresiva nadie se mueve: el mapa de sombras se dibuja cada medio segundo o cuando el sol cambia de lugar
+let shfT=0,shfP=null;function shadFreeze(dt){if(state!=='countdown'){if(shfP){shfP=null;R.shadowMap.autoUpdate=true}return}
+ R.shadowMap.autoUpdate=false;const p=sun.position;if(!shfP||(shfT+=dt)>.5||Math.abs(p.x-shfP.x)+Math.abs(p.y-shfP.y)+Math.abs(p.z-shfP.z)>.001){shfT=0;shfP=(shfP||new THREE.Vector3()).copy(p);R.shadowMap.needsUpdate=true}}
+function sizeTower(){const m=$('#tRows').children.length||karts.length;towN=Math.min(5,towFit(m));/* como máximo 5 filas alrededor tuyo: queda lugar para la radio */$('#tRows').style.height=`calc(${towN*23}px*var(--hs))`}
 const HD={};const setT=(id,v)=>{if(HD[id]!==v){HD[id]=v;$(id).textContent=v}};
 // en pantallas bajas la torre muestra al de adelante, a vos y al de atrás, con la distancia relativa a vos
 let towT=0;function updTower(){const rk=ranking(),lead=rk[0],pi0=rk.indexOf(player),avg=player.st.vmax*.72;const lo=towLo(pi0,rk.length);

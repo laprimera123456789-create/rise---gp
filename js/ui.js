@@ -53,9 +53,9 @@ document.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;co
 document.addEventListener('pointerdown',e=>{if(ORB.id!==null||e.button>0||!e.isPrimary)return;const t=e.target,c=t&&t.classList;
  if(!(t===document.body||t.id==='gl'||c&&(c.contains('frame')||c.contains('main'))))return;const f=t.closest&&t.closest('.frame');if(f&&f.id!==cur)return;
  const tg=state==='garage'&&HG.on?(!HG.ov&&!HG.an?'yaw':null):orbState()?'orbit':null;if(!tg)return;
- ORB.id=e.pointerId;ORB.x=e.clientX;ORB.t=performance.now();ORB.v=0;ORB.idle=0;ORB.tgt=tg;ORB.dist=0});
-document.addEventListener('pointermove',e=>{if(e.pointerId!==ORB.id)return;const now=performance.now(),dtm=Math.max(8,now-ORB.t)/1000,d=(e.clientX-ORB.x)*clamp(6.5/vpW,.0045,.011);
- ORB.dist+=Math.abs(e.clientX-ORB.x);ORB.x=e.clientX;ORB.t=now;if(ORB.tgt==='yaw')HG.yaw+=d;else orbit+=d;ORB.v=ORB.v*.5+d/dtm*.5});
+ ORB.id=e.pointerId;ORB.x=lpt(e).x;ORB.t=performance.now();ORB.v=0;ORB.idle=0;ORB.tgt=tg;ORB.dist=0});
+document.addEventListener('pointermove',e=>{if(e.pointerId!==ORB.id)return;const now=performance.now(),dtm=Math.max(8,now-ORB.t)/1000,lx=lpt(e).x,d=(lx-ORB.x)*clamp(6.5/vpW,.0045,.011);
+ ORB.dist+=Math.abs(lx-ORB.x);ORB.x=lx;ORB.t=now;if(ORB.tgt==='yaw')HG.yaw+=d;else orbit+=d;ORB.v=ORB.v*.5+d/dtm*.5});
 const orbEnd=e=>{if(e.pointerId!==ORB.id)return;if(performance.now()-ORB.t>90)ORB.v=0;ORB.v=clamp(ORB.v,-7,7);ORB.id=null;ORB.idle=0;
  if(!S.set.spun&&ORB.dist>40){S.set.spun=1;save();document.documentElement.classList.add('spun')}};
 document.addEventListener('pointerup',orbEnd);document.addEventListener('pointercancel',orbEnd);
@@ -106,7 +106,7 @@ SCR.menu={act(e){if(tileBusy)return;tileBusy=true;audioInit();snd('ok');const g=
   errStep('menú '+(g||''));try{go()}catch(err){console.error(err);if(window.errNote){errNote(err,'menú');errToast(L({es:'No se pudo abrir esa pantalla. Probá de nuevo.',en:"That screen couldn't open. Try again."}))}}errStepEnd();
   setTimeout(()=>{tileBusy=false},650)}};
 function renderMenu(){const c=S.car,st=S.set.steer,rec=Object.keys(S.best).length;
- const sub={career:c?`${CATS[c.ci].n}, temporada ${c.season}, fecha ${Math.min(c.round+1,c.tracks.length)} de ${c.tracks.length}`:'Del Kart Cadete a la Fórmula Mundial',
+ const sub={career:c?(c.round>=c.tracks.length?L({es:`${CATS[c.ci].n}, temporada ${c.season} terminada`,en:`${tr(CATS[c.ci].n)}, season ${c.season} complete`}):`${CATS[c.ci].n}, temporada ${c.season}, fecha ${Math.min(c.round+1,c.tracks.length)} de ${c.tracks.length}`):'Del Kart Cadete a la Fórmula Mundial',
   race:L({es:`${CATS.length} categorías, ${TRACKS.length} circuitos`+(rec?`, ${rec} récords tuyos`:''),en:`${CATS.length} categories, ${TRACKS.length} tracks`+(rec?`, ${rec} of your records`:'')}),
   garage:L({es:'Mejoras y pintura de tus autos',en:'Upgrades and paint for your cars'}),pilot:`${pilName()}, número ${S.pilot.num}`,settings:'Controles, cámara, sonido y gráficos'};
  for(const k in sub){const e=$('#ts_'+k);if(e)e.textContent=sub[k]}document.documentElement.classList.toggle('spun',!!S.set.spun);
@@ -161,6 +161,8 @@ function storyNext(){snd('ok');if(story.i<story.pages.length-1){story.i++;render
 $('#bStory').onclick=storyNext;
 SCR.story={ok:storyNext};
 function openCareer(fromMenu){
+ /* temporada terminada sin pasar por «Siguiente» (por ejemplo, volviendo al menú desde los resultados de la última fecha): va al cierre de temporada en vez de buscar una fecha que no existe */
+ if(S.car&&S.car.round>=S.car.tracks.length){careerNext();return}
  if(S.car){S.car.dates=S.car.dates||[];S.car.flags=S.car.flags||[]}
  if(!S.car){newSeason(0,1);const go=()=>{preview(0,S.car.tracks[0],carTod(S.car),1);openIntro(()=>openStory(storyIntro(),()=>through(()=>openPilot(true))))};through(go);return}
  const go=()=>{errStep('modo historia: armar pista y auto');preview(S.car.ci,S.car.tracks[S.car.round],carTod(S.car),1);if(S.car.offers&&!S.car.team){errStep('modo historia: ofertas');openOffers();return}errStep('modo historia: pantalla');state='career';renderCareer();show('career')};

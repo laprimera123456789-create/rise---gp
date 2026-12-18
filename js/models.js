@@ -237,17 +237,43 @@ function flatten(parts,mark){const vc=[],out={};for(const k in parts){if(PERCAR.
 const vcMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.4,metalness:.04,envMapIntensity:.8});
 // nariz y alerón delantero como pieza aparte (se dobla, se pierde y se cambia en boxes): triángulos por delante de zc
 // la nariz es lo que está por delante de zc, más toda pieza suelta (alerón, flaps, placas) que quede entera delante de zw
-function splitNose(geos,zc,zw){const A={},B={};for(const k in geos){const g0=geos[k],g=g0.index?g0.toNonIndexed():g0,p=g.attributes.position,n=p.count/3,ka=[],kb=[];
+function splitNose(geos,zc,zw){const A={},B={},cp=[];for(const k in geos){const g0=geos[k],g=g0.index?g0.toNonIndexed():g0,p=g.attributes.position,n=p.count/3;
   const par=new Int32Array(n).map((_,i)=>i),fd=i=>{while(par[i]!==i)i=par[i]=par[par[i]];return i},vk=new Map();
   for(let t=0;t<n;t++)for(let v=0;v<3;v++){const q=t*3+v,key=Math.round(p.getX(q)*2e3)+','+Math.round(p.getY(q)*2e3)+','+Math.round(p.getZ(q)*2e3),o=vk.get(key);if(o===undefined)vk.set(key,t);else{const a=fd(o),b=fd(t);if(a!==b)par[a]=b}}
   const mn=new Map();for(let t=0;t<n;t++){const r=fd(t),z=Math.min(p.getZ(t*3),p.getZ(t*3+1),p.getZ(t*3+2));if(!(mn.get(r)<=z))mn.set(r,z)}
-  for(let t=0;t<n;t++){const z=(p.getZ(t*3)+p.getZ(t*3+1)+p.getZ(t*3+2))/3;(z>zc||mn.get(fd(t))>zw?kb:ka).push(t)}
-  if(!kb.length){A[k]=g0;continue}if(!ka.length){B[k]=g0;continue}
-  const sub=tr=>{const h=new THREE.BufferGeometry();for(const nm in g.attributes){const at=g.attributes[nm],sz=at.itemSize,src=at.array,dst=new src.constructor(tr.length*3*sz);tr.forEach((t,i)=>dst.set(src.subarray(t*3*sz,(t+1)*3*sz),i*3*sz));h.setAttribute(nm,new THREE.BufferAttribute(dst,sz,at.normalized))}h.computeBoundingSphere();return h};
-  A[k]=sub(ka);B[k]=sub(kb)}return[A,B]}
+  // las piezas enteras delante del eje (alerón, flaps, derivas) van con la nariz; lo que cruza el plano zc se corta justo ahí:
+  // borde recto en los dos lados (antes quedaba un serrucho de triángulos enteros) y el contorno del corte arma las tapas
+  const nm=Object.keys(g.attributes),at=nm.map(q=>g.attributes[q]),oa=nm.map(()=>[]),ob=nm.map(()=>[]);
+  const em=(o,qa,qb,f)=>{for(let i=0;i<at.length;i++){const s=at[i].array,z=at[i].itemSize;for(let c=0;c<z;c++){const w=s[qa*z+c];o[i].push(qb<0?w:w+(s[qb*z+c]-w)*f)}}};
+  for(let t=0;t<n;t++){const q=t*3,z0=p.getZ(q),z1=p.getZ(q+1),z2=p.getZ(q+2);
+   if(mn.get(fd(t))>zw||z0>zc&&z1>zc&&z2>zc){for(let v=0;v<3;v++)em(ob,q+v,-1);continue}
+   if(z0<=zc&&z1<=zc&&z2<=zc){for(let v=0;v<3;v++)em(oa,q+v,-1);continue}
+   const s=[z0>zc,z1>zc,z2>zc],l=s[1]===s[2]?0:s[0]===s[2]?1:2,a=q+l,b=q+(l+1)%3,c=q+(l+2)%3,za=p.getZ(a),fb=(zc-za)/(p.getZ(b)-za),fc=(zc-za)/(p.getZ(c)-za),L=s[l]?ob:oa,Q=s[l]?oa:ob;
+   em(L,a,-1);em(L,a,b,fb);em(L,a,c,fc);em(Q,a,b,fb);em(Q,b,-1);em(Q,c,-1);em(Q,a,b,fb);em(Q,c,-1);em(Q,a,c,fc);
+   const xa=p.getX(a),ya=p.getY(a),xb=xa+(p.getX(b)-xa)*fb,yb=ya+(p.getY(b)-ya)*fb,xc=xa+(p.getX(c)-xa)*fc,yc=ya+(p.getY(c)-ya)*fc;if(Math.abs(xb)<.45&&Math.abs(xc)<.45)cp.push(xb,yb,xc,yc)}
+  const mk=o=>{const h=new THREE.BufferGeometry();at.forEach((a,i)=>{const C=a.array.constructor,d=new C(o[i].length);if(C===Float32Array||C===Float64Array)d.set(o[i]);else for(let j=0;j<d.length;j++)d[j]=Math.round(o[i][j]);h.setAttribute(nm[i],new THREE.BufferAttribute(d,a.itemSize,a.normalized))});h.computeBoundingSphere();return h};
+  if(!ob[0].length){A[k]=g0;continue}if(!oa[0].length){B[k]=g0;continue}A[k]=mk(oa);B[k]=mk(ob)}
+ // tapas del corte (mamparo): envolvente convexa del contorno; en el auto mira adelante y en la nariz hacia atrás. Con la nariz puesta quedan dentro de la carcasa
+ const ck=['carbon','black','dark'].find(q=>geos[q]);
+ if(ck&&cp.length>=12){const P=[];for(let i=0;i<cp.length;i+=2)P.push([cp[i],cp[i+1]]);P.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+  const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]),lw=[],up=[];
+  for(const q of P){while(lw.length>1&&cr(lw[lw.length-2],lw[lw.length-1],q)<=0)lw.pop();lw.push(q)}
+  for(let i=P.length-1;i>=0;i--){const q=P[i];while(up.length>1&&cr(up[up.length-2],up[up.length-1],q)<=0)up.pop();up.push(q)}
+  const H=lw.slice(0,-1).concat(up.slice(0,-1));let ar=0;for(let i=0;i<H.length;i++){const a=H[i],b=H[(i+1)%H.length];ar+=a[0]*b[1]-b[0]*a[1]}
+  if(H.length>=3&&ar>8e-4){const cx=H.reduce((s,q)=>s+q[0],0)/H.length,cy=H.reduce((s,q)=>s+q[1],0)/H.length,tb=[],tn=[];
+   for(let i=0;i<H.length;i++){const a=H[i],b=H[(i+1)%H.length];tb.push(cx,cy,zc,a[0],a[1],zc,b[0],b[1],zc);tn.push(cx,cy,zc,b[0],b[1],zc,a[0],a[1],zc)}
+   const tp=geos[ck],cap=(g1,pos,dz)=>{const g=g1?(g1.index?g1.toNonIndexed():g1):null,h=new THREE.BufferGeometry(),nv=pos.length/3;
+    for(const q in tp.attributes){const a=tp.attributes[q],sz=a.itemSize,C=a.array.constructor,src=g&&g.attributes[q]?g.attributes[q].array:new C(0),d=new C(src.length+nv*sz);d.set(src);
+     const sc=!a.normalized?1:C===Int8Array?127:C===Int16Array?32767:C===Uint8Array?255:C===Uint16Array?65535:1;
+     for(let v=0;v<nv;v++){const o=src.length+v*sz;if(q==='position')for(let c=0;c<Math.min(3,sz);c++)d[o+c]=pos[v*3+c];else if(q==='normal'&&sz>=3)d[o+2]=dz*sc}
+     h.setAttribute(q,new THREE.BufferAttribute(d,sz,a.normalized))}h.computeBoundingSphere();return h};
+   A[ck]=cap(A[ck],tb,1);B[ck]=cap(B[ck],tn,-1)}}
+ return[A,B]}
 // espejos: caja de la cara del vidrio (mira hacia el piloto, z mínima) a cada lado
 function glbMir(g){if(!g)return null;const p=g.attributes.position;let x0=9,x1=0,y0=9,y1=-9,z=9;for(let i=0;i<p.count;i++){const x=Math.abs(p.getX(i));if(x<.25)continue;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,p.getY(i));y1=Math.max(y1,p.getY(i));z=Math.min(z,p.getZ(i))}
- return x1>x0?{x0,x1,y0,y1,z}:null}
+ // los triángulos reales del vidrio de cada espejo: la imagen de atrás se proyecta justo sobre ellos (el vidrio está inclinado)
+ const ix=g.index,n=ix?ix.count:p.count,tri=[];for(let t=0;t+2<n;t+=3){const v=ix?[ix.getX(t),ix.getX(t+1),ix.getX(t+2)]:[t,t+1,t+2];if(v.some(i=>Math.abs(p.getX(i))<.25))continue;for(const i of v)tri.push(p.getX(i),p.getY(i),p.getZ(i))}
+ return x1>x0?{x0,x1,y0,y1,z,tri:tri.length?new Float32Array(tri):null}:null}
 // fórmula de Blender; los modelos nuevos traen en los extras del nodo body (fmeta) el centro del casco, el del volante y el pivote del alerón móvil
 function buildGlbT(ci,lo){const c=CATS[ci],P=c.car,sc=GLB[c.id+(lo?'_lo':'')],mark=['tyreY','tyreR','tyreW'][ci%3];
  const part=n=>{const p=glbPart(sc,n);return lo?flatten(p,mark):p},bd=sc.getObjectByName('body'),FM=bd&&bd.userData&&bd.userData.fmeta;

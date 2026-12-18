@@ -488,6 +488,7 @@ html.h380 #pilot .scats .tx small{display:none!important}html.h380 #pilot .scats
 .enter.dim::before,.enter.dim2::before,.enter.scrimG::before,.enter.scrimP::before,.enter.scrimQ::before,.enter.scrim::before,.enter.scrim2::before,.enter.low::before{animation:inF .3s both}
 .leave{display:flex}.leave>*{animation:outL .16s ease-in both}.leave::before{animation:inF .16s reverse both}
 /* HUD de manejo */
+#vig{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:0;transition:opacity .5s;background:radial-gradient(ellipse 120% 100% at 50% 46%,transparent 55%,rgba(0,0,0,.32) 100%)}html.vigon #vig{opacity:1}/* viñeteado de lente en Alta y Ultra */
 #hud{pointer-events:none;padding:max(10px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
 #hud.enter>*{animation:inF .5s both .2s}
 #tower{position:absolute;left:max(14px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));width:calc(178px*var(--hs));font:600 calc(13.5px*var(--hs))/1 var(--fd)}
@@ -685,7 +686,7 @@ body.touch #dash{bottom:max(2px,env(safe-area-inset-bottom))}
 .mmx:has(#tsel.on) #pitG{display:none}
 /* celular: el tiempo de vuelta arriba al centro; récord y medalla solo al pasar por la línea; sectores y diferencia en las sesiones a solas */
 body.touch #hBest,body.touch #hTarget{display:none}body.touch #timer.xo #hBest,body.touch #timer.xo #hTarget{display:inline-flex}
-body.touch #hud:not(.solo) #secs,body.touch #hud:not(.solo) #hDelta{display:none}
+#hud:not(.solo) #secs,body.touch #hud:not(.solo) #hDelta{display:none}
 #hud.cd #timer,#hud.cd #secs{opacity:0}
 #timer,#secs{transition:opacity .3s}
 
@@ -904,7 +905,7 @@ function lrect(el){const r=el.getBoundingClientRect();if(!ROT)return r;const W=i
 const lpt=e=>ROT?{x:e.clientY,y:innerWidth-e.clientX}:{x:e.clientX,y:e.clientY};
 txFit();layoutVP();setTimeout(()=>{const t=TXS;txFit();if(Math.abs(TXS-t)>.02&&window.resize)resize()},1800);
 </script>
-<canvas id="gl"></canvas>
+<canvas id="gl"></canvas><div id="vig" aria-hidden="true"></div>
 <div id="fade"></div>
 
 <section id="load" class="frame on"><div class="ld"><img class="ldlogo" src="img/logo.svg" alt="Rise GP"><div class="lb"><i id="ldp"></i></div><span id="ldt">Cargando el motor 3D</span></div></section>

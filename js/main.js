@@ -5,10 +5,12 @@ let lastT=performance.now(),audState='',fpsAcc=0,fpsN=0,fpsLow=0,dynS=1,dynA=0,d
 // cambiar el tamaño del lienzo cuesta un cuadro, así que se hace pocas veces y nunca en las curvas de los primeros segundos
 // cada calidad tiene su meta: Ultra se acepta a 30-45 cuadros y nunca baja de 85 % de resolución (si se ablanda, se ve peor que Alta,
 // que era justo la queja); Alta apunta a 40 y Media/Baja a 50, que pueden bajar más porque su gracia es la fluidez
-const DYN=[{lo:28,hi:42,min:.85},{lo:40,hi:52,min:.75},{lo:50,hi:58,min:.6},{lo:50,hi:58,min:.6}];
-let dynLo=0;function dynRes(dt){if(raceT<4)return;dynA+=dt;dynN++;if(dynA<2)return;const fps=dynN/dynA;dynA=0;dynN=0;let n=dynS;const D=DYN[S.set.q]||DYN[2],c30=S.set.fps60===false,lo=c30?Math.min(27,D.lo):D.lo,hi=c30?Math.min(29,D.hi):D.hi;
- if(dynS<D.min)n=D.min;else if(fps<lo){if(++dynLo>=2){dynLo=0;n=Math.max(D.min,dynS-.05)}}else dynLo=0;
- if(fps>hi&&dynS<1){if(++dynHi>=4){dynHi=0;n=Math.min(1,dynS+.05)}}else dynHi=0;if(n!==dynS){dynS=n;R.setPixelRatio(PR*dynS);fxResize()}}
+/* resolución dinámica: en todas las calidades se cuida primero la fluidez (50 fps o más); Ultra y Alta bajan nitidez antes que fps */
+const DYN=[{lo:50,hi:57,min:.6},{lo:51,hi:57,min:.6},{lo:54,hi:59,min:.62},{lo:54,hi:59,min:.6}];let dynW=0,vigOn=false;
+let dynLo=0;function dynRes(dt){if((dynW+=dt)<1.2)return;dynA+=dt;dynN++;if(dynA<1)return;const fps=dynN/dynA;dynA=0;dynN=0;let n=dynS;const D=DYN[S.set.q]||DYN[2],c30=S.set.fps60===false,lo=c30?Math.min(27,D.lo):D.lo,hi=c30?Math.min(29,D.hi):D.hi;
+ /* baja de una, en proporción a lo que falta (los píxeles van con el cuadrado de la escala); sube de a poco */
+ if(dynS<D.min)n=D.min;else if(fps<lo){dynLo=0;n=Math.max(D.min,Math.round(dynS*clamp(Math.sqrt(fps/(hi+1)),.75,.96)*100)/100)}else dynLo=0;
+ if(fps>hi&&dynS<1){if(++dynHi>=4){dynHi=0;n=Math.min(1,dynS+.04)}}else dynHi=0;if(n!==dynS){dynS=n;R.setPixelRatio(PR*dynS);fxResize();dynW=.4/* no medir el tirón del cambio */}}
 const _cr=V(),_cf=V();
 // pantallas de 120 Hz o más: en celular se dibuja un cuadro sí y otro no (60 por segundo). La física va aparte a 120 Hz,
 // así que el manejo no cambia, y el teléfono gasta la mitad de batería y calienta menos (lo que más tira abajo el rendimiento al rato de jugar)
@@ -42,9 +44,10 @@ function frame(now){requestAnimationFrame(frame);
   else if(rp&&!REP.pause){const k=karts[REP.ki]||player;cam.getWorldDirection(_cf);_cr.crossVectors(_cf,UP).normalize();audioFrame(dt,k,karts.filter(o=>o!==k),cam.position,_cr,_cf,0);audState='race'}
   else if(state==='garage'){if(audState!=='garage'){audioQuiet();audioVehicle(player.ci);audState='garage'}blip=Math.max(0,blip-dt*1.8);audioIdle(player,blip*blip)}
   else if(audState!=='quiet'){audioQuiet();audState='quiet'}}
- if(window.stuSync)stuSync();rimUpd();cockMirror();drawScene();renderMirror();
+ if(window.stuSync)stuSync();rimUpd();cockMirror();shadFreeze(dt);drawScene();renderMirror();
  // calidad adaptativa: si el teléfono no llega a 40 cuadros sostenidos, baja un escalón una sola vez
- if(racing&&state==='race'&&!document.hidden)dynRes(dt);
+ if(racing&&(state==='race'||state==='countdown')&&!document.hidden)dynRes(dt);else dynW=0;shadCull(dt,racing&&(state==='race'||state==='countdown'));/* también en la largada, que es lo más pesado */
+ {const vq=S.set.q<=1&&racing&&(state==='race'||state==='countdown');if(vq!==vigOn){vigOn=vq;document.documentElement.classList.toggle('vigon',vq)}}
  if(racing&&state==='race'){fpsAcc+=dt;fpsN++;if(fpsAcc>4){const fps=fpsN/fpsAcc;fpsAcc=0;fpsN=0;if(fps<[24,30,38][S.set.q]&&S.set.q<3&&fpsLow<1){fpsLow++;S.set.q++;save();applyQualityLive(false);flash('Calidad gráfica ajustada para más fluidez',1600)}}}}
 
 /* ================= arranque ================= */
