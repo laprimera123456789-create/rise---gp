@@ -46,23 +46,22 @@ function stuSync(){const w=stuWanted();if(HG.on&&state!=='garage')hgExit();
  else if(STU.on){STU.on=false;if(STU.car&&STU.car.parent===STU.sc){STU.sc.remove(STU.car);if(player&&STU.car===player.m.g)scene.add(STU.car)}STU.car=null}
  msSync()}
 function stuScene(){return STU.on?STU.sc:scene}
-function stuResize(){if(STU.refl){stuReflOff();stuRefl()}if(MS.rf){msReflOff();msRefl()}}
+function stuResize(){if(STU.refl){stuReflOff();stuRefl()}}
 
 /* ---------- escenario del menú: recta principal al caer el sol ----------
    En el menú, la carga y los ajustes el auto no está en el estudio gris: está parado en la grilla de una recta principal al
    atardecer, con la tribuna techada a la derecha, los boxes a la izquierda, torres de luz encendidas, el pórtico de largada
    adelante y el sol bajo al fondo de la recta. Todo es geometría simple y texturas dibujadas en canvas (lo único que se baja
    es el logo de img/). El cielo es la foto de la tarde teñida en el shader: la foto pone las nubes y el shader los colores.
-   El asfalto está mojado: en Ultra y Alta refleja la escena con un espejo (el mismo módulo del estudio) que el material del
-   piso mezcla según lo mojado y el ángulo; en Media y Baja refleja solo el cielo del mapa de entorno.
+   El asfalto está seco: mate, con la foto y el relieve de la piedra; no hay espejo (la escena se dibuja una sola vez).
    Coordenadas locales: el auto en el origen mirando a +z y el sol hacia -z; el grupo copia la posición y el rumbo del auto.
    La pista va de x=-4,8 a x=9,6 (el auto larga del lado izquierdo de la grilla); la largada está en z=24. */
-const MS={g:null,on:false,env:null,envH:null,rf:null,sky:null,gnd:null,sun:null,fog:null,exp:1.04,logo:null,cv:[],q:-1,a0:.42,snap:0,pl:null};
+const MS={g:null,on:false,env:null,envH:null,sky:null,gnd:null,sun:null,fog:null,exp:1.04,logo:null,cv:[],q:-1,a0:.42,snap:0,pl:null};
 const MS_ST=['menu','qmode','load','settings'];
 const MS_SUN=new THREE.Vector3(-.12,0,-1).normalize();
 const MSU={uSunL:{value:new THREE.Vector3(0,.16,-1)},uPh:{value:0},uZen:{value:C(0x0b1024)},uHigh:{value:C(0x2a2346)},uHorA:{value:C(0x5a3a46)},
  uHorS:{value:C(0xff8838)},uClD:{value:C(0x2a2230)},uClL:{value:C(0xffa45c)},uSunC:{value:C(0xfff2d0)},uFogS:{value:new THREE.Color(0x7a4229)},
- uFogD:{value:new THREE.Vector3(0,0,-1)},tRfl:{value:null},uTM:{value:new THREE.Matrix4()},uSlot:{value:3}};
+ uFogD:{value:new THREE.Vector3(0,0,-1)},uSlot:{value:3}};
 const msWanted=()=>STU.on&&MS_ST.includes(state);
 // niebla que toma el color del cielo de cada lado: anaranjada hacia el sol, morada del otro (va después de la curva de tono, en sRGB)
 function msFog(m,key,extra){m.onBeforeCompile=sh=>{if(extra)extra(sh);sh.uniforms.uFogS=MSU.uFogS;sh.uniforms.uFogD=MSU.uFogD;
@@ -84,38 +83,38 @@ function msSkyMat(){const m=new THREE.MeshBasicMaterial({side:THREE.BackSide,fog
   sh.vertexShader=sh.vertexShader.replace('void main() {','varying vec3 vSD;\nvoid main() {\nvSD=position;');
   sh.fragmentShader=sh.fragmentShader.replace('void main() {','uniform vec3 uSunL,uZen,uHigh,uHorA,uHorS,uClD,uClL,uSunC;uniform float uPh;varying vec3 vSD;\nvoid main() {')
    .replace('#include <map_fragment>','#include <map_fragment>\n'+MS_SKYF)};return m}
-// piso: asfalto con charcos (mancha de ruido), pintura de bordes, calle de boxes, largada a cuadros y la grilla (la línea del
-// auto queda justo delante de su trompa: uSlot); con espejo, el reflejo se toma con el desvío del relieve y un desenfoque de 4 muestras
-const MS_GDECL=`uniform sampler2D uMac;uniform float uSlot;varying vec2 vTL;float mW,mPt;
-#ifdef USE_RFL
-uniform sampler2D tRfl;varying vec4 vRf;
-#endif
+// piso: asfalto SECO. Una pista seca es mate: la luz se dispersa en la piedra, no devuelve imágenes. Nada de espejo ni de charcos: foto de asfalto
+// a dos escalas (así no se ve la repetición), relieve de la piedra, manchas de desgaste, junta entre pasadas de la terminadora, goma de las
+// largadas detrás de cada casillero y pintura gastada (bordes, calle de boxes, largada a cuadros y la grilla: la línea del auto va en uSlot)
+const MS_GDECL=`uniform sampler2D uMac;uniform float uSlot;varying vec2 vTL;float mPt,mRb;
 float msL(float d,float w,float f){return 1.-smoothstep(w-f,w+f,d);}
+float msRb(vec2 q,float f){float a=abs(abs(q.x)-.63),t=1.-smoothstep(.07,.15+f,a),z=smoothstep(-3.4,-2.2,q.y)*(1.-smoothstep(1.5,13.,q.y));return t*z;}
 `;
 const MS_GMAP=`{vec2 p=vTL,f=fwidth(p)*.8+.003;
- float mv=texture2D(uMac,p*.013).r*.6+texture2D(uMac,p*.0037+.31).r*.4;diffuseColor.rgb*=clamp(1.+(mv-.5)*1.3,.68,1.3);
- mW=smoothstep(.34,.6,texture2D(uMac,p*.021+.17).r*.6+texture2D(uMac,p*.067+.63).r*.4);
+ float k1=texture2D(uMac,p*.013).r,k2=texture2D(uMac,p*.0037+.31).r,k3=texture2D(uMac,p*.071+.63).r,mv=k1*.6+k2*.4;
+#ifdef USE_MAP
+ {vec2 q=mat2(.848,-.53,.53,.848)*p*.171+.37;vec3 b=mapTexelToLinear(texture2D(map,q)).rgb;diffuseColor.rgb=mix(diffuseColor.rgb,diffuse*b,smoothstep(.35,.65,k3)*.6);}
+#endif
+ diffuseColor.rgb*=clamp(1.+(mv-.5)*1.1+(k3-.5)*.35,.7,1.3);
+ float jt=msL(abs(p.x-2.4+(k3-.5)*.05),.012,f.x)*.45+msL(abs(p.x+7.2),.012,f.x)*.35;diffuseColor.rgb*=1.-jt;
  float pt=max(max(msL(abs(p.x+4.8),.15,f.x),msL(abs(p.x-9.6),.15,f.x)),msL(abs(p.x+9.7),.1,f.x));
  float gz=p.y-uSlot,gl=gz-16.*floor(gz/16.+.5),gr=gz-8.-16.*floor((gz-8.)/16.+.5),q=p.x-4.8;
  float gb=max(msL(abs(gl),.07,f.y)*step(abs(p.x),1.3)+msL(abs(abs(p.x)-1.3),.07,f.x)*step(-1.5,gl)*step(gl,0.),
   msL(abs(gr),.07,f.y)*step(abs(q),1.3)+msL(abs(abs(q)-1.3),.07,f.x)*step(-1.5,gr)*step(gr,0.));
- mPt=clamp(max(pt,gb*step(p.y,22.)*step(-140.,p.y)),0.,1.)*(.55+.45*smoothstep(.22,.5,mv));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.4),mPt);
+ mRb=max(msRb(vec2(p.x+(k1-.5)*.12,gl),f.x),msRb(vec2(q+(k2-.5)*.12,gr),f.x))*step(p.y,34.)*(.45+.55*smoothstep(.3,.62,k3));
+ float ln=(msL(abs(p.x-.2),1.5,.9)+msL(abs(p.x-4.9),1.5,.9))*.16*(.6+.8*k1);diffuseColor.rgb*=1.-ln;
+ mPt=clamp(max(pt,gb*step(p.y,22.)*step(-140.,p.y)),0.,1.)*(.5+.5*smoothstep(.2,.52,mv))*(.72+.28*smoothstep(.3,.6,k3));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.42),mPt);
  float sl=msL(abs(p.y-24.),.6,f.y)*step(-4.8,p.x)*step(p.x,9.6),ck=mod(floor((p.x+4.8)/.6)+floor((p.y-23.4)/.6),2.);
- diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.42),vec3(.025),ck),sl);mPt=max(mPt,sl);diffuseColor.rgb*=mix(1.,.42,mW*(1.-.5*mPt));}`;
-const MS_GRFL=`reflectedLight.indirectSpecular*=mix(.3,.8,mW)*(1.-.4*mPt);reflectedLight.directSpecular*=mix(.12,.6,mW);
-#ifdef USE_RFL
-{vec2 ru=vRf.xy/vRf.w+(normal-normalize(vNormal)).xy*.05;float o=.0026+.006*(1.-mW);
- vec3 rc=sRGBToLinear(texture2D(tRfl,ru+vec2(o,0.))).rgb+sRGBToLinear(texture2D(tRfl,ru-vec2(o,0.))).rgb+sRGBToLinear(texture2D(tRfl,ru+vec2(0.,o*1.7))).rgb+sRGBToLinear(texture2D(tRfl,ru-vec2(0.,o*1.7))).rgb;
- float fr=.04+.96*pow(1.-saturate(dot(normalize(vViewPosition),normal)),5.);
- reflectedLight.indirectSpecular=mix(reflectedLight.indirectSpecular,rc*.3*fr,mix(.2,.92,mW)*(1.-.6*mPt));}
-#endif`;
-function msGroundMat(){const m=msFog(new THREE.MeshStandardMaterial({color:C(0x77797d),roughness:.9,metalness:0}),'gnd',sh=>{
-  sh.uniforms.uMac={value:texMacro};sh.uniforms.uSlot=MSU.uSlot;sh.uniforms.tRfl=MSU.tRfl;sh.uniforms.uTM=MSU.uTM;
-  sh.vertexShader=sh.vertexShader.replace('void main() {','varying vec2 vTL;\n#ifdef USE_RFL\nuniform mat4 uTM;varying vec4 vRf;\n#endif\nvoid main() {')
-   .replace('#include <uv_vertex>','#include <uv_vertex>\nvTL=vec2(position.x,-position.y);\n#ifdef USE_UV\nvUv=vTL/3.4;\n#endif\n#ifdef USE_RFL\nvRf=uTM*vec4(position,1.);\n#endif');
+ diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.42),vec3(.025),ck),sl);mPt=max(mPt,sl);diffuseColor.rgb*=1.-.62*mRb;}`;
+// brillo de un piso seco: casi nada del entorno y un resto de luz directa a ras (la goma y la pintura, apenas más lisas que la piedra)
+const MS_GRFL=`reflectedLight.indirectSpecular*=.14+.1*max(mPt,mRb);reflectedLight.directSpecular*=.22+.2*max(mPt,mRb);`;
+function msGroundMat(){const m=msFog(new THREE.MeshStandardMaterial({color:C(0x898a8d),roughness:1,metalness:0}),'gnd',sh=>{
+  sh.uniforms.uMac={value:texMacro};sh.uniforms.uSlot=MSU.uSlot;
+  sh.vertexShader=sh.vertexShader.replace('void main() {','varying vec2 vTL;\nvoid main() {')
+   .replace('#include <uv_vertex>','#include <uv_vertex>\nvTL=vec2(position.x,-position.y);\n#ifdef USE_UV\nvUv=vTL/3.4;\n#endif');
   sh.fragmentShader=sh.fragmentShader.replace('void main() {',MS_GDECL+'void main() {').replace('#include <map_fragment>','#include <map_fragment>\n'+MS_GMAP)
-   .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(mix(roughnessFactor,.08,mW),.42-.24*mW,mPt);')
-   .replace('mapN.xy *= normalScale;','mapN.xy *= normalScale*(1.-.85*mW)*(1.-.7*mPt);').replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n'+MS_GRFL)});
+   .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(max(roughnessFactor,.86),.72,max(mPt*.6,mRb*.8));')
+   .replace('mapN.xy *= normalScale;','mapN.xy *= normalScale*(1.-.55*max(mPt,mRb*.7));').replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n'+MS_GRFL)});
  m.extensions={derivatives:true};return m}
 // logo (img/logo_h.svg, 1613×208): se pasa por un blob con tamaño explícito para que todos los navegadores lo dibujen en canvas
 function msLogo(){if(MS.logo!==null)return;MS.logo=false;fetch('img/logo_h.svg').then(r=>r.text()).then(t=>{const im=new Image(),u=URL.createObjectURL(new Blob([t.replace('<svg ','<svg width="1613" height="208" ')],{type:'image/svg+xml'}));
@@ -230,22 +229,13 @@ function msEnv(){const es=new THREE.Scene(),g=new THREE.Group(),tmp=[];g.rotatio
  for(const[x,z]of[[44,-110],[44,-40],[44,30],[-44,-95],[-44,-25],[-44,45],[-44,115]])add(new THREE.PlaneGeometry(5,3),0xfffaf0,22,m=>{m.position.set(x,34,z);m.lookAt(2.4,0,z)});
  const pm=new THREE.PMREMGenerator(R),rt=pm.fromScene(es,.02,.1,1200);pm.dispose();tmp.forEach(m=>{m.geometry.dispose();m.material.dispose()});sk.geometry.dispose();
  if(MS.env)MS.env.dispose();MS.env=rt;MS.envH=player.h}
-// espejo del piso: un Reflector que no se dibuja (solo renderiza el reflejo) y cuyo resultado lee el material del asfalto
-function msRefl(){if(S.set.q>1||!MS.on){msReflOff();return}if(MS.rf)return;if(!THREE.Reflector){stuRefl();return}
- const k=S.set.q===0?.42:.32,rf=new THREE.Reflector(new THREE.PlaneGeometry(.01,.01),{textureWidth:Math.round(vpW*R.getPixelRatio()*k),textureHeight:Math.round(vpH*R.getPixelRatio()*k),clipBias:.003});
- rf.rotation.x=-Math.PI/2;rf.frustumCulled=false;rf.renderOrder=-10;rf.material.colorWrite=false;rf.material.depthWrite=false;
- const ob=rf.onBeforeRender;rf.onBeforeRender=function(...a){MS.gnd.visible=false;ob.apply(this,a);MS.gnd.visible=true};
- MS.g.add(rf);MS.rf=rf;MSU.tRfl.value=rf.getRenderTarget().texture;MSU.uTM.value=rf.material.uniforms.textureMatrix.value;MS.gnd.material.defines.USE_RFL='';MS.gnd.material.needsUpdate=true}
-function msReflOff(){if(!MS.rf)return;MS.g.remove(MS.rf);MS.rf.getRenderTarget().dispose();MS.rf.material.dispose();MS.rf.geometry.dispose();MS.rf=null;MSU.tRfl.value=null;
- delete MS.gnd.material.defines.USE_RFL;MS.gnd.material.needsUpdate=true}
 function msSync(){const w=msWanted();if(w&&!MS.g)msBuild();if(!MS.g)return;
- if(w!==MS.on){MS.on=w;MS.g.visible=w;STU.grp.visible=!w;STU.sc.fog=w?MS.fog:STU.fog;STU.sc.background=w?null:STU.bg;STU.exp=w?MS.exp:STU.exp0;if(!w){STU.sc.environment=STU.env.texture;msReflOff()}}
+ if(w!==MS.on){MS.on=w;MS.g.visible=w;STU.grp.visible=!w;STU.sc.fog=w?MS.fog:STU.fog;STU.sc.background=w?null:STU.bg;STU.exp=w?MS.exp:STU.exp0;if(!w)STU.sc.environment=STU.env.texture}
  if(!w){MS.pl=null;return}const k=player,m=k.m;if(MS.pl!==k){MS.pl=k;orbit=Math.PI/2-MS.a0-k.h;ORB.v=0;ORB.idle=9;MS.snap=1}MS.g.position.set(k.x,0,k.z);MS.g.rotation.y=k.h;MSU.uFogD.value.copy(MS_SUN).applyAxisAngle(UP,k.h);
  if(MS.envH===null||Math.abs(MS.envH-k.h)>1e-3)msEnv();STU.sc.environment=MS.env.texture;
  if(m._front===undefined)m._front=hgBox(m.g,true).max.z;MSU.uSlot.value=m._front+.3;
  const q=S.set.q;if(MS.q!==q){MS.q=q;const gm=MS.gnd.material,ms=q<=1?2048:1024;gm.normalMap=q<3&&PBR.t.asph_n||null;gm.normalScale.set(1.1,-1.1);gm.roughnessMap=q<3&&PBR.t.asph_r||null;gm.needsUpdate=true;
-  if(MS.sun.shadow.mapSize.x!==ms){MS.sun.shadow.mapSize.set(ms,ms);if(MS.sun.shadow.map){MS.sun.shadow.map.dispose();MS.sun.shadow.map=null}}}
- msRefl()}
+  if(MS.sun.shadow.mapSize.x!==ms){MS.sun.shadow.mapSize.set(ms,ms);if(MS.sun.shadow.map){MS.sun.shadow.map.dispose();MS.sun.shadow.map=null}}}}
 
 /* ---------- garaje tipo hangar ----------
    Todos los autos estacionados en espiga, en una fila al fondo. En Carrera rápida se toca uno (o se elige con las flechas):

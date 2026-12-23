@@ -136,10 +136,9 @@ function tmTargetUpd(){const tg=$('#hTarget');if(!tg||!RC)return;if(!tmSolo()){t
 let QW=null;
 const qFmt=(ci,n)=>CATS[ci].id==='fm'?{ko:true,ses:['Q1','Q2','Q3'],out:(n||fieldN(ci)+1)>=20?[(n||fieldN(ci)+1)-16,6]:[3,3]}:{ko:false,ses:[CATS[ci].type==='kart'?'Cronometrada':'Clasificación']};
 function startWeekend(race){const f=qFmt(race.ci,race.field.length+1);QW={race,f,stage:0,alive:null,grid:[],res:[]};startQuali()}
-function qSkill(r,R){const d=DIFFS[S.set.diff];return{sk:clamp(r.sk+formOf(R,r)+d.sk,.8,1.01),lv:clamp(r.lv+d.lv,0,5)}}
 function startQuali(){const Q=QW,R=Q.race,ref=refT(TRACKS[R.ti].id,CATS[R.ci].id)||90;
  if(!Q.alive)Q.alive=R.field.map(r=>r.n);
- Q.ai=R.field.filter(r=>Q.alive.includes(r.n)).map(r=>{const s=qSkill(r,R),base=lapModel(ref,s.sk,s.lv)*(1+(Q.stage*-.002));
+ Q.ai=R.field.filter(r=>Q.alive.includes(r.n)).map(r=>{const s=aiLvl(r,R),base=lapModel(ref,s.sk,s.lv)*(1+(Q.stage*-.002));
   let t=base*(1+((rnd()+rnd()+rnd())/3-.5)*.012);if(rnd()<.1)t+=ref*.01*(1+rnd());return{r,t:Math.round(t*1000)/1000,at:(.35+rnd()*.95)*ref}});
  startRace({mode:'quali',ci:R.ci,ti:R.ti,tod:R.tod,laps:2,field:[],q:Q})}
 // en la sesión el auto sale desde un tramo antes de la línea, con la pista libre
@@ -167,7 +166,7 @@ function qFinish(){const Q=QW,rows=qRows(),ko=Q.f.ko&&Q.stage<2,out=ko?Q.f.out[Q
  return{rows,cut:ko?cut:99,meOut,last:!ko||Q.stage>=2}}
 // si quedaste afuera, el resto de las sesiones se completa sin vos
 function qSimRest(){const Q=QW,R=Q.race,ref=refT(TRACKS[R.ti].id,CATS[R.ci].id)||90;
- while(Q.stage<2){Q.stage++;const fld=R.field.filter(r=>Q.alive.includes(r.n)).map(r=>{const s=qSkill(r,R);return{n:r.n,t:lapModel(ref,s.sk,s.lv)*(1+((rnd()+rnd()+rnd())/3-.5)*.012)}}).sort((a,b)=>a.t-b.t);
+ while(Q.stage<2){Q.stage++;const fld=R.field.filter(r=>Q.alive.includes(r.n)).map(r=>{const s=aiLvl(r,R);return{n:r.n,t:lapModel(ref,s.sk,s.lv)*(1+((rnd()+rnd()+rnd())/3-.5)*.012)}}).sort((a,b)=>a.t-b.t);
   if(Q.stage<2){const cut=fld.length-Q.f.out[Q.stage];Q.grid=fld.slice(cut).map(x=>x.n).concat(Q.grid);Q.alive=fld.slice(0,cut).map(x=>x.n)}else Q.grid=fld.map(x=>x.n).concat(Q.grid)}}
 function qToRace(){const Q=QW;const g=Q.grid.slice();QW=null;if(Q.race.mode==='career'&&Q.race.ses){wkQDone(g);return}startRace(Object.assign({},Q.race,{grid:g,qres:Q.res}))}
 

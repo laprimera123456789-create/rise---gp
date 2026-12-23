@@ -180,9 +180,9 @@ function renderCareer(){const c=S.car,ci=c.ci,T=TRACKS[c.tracks[c.round]],st=sta
 const upgSum=(ci,u=upsOf(ci))=>{const n=u.motor+u.trans+u.tires+u.brakes;return n?n+L({es:' de 20 mejoras',en:' of 20 upgrades'}):'Sin mejoras'};
 function renderCInfo(k){const c=S.car,ci=c.ci,box=$('#cInfo');
  if(k==='run'){const T=TRACKS[c.tracks[c.round]],st=standings(),me=st.findIndex(r=>r.me),nm=st.findIndex(r=>r.nem);
-  const say=LANG==='en'?(c.round===0?(S.set.quali?`First round of the season. Qualifying decides where you start: two clean laps are worth more than one risky one.`:`First round of the season. You start ${ord(DIFFS[S.set.diff].grid+1)}: don't fight in the first corner, the race is long.`)
+  const say=LANG==='en'?(c.round===0?(S.set.quali?`First round of the season. Qualifying decides where you start: two clean laps are worth more than one risky one.`:`First round of the season. You start ${ord(difGrid(fieldN(ci)+1)+1)}: don't fight in the first corner, the race is long.`)
    :`You're ${ord(me+1)} with ${st[me].p} points. ${nm<me?`${NEM.n} leads you by ${st[nm].p-st[me].p}.`:`You lead ${NEM.n} by ${st[me].p-st[nm].p}.`} ${me<3?"Today it's enough not to give points away.":'You need to finish ahead of the drivers in the top 3.'}`)
-   :c.round===0?(S.set.quali?'Primera fecha de la temporada. La clasificación define dónde largás: dos vueltas limpias valen más que una arriesgada.':`Primera fecha de la temporada. Largás ${ord(DIFFS[S.set.diff].grid+1)}: en el primer giro no pelees, la carrera es larga.`)
+   :c.round===0?(S.set.quali?'Primera fecha de la temporada. La clasificación define dónde largás: dos vueltas limpias valen más que una arriesgada.':`Primera fecha de la temporada. Largás ${ord(difGrid(fieldN(ci)+1)+1)}: en el primer giro no pelees, la carrera es larga.`)
    :`Vas ${ord(me+1)} con ${st[me].p} puntos. ${nm<me?`${NEM.n} te lleva ${st[nm].p-st[me].p}.`:`Le llevás ${st[me].p-st[nm].p} a ${NEM.n}.`} ${me<3?'Hoy alcanza con no regalar puntos.':'Hace falta terminar adelante de los que están en el top 3.'}`;
   const se=wkSes(c),wl=wkList(c),laps=se.k==='q'?'':Math.max(2,Math.round(lapsFor(ci,c.tracks[c.round])*(se.len||1)));
   box.innerHTML=`<div class="swap">${svgOf(T)}<h2>${esc(roundName(c,c.round))}</h2><p class="sub" style="margin-top:2px">${flagEl(T.cc)}${roundName(c,c.round)!==T.n?T.n+', ':''}${fmtDate(c.dates&&c.dates[c.round])}, ${tr(TOD[carTod(c)]).toLowerCase()}</p></div>`+
@@ -240,7 +240,7 @@ function rqf(){const T=TRACKS[S.qs.tr],ci=S.qs.cat,race=S.qs.mode==='race',f=$('
  if(S.qs.mode==='chal'){f.innerHTML=chalCard();return}
  if(S.qs.mode==='prac'){const b=S.best[T.id+'|'+CATS[ci].id];f.innerHTML=`<h3>${T.n}</h3><div class="qst"><div><b>${PRAC_MIN[S.qs.pd??1]}</b><span>${L({es:'Minutos',en:'Minutes'})}</span></div><div><b>5</b><span>${L({es:'Rivales en pista',en:'Rivals on track'})}</span></div><div><b>${b?fmt(b):'—'}</b><span>${tr('Récord de pista')}</span></div></div>`;return}
  if(!race){const tg=medalTargets(T.id,CATS[ci].id),b=S.best[T.id+'|'+CATS[ci].id]??1/0,m=medalIx(b,refT(T.id,CATS[ci].id));f.innerHTML=`<h3>${T.n}</h3><div class="mdl">${tg.map(x=>`<div class="${m>=0&&m<=x.i?'got':''}">${medalSvg(x.i,15)}<b>${tr(x.n)}</b>${fmt(x.t)}</div>`).join('')}</div>`;return}
- f.innerHTML=`<h3>${T.n}</h3><div class="qst"><div><b>${race?lapsFor(ci,S.qs.tr):5}</b><span>Vueltas</span></div><div><b>${race?fieldN(ci):0}</b><span>${race?'Rivales, '+DIFFS[S.set.diff].n.toLowerCase():'Rivales'}</span></div><div><b>${money(race?prizeOf(0,ci,'race'):Math.round(200*CATS[ci].mult/10)*10)}</b><span>${race?'Al ganador':'Por récord'}</span></div></div>`}
+ f.innerHTML=`<h3>${T.n}</h3><div class="qst"><div><b>${race?lapsFor(ci,S.qs.tr):5}</b><span>Vueltas</span></div><div><b>${race?fieldN(ci):0}</b><span>${race?tr('Rivales')+', '+tr(DIF().n).toLowerCase():'Rivales'}</span></div><div><b>${money(race?prizeOf(0,ci,'race'):Math.round(200*CATS[ci].mult/10)*10)}</b><span>${race?'Al ganador':'Por récord'}</span></div></div>`}
 // actualiza el control de una fila sin redibujar: segmentos o interruptor (Sí/No)
 const setSeg=(k,v)=>{const e=$(`#qSide [data-k="${k}"]`);if(!e)return;const g=e.querySelector('.seg'),q=[...e.querySelectorAll('.seg i')],o=q.findIndex(x=>x.classList.contains('on'));q.forEach((x,i)=>x.classList.toggle('on',i===v));SOFT.seg(g,o,v);const t=e.querySelector('.tg');if(t){if(t.classList.contains('on')!==!!v)SOFT.tog(t,!!v);t.classList.toggle('on',!!v);t.dataset.o=v?0:1;t.setAttribute('aria-checked',v?'true':'false')}};
 // el fondo 3D se cambia en el lugar, sin fundido de pantalla; espera a que la selección se asiente para no reconstruir la pista en cada paso
@@ -359,7 +359,7 @@ const tog=v=>`<span class="tg${v?' on':''}" data-o="${v?0:1}" role="switch" aria
 const scyc=(o,v)=>`<span class="cyc"><i data-d="-1" role="button" aria-label="Anterior">${CHV(-1)}</i><b>${o[v]??''}</b><i data-d="1" role="button" aria-label="Siguiente">${CHV(1)}</i></span>`;
 const GO=`<i class="go" aria-hidden="true">${CHV(1)}</i>`;
 const SETS=[
- {t:0,k:'diff',n:'Dificultad',o:DIFFS.map(d=>d.n),d:'Ritmo de los rivales, nivel de sus autos y lugar de largada: en Fácil largás 4º, en Normal 6º y en Difícil o Experto, último.'},
+ {t:0,k:'diff',n:'Dificultad',o:DIFFS.map(d=>d.n),d:'Ritmo y errores de los rivales: en los niveles altos doblan más rápido y frenan más tarde, con casi el mismo auto. Sin clasificación también define dónde largás: adelante en Fácil, a mitad de grilla en Intermedio, más atrás en Difícil y último en Extremo.'},
  {t:0,k:'len',n:'Duración de carrera',o:['Corta','Normal','Larga'],d:'Las vueltas dependen del circuito: en Normal la carrera dura unos 5 minutos en karting y unos 8 en Fórmula Mundial. Corta es la mitad y Larga, el doble. Vale para el modo historia y la carrera rápida.'},
  {t:0,k:'grid',n:'Grilla',o:['Real','Corta'],d:'Real: 22 autos, como el Mundial y la F2 (en F3, Regional, F4 y karting la grilla real es más larga; se limita a 22 para que el celular no sufra). Corta: 12 autos en fórmula y 10 en karting, para teléfonos más lentos. En el modo historia, achicarla se aplica desde la temporada siguiente.'},
  {t:0,k:'quali',n:'Clasificación',o:['No','Sí'],d:'En el modo historia, antes de cada carrera hay una clasificación con el formato real de la categoría: cronometrada en karting, sesión única en F4, Regional, F3 y F2, y Q1, Q2 y Q3 con eliminación en Fórmula Mundial. Tu tiempo define dónde largás. Sin clasificación, largás según la dificultad.'},
@@ -545,7 +545,9 @@ function finishRace(o={}){if(RC.mode==='quali'){qResults(o);return}if(RC.mode===
  let coins=0;if(o.dnf)coins=0;else if(mode==='tt')coins=Math.round((rec?200:60)*CATS[ci].mult/10)*10;else coins=mode==='career'?sesPrize(pos,ci,RC.ses):prizeOf(pos,ci,mode);
  const CH=chalEval(pos,o);if(CH)coins+=CH.coins;
  const from=S.coins;S.coins+=coins;
- let say='',pts=0;
+ // ganaste con más de 8 s: se sugiere el nivel siguiente
+ const mgn=pos===0&&!o.dnf&&rk.length>1?est(rk[1])-est(rk[0]):0,up=(mode==='career'||mode==='race'&&!RC.chal&&!RC.tut)&&mgn>8&&isFinite(mgn)&&S.set.diff<DIFFS.length-1?tr(DIFFS[S.set.diff+1].n):'',mg=Math.round(mgn);
+ let say=up&&mode==='race'?L({es:`¿Muy fácil? Probá en ${up}.`,en:`Too easy? Try ${up}.`}):'',pts=0;
  if(mode==='career'){const c=S.car,se=RC.ses||wkSes(c),w=wkOf(c),rn=roundName(c,c.round),ses=tr(se.n);
   const flk=flWin(rk,o);rk.forEach((k,i)=>{const n=k===player?'Vos':k.name;c.pts[n]=(c.pts[n]||0)+sesPts(se,i,k,o,flk)});pts=sesPts(se,pos,player,o,flk);
   w.last=rk.map(k=>k===player?'me':k.name);RC.sesN=ses;RC.rnd=c.round;
@@ -553,10 +555,10 @@ function finishRace(o={}){if(RC.mode==='quali'){qResults(o);return}if(RC.mode===
   const endW=wkAdvance(c),nx=endW?null:wkSes(c);
   const st=standings(),me=st.findIndex(r=>r.me),nm=st.findIndex(r=>r.nem),nemRace=rk.findIndex(k=>k.ai&&k.ai.nem);
   const left=c.tracks.length-c.round,flp=se.fl&&pos<10&&!o.dnf&&player===(se.fl===2?fastLap.k:flk);
-  say=LANG==='en'?(o.dnf?'You retired: zero points. ':pos===0?`You won the ${ses}. `:pos<3?`Podium, ${ord(pos+1)}. `:pts?`${ord(pos+1)} and ${pts} points. `:`${ord(pos+1)}, outside the points. `)+(flp?'You scored the fastest-lap point. ':'')+(player.pen?'The penalty for not pitting cost you 20 seconds. ':'')+
+  say=LANG==='en'?(o.dnf?'You retired: zero points. ':pos===0?(up?`You won by ${mg} s: you are ready for ${up} (Settings). `:`You won the ${ses}. `):pos<3?`Podium, ${ord(pos+1)}. `:pts?`${ord(pos+1)} and ${pts} points. `:`${ord(pos+1)}, outside the points. `)+(flp?'You scored the fastest-lap point. ':'')+(player.pen?'The penalty for not pitting cost you 20 seconds. ':'')+
    `You're ${ord(me+1)} in the championship with ${st[me].p} ${st[me].p===1?'point':'points'}`+(nemRace>=0&&nm>=0?`; ${NEM.sh} finished ${ord(nemRace+1)}${st[nm].p===st[me].p?` and you're level on points`:nm<me?` and leads you by ${st[nm].p-st[me].p}`:` and you lead him by ${st[me].p-st[nm].p}`}`:'')+'. '+
    (nx?`Next up: ${tr(nx.n)}.`:left?`${left} ${left>1?'rounds':'round'} left.`:'The season is over.')
-   :(o.dnf?'Abandonaste: cero puntos. ':pos===0?`Ganaste la ${ses.toLowerCase()}. `:pos<3?`Podio, ${ord(pos+1)}. `:pts?`${ord(pos+1)} y ${pts} puntos. `:`${ord(pos+1)}, fuera de los puntos. `)+(flp?'Sumaste el punto de la vuelta más rápida. ':'')+(player.pen?'La penalización por no parar en boxes te costó 20 segundos. ':'')+
+   :(o.dnf?'Abandonaste: cero puntos. ':pos===0?(up?`Ganaste por ${mg} s: ya estás para ${up} (Ajustes). `:`Ganaste la ${ses.toLowerCase()}. `):pos<3?`Podio, ${ord(pos+1)}. `:pts?`${ord(pos+1)} y ${pts} puntos. `:`${ord(pos+1)}, fuera de los puntos. `)+(flp?'Sumaste el punto de la vuelta más rápida. ':'')+(player.pen?'La penalización por no parar en boxes te costó 20 segundos. ':'')+
    `Quedás ${ord(me+1)} en el campeonato con ${st[me].p} ${st[me].p===1?'punto':'puntos'}`+(nemRace>=0&&nm>=0?`; ${NEM.sh} llegó ${ord(nemRace+1)}${st[nm].p===st[me].p?' y están igualados en puntos':nm<me?` y te lleva ${st[nm].p-st[me].p}`:` y le llevás ${st[me].p-st[nm].p}`}`:'')+'. '+
    (nx?`Sigue: ${tr(nx.n).toLowerCase()}.`:left?`Quedan ${left} ${left>1?'fechas':'fecha'}.`:'Terminó la temporada.')}
  save();

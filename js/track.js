@@ -302,9 +302,9 @@ function buildTrack(ti,tod){
 }
 function inDRS(i){const[a,b]=trk.drs;return a<=b?i>=a&&i<=b:i>=a||i<=b}
 // velocidad objetivo por punto de la línea para una configuración de auto
-function vtFor(st){const key=st.ci+'|'+st.vmax.toFixed(2)+'|'+st.lat.toFixed(2)+'|'+st.brk.toFixed(2);if(trk.vtc[key])return trk.vtc[key];
+function vtFor(st,bf=.8){const key=st.ci+'|'+st.vmax.toFixed(2)+'|'+st.lat.toFixed(2)+'|'+st.brk.toFixed(2)+'|'+bf;if(trk.vtc[key])return trk.vtc[key];
  const N=trk.N,ds=trk.ds,kl=trk.kl,v=new Float32Array(N);for(let i=0;i<N;i++){const k=Math.abs(kl[i]);v[i]=k<=st.df+1e-5?st.vmax*1.05:Math.min(st.vmax*1.05,Math.sqrt(st.lat/(k-st.df)))}
- for(let p=0;p<2;p++)for(let i=N-1;i>=0;i--){const n=v[(i+1)%N];v[i]=Math.min(v[i],Math.sqrt(n*n+2*brkOf(st,n)*.8*ds))}return trk.vtc[key]=v}
+ for(let p=0;p<2;p++)for(let i=N-1;i>=0;i--){const n=v[(i+1)%N];v[i]=Math.min(v[i],Math.sqrt(n*n+2*brkOf(st,n)*bf*ds))}return trk.vtc[key]=v}
 function paintLine(st){const vt=vtFor(st),N=trk.N,col=trk.lineMesh.geometry.attributes.color,r=C(0xff3b24),w=C(0xffffff);
  for(let i=0;i<N;i++){const k=Math.abs(trk.kl[i]),vr=k<=st.df?st.vmax:Math.sqrt(st.lat/Math.max(1e-6,k-st.df)),b=vt[i]<Math.min(vr,st.vmax)-1.2&&vt[(i+3)%N]<vt[i],c=b?r:w;for(let j=0;j<6;j++)col.setXYZ(i*6+j,c.r,c.g,c.b)}col.needsUpdate=true}
 function setGantry(n,green){if(!trk)return;trk.lights.forEach((m,i)=>{m.emissive.copy(green?C(0x2bff6a):(i<n?C(0xff2a14):C(0x000000)));m.emissiveIntensity=green||i<n?3:0})}

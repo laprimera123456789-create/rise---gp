@@ -179,7 +179,14 @@ const ESCI=Object.fromEntries(ESC.map(e=>[e.id,e]));
 const teamOf=ci=>S.car&&S.car.team&&(ci===undefined||S.car.ci===ci)?ESCI[S.car.team]:null;
 function teamStats(st,t){if(!t)return st;return Object.assign({},st,{vmax:st.vmax*(1+.012*t.mot),acc:st.acc*(1+.015*t.mot),lat:st.lat*(1+.015*t.chas),brk:st.brk*(1+.025*t.brk)})}
 const PTS=[25,18,15,12,10,8,6,4,2,1,0,0,0,0];
-const DIFFS=[{n:'Fácil',sk:-.06,lv:-1.5,grid:3},{n:'Normal',sk:-.015,lv:-.3,grid:5},{n:'Difícil',sk:.02,lv:.8,grid:7},{n:'Experto',sk:.045,lv:1.8,grid:7}];
+/* dificultad: los niveles altos manejan mejor (curva más rápida, frenada más tarde, menos errores) y la grilla queda más pareja; el auto casi no cambia,
+   así en la recta nadie pasa por motor. sk: velocidad en curva; lv: mejoras del auto; cf: cuánto se separan los flojos del mejor; bf: parte del freno
+   que usan; ra/rb: banda elástica (el que va adelante cede / el de atrás aprieta); er: errores; gr: lugar de largada (0 adelante, 1 último) */
+const DIFFS=[{n:'Fácil',sk:-.015,lv:-.3,cf:1,bf:.8,cap:1.01,ra:.14,rb:.04,er:1.1,gr:.25},
+ {n:'Intermedio',sk:.03,lv:.2,cf:.8,bf:.87,cap:1.04,ra:.08,rb:.06,er:.85,gr:.45},
+ {n:'Difícil',sk:.052,lv:.35,cf:.72,bf:.91,cap:1.06,ra:.04,rb:.08,er:.65,gr:.62},
+ {n:'Extremo',sk:.092,lv:.65,cf:.55,bf:.96,cap:1.1,ra:.015,rb:.08,er:.45,gr:1}];
+const DIF=()=>DIFFS[S.set.diff]||DIFFS[0],difGrid=n=>Math.round(DIF().gr*(n-1));
 
 /* ---------- países y pilotos ---------- */
 // atlas de banderas (flag-icons, MIT): 16 columnas de 60x45, en orden alfabético de código ISO
@@ -231,7 +238,7 @@ const HELM=['Franja','Rayo','Anillos','Picos','Mitad','Estrella'];
 
 /* ================= guardado ================= */
 const KEY='risegp.v4';
-const DSET={wk:0,gbox:0,btn:1,ssens:50,assist:true,steer:0,tsens:50,tinv:false,auto:false,abs:false,line:false,diff:1,len:1,cam:0,mirror:false,hand:0,hud:1,unit:0,q:isTouch?2:1,qv:1,lang:'',eng:7,sfx:8,amb:6,mus:5,vib:true,ghost:1,quali:1,pod:1,tl:1,sv:2,fpsv:false,grid:0};
+const DSET={wk:0,gbox:0,btn:1,ssens:50,assist:true,steer:0,tsens:50,tinv:false,auto:false,abs:false,line:false,diff:0,dv:1,len:1,cam:0,mirror:false,hand:0,hud:1,unit:0,q:isTouch?2:1,qv:1,lang:'',eng:7,sfx:8,amb:6,mus:5,vib:true,ghost:1,quali:1,pod:1,tl:1,sv:2,fpsv:false,grid:0};
 const DPIL={fn:'Alex',ln:'Romero',cc:'ar',num:17,hp:0,h1:1,h2:6,h3:2,vis:0,suit:1,made:false};
 // paleta del casco y el buzo: arranca con la de pintura (mismos índices que las partidas guardadas) y suma ocho tonos
 const HPAL=PAINT.concat([[0x101114,'Negro'],[0x14254f,'Azul marino'],[0x5b3cc4,'Violeta'],[0xe2417e,'Rosa'],[0x9ccc2c,'Lima'],[0x1fb5a8,'Turquesa'],[0xc9a13b,'Dorado'],[0xa9adb3,'Plata']]);
@@ -244,15 +251,19 @@ const fieldN=ci=>S.set.grid===1?(CATS[ci].type!=='kart'?11:9):21;
 // y en las carreras de ese fin de semana); en Carrera rápida, de cada carrera. Gaussiana aproximada con cuatro uniformes, recortada
 // a ±2,4 σ, sumada a la habilidad (en carrera la velocidad escala 1 a 1 con ella). El rival principal es algo más irregular.
 // mis/mk: probabilidad por vuelta de un error de manejo (más en los pilotos flojos), multiplicada por la dificultad
-const FORM={sd:.012,nem:1.3,cap:2.4,mis:.025,mk:.35,dm:[1.35,1.1,.85,.65]};
+const FORM={sd:.012,nem:1.3,cap:2.4,mis:.025,mk:.35};
 function formOf(cfg,r){const c=S.car;let s;if(cfg&&cfg.mode==='career'&&c)s=hashS('fw'+c.season+'|'+c.round+'|'+c.ci);else if(cfg){if(cfg.fs==null)cfg.fs=Math.floor(rnd()*4294967295);s=cfg.fs}else return 0;
  const g=rng((hashS(r.n)^s)>>>0),z=(g()+g()+g()+g()-2)*1.7320508;return clamp(z,-FORM.cap,FORM.cap)*FORM.sd*(r.nem?FORM.nem:1)}
+// ritmo de un rival en la dificultad elegida (carrera, clasificación y clasificación simulada usan la misma cuenta)
+function aiLvl(r,cfg){const d=DIF();return{sk:clamp(NEM.sk+(r.sk-NEM.sk)*d.cf+formOf(cfg,r)+d.sk,.8,d.cap),lv:clamp(NEM.lv+(r.lv-NEM.lv)*d.cf+d.lv,0,5)}}
 const DEF={tut:0,coins:600,ups:{},color:0,det:0,best:{},bs:{},qs:{cat:0,tr:0,mode:'race',tod:-1,quali:1,pd:1},qups:{},gcat:0,maxCat:0,car:null,set:DSET,pilot:DPIL};
 let S;
 try{let o=JSON.parse(localStorage.getItem(KEY)||'null');
  if(!o){const v3=JSON.parse(localStorage.getItem('risegp.v3')||'{}');o={coins:v3.coins,ups:v3.ups,color:v3.color,det:v3.det,gcat:v3.gcat,maxCat:v3.maxCat,set:v3.set};for(const k in o)if(o[k]===undefined)delete o[k]}
  S=Object.assign(JSON.parse(JSON.stringify(DEF)),o);S.set=Object.assign({},DSET,o.set);S.qs=Object.assign({},DEF.qs,o.qs);S.ups=Object.assign({},o.ups);S.qups=o.qups?Object.assign({},o.qups):JSON.parse(JSON.stringify(S.ups));S.best=Object.assign({},o.best);S.bs=Object.assign({},o.bs);S.pilot=Object.assign({},DPIL,o.pilot);
- if(!o.set||o.set.qv===undefined){S.set.q=Math.min(3,(o.set&&o.set.q!==undefined?o.set.q:DSET.q-1)+1);S.set.qv=1}if(S.set.steer===3)S.set.steer=1;if(!S.set.hv){S.set.mirror=false;S.set.hv=1}if(o.set&&o.set.sv===undefined){if(S.set.ssens<=2)S.set.ssens=[25,50,75][S.set.ssens]??50;if(S.set.tsens<=2)S.set.tsens=[25,50,75][S.set.tsens]??50;S.set.ssens=Math.max(1,Math.round(S.set.ssens*.8))}S.set.sv=2;S.set.ssens=Math.min(100,Math.max(1,Math.round(+S.set.ssens)||50));S.set.tsens=Math.min(100,Math.max(1,Math.round(+S.set.tsens)||50));if(S.color>=PAINT.length)S.color=0;if(S.det>=DETC.length)S.det=0;if(!TRACKS[S.qs.tr])S.qs.tr=0;
+ if(!o.set||o.set.qv===undefined){S.set.q=Math.min(3,(o.set&&o.set.q!==undefined?o.set.q:DSET.q-1)+1);S.set.qv=1}if(S.set.steer===3)S.set.steer=1;if(!S.set.hv){S.set.mirror=false;S.set.hv=1}if(o.set&&o.set.sv===undefined){if(S.set.ssens<=2)S.set.ssens=[25,50,75][S.set.ssens]??50;if(S.set.tsens<=2)S.set.tsens=[25,50,75][S.set.tsens]??50;S.set.ssens=Math.max(1,Math.round(S.set.ssens*.8))}S.set.sv=2;
+ // niveles nuevos (dv 1): el Normal de antes pasó a ser Fácil; Difícil y Experto equivalen a Intermedio y Difícil
+ if(o.set&&o.set.dv===undefined)S.set.diff=[0,0,1,2][S.set.diff]??0;S.set.dv=1;S.set.diff=clamp(S.set.diff|0,0,DIFFS.length-1);S.set.ssens=Math.min(100,Math.max(1,Math.round(+S.set.ssens)||50));S.set.tsens=Math.min(100,Math.max(1,Math.round(+S.set.tsens)||50));if(S.color>=PAINT.length)S.color=0;if(S.det>=DETC.length)S.det=0;if(!TRACKS[S.qs.tr])S.qs.tr=0;
  // quien ya corrió con una versión anterior no recibe la pregunta del tutorial en su próxima carrera
  if(o.tut===undefined&&(Object.keys(S.best).length||S.maxCat>0||S.coins!==DEF.coins||S.car&&(S.car.round>0||S.car.season>0)))S.tut=1}catch(e){S=JSON.parse(JSON.stringify(DEF))}
 S.tut=S.tut?1:0;

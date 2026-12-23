@@ -12,7 +12,7 @@ function clearKarts(){tmClear();if(window.crewClear)crewClear();if(window.debCle
 function addKart(slot,o){const gp=gridPos(slot),m=makeVehicle(o.ci,o.c1,o.c2,o.num,o.seed,!!o.ai,o.ai?null:(PILD||S.pilot));scene.add(m.g);
  const en=CATS[o.ci].en,k={m,T:m.T,ci:o.ci,x:gp.x,z:gp.z,h:gp.h,vx:0,vz:0,vf:0,steer:0,idx:gp.i,d:0,lap:0,cp:true,prog:gp.i,prog0:gp.i,fin:false,ft:0,best:Infinity,ls:0,
   draft:0,slip:0,rb:1,dmg:0,dmgT:-9,dmgS:1,st:o.st,cc:o.cc||'',name:o.n,short:o.sh,color:o.c1,ai:o.ai,id:o.id,wrongT:0,off:false,kerb:false,gv:false,rpm:en.idle,load:0,gear:1,cut:0,thr:0,brkIn:0,pthr:0,lock:false,drsOn:false,pit:0,pvf:0,dnf:false,tw:0,pitPh:0,pitReq:false,pitDone:false,pitT:0,tc:1,tu:0,tt:.7,used:[1],nextT:2,tcl:0,pen:0,tq:1,shReq:0,lim:false};
- dmReset(k);k.vt=vtFor(o.st);k.idx=locate(k);karts.push(k);syncKart(k,0);return k}
+ dmReset(k);k.vt=vtFor(o.st,o.ai?DIF().bf:.8);k.idx=locate(k);karts.push(k);syncKart(k,0);return k}
 function locate(k){const N=trk.N;let bi=k.idx,bd=1e12;for(let o=-15;o<=30;o++){const i=(k.idx+o+N)%N,dx=k.x-trk.px[i],dz=k.z-trk.pz[i],d=dx*dx+dz*dz;if(d<bd){bd=d;bi=i}}
  k.d=(k.x-trk.px[bi])*trk.nx[bi]+(k.z-trk.pz[bi])*trk.nz[bi];const ad=Math.abs(k.d);k.kerb=!!trk.kerb[bi]&&ad>trk.kin&&ad<trk.kout;k.off=ad>trk.W/2+.5&&!k.kerb;k.gv=k.off&&ad>trk.kout&&trk.gravel[bi]===Math.sign(k.d);if(k.pitPh){k.off=k.gv=k.kerb=false}else if(k.off&&trk.pit&&k.d*trk.pit.s>0){const P=trk.pit,r=P.road(bi),core=bi>=trk.N-P.n||bi<P.n;if(r&&ad<r-.3&&(!core||ad>P.wo+.4))k.off=k.gv=false}return bi}
 function stepKart(k,dt,inp){
@@ -53,8 +53,6 @@ function updEngine(k,dt){const en=CATS[k.ci].en,v=Math.max(0,k.vf),vm=k.st.vmax;
  k.rpm+=(Math.min(rpm,en.red*1.01)-k.rpm)*Math.min(1,dt*(en.gears?24:14));
  k.load+=((k.cut>0?0:k.thr)-k.load)*Math.min(1,dt*12);
  if(k===player){if(k.pthr>.7&&k.thr<.1&&k.rpm>en.red*.62){if(rnd()<.7)snd('pop');if(VOICE[en.v].turbo)snd('bov')}k.pthr=k.thr}}
-// banda elástica asimétrica: el que va adelante del jugador cede algo; el de atrás solo acelera en Difícil y Experto
-const RB_A=[.2,.14,.08,.04],RB_B=[0,.04,.1,.14];
 function aiInput(k){
  if(k.pitPh)return pitInput(k);
  const N=trk.N,v=Math.max(0,k.vf),a=k.ai,isF=trk.T.type==='f',lim=trk.W/2-1.3;
@@ -145,7 +143,7 @@ function onLap(k){
   if(k===player&&!SIM&&ok){const rec=lt<(S.best[recKey()]??Infinity);flash(rec?'Récord de pista '+fmt(lt):fl&&RC.mode!=='tt'&&RC.mode!=='prac'&&karts.length>1?'Vuelta más rápida de la carrera '+fmt(lt):pb&&k.lap>2?'Tu mejor vuelta '+fmt(lt):'Vuelta '+fmt(lt),1500,rec?true:fl&&karts.length>1?'fl':false)}
   else if(fl&&!SIM&&k.lap>2&&state==='race')flash('Vuelta más rápida: '+k.short+' '+fmt(lt),1400,'fl')}
  if(RC.pit&&!k.pitDone&&!k.pitReq&&k.ai&&k!==player&&k.lap>=k.ai.pitLap)k.pitReq=true;
- if(k.ai&&k!==player&&state==='race'&&!k.fin&&!k.ai.mP&&RC.mode!=='quali'&&RC.mode!=='prac'&&RC.mode!=='tt'&&rnd()<(FORM.mis+(1-k.ai.skill)*FORM.mk)*FORM.dm[S.set.diff])k.ai.mP=k.prog+(.15+rnd()*.8)*trk.N;
+ if(k.ai&&k!==player&&state==='race'&&!k.fin&&!k.ai.mP&&RC.mode!=='quali'&&RC.mode!=='prac'&&RC.mode!=='tt'&&rnd()<Math.max(.004,FORM.mis+(1-k.ai.skill)*FORM.mk)*DIF().er)k.ai.mP=k.prog+(.15+rnd()*.8)*trk.N;
  k.ls=raceT;k.tlInv=false;if(k===player){curTrace=new Float32Array(trk.N).fill(NaN);tmLapStart()}
  if(k.lap>laps&&!k.fin){k.fin=true;k.ft=raceT+(k.tlPen||0);if(RC.pit&&new Set(k.used).size<2){k.pen=20;k.ft+=20;if(k===player&&!SIM)setTimeout(()=>flash(L({es:'No usaste dos compuestos: 20 s de penalización',en:'You did not use two compounds: 20 s penalty'}),2600,true),2700)}if(k===player){state='done';endT=3.4;if(!SIM){flash(RC.mode==='quali'?'Fin de la sesión':'Bandera a cuadros',2600,true);snd('flag');snd('cheer');$('#ctl').classList.remove('on')}player.ai={off:0,tOff:0,skill:.8}}}
  else if(k===player&&k.lap===laps&&laps>1&&!SIM)setTimeout(()=>{if(state==='race')flash(RC.pit&&new Set(k.used).size<2&&!k.pitReq?L({es:'Última vuelta: te falta parar y cambiar de compuesto',en:'Last lap: you still have to pit and change compound'}):'Última vuelta',1800,true)},1900)}
@@ -502,10 +500,10 @@ function startRace(cfg){
  if(typeof fpsReset==='function'&&!cfg._w){fpsReset();vfxClear()}
  if(!SIM&&glbWait(CATS[cfg.ci].id)&&!cfg._w){cfg._w=1;loadGLB(CATS[cfg.ci].id).then(()=>startRace(cfg));return}
  RC=cfg;RC.aiRet=0;if(!SIM&&window.podClear){if(POD.on)podClear();if(!['tt','quali','prac','preview'].includes(cfg.mode)&&(S.set.pod??1)!==2)podLoad()}const ci=cfg.ci,ti=cfg.ti,tod=cfg.tod??todOf(TRACKS[ti]);if(!trk||trk.ti!==ti||trk.tod!==tod||trk.qk!==trkQK())buildTrack(ti,tod);clearKarts();laps=cfg.laps;
- const d=DIFFS[S.set.diff],n=cfg.field.length+1,G=cfg.grid&&cfg.grid.length===n?cfg.grid:null,ps=G?G.indexOf('me'):Math.min(cfg.slot??d.grid,n-1);let slot=0;
+ const n=cfg.field.length+1,G=cfg.grid&&cfg.grid.length===n?cfg.grid:null,ps=G?G.indexOf('me'):Math.min(cfg.slot??difGrid(n),n-1);let slot=0;
  const fm={};for(const r of cfg.field)fm[r.n]=formOf(cfg,r);const fld=cfg.field.slice().sort((a,b)=>(b.sk+fm[b.n]+b.lv*.01)-(a.sk+fm[a.n]+a.lv*.01));
- fld.forEach((r,i)=>{if(slot===ps)slot++;const gs=G?G.indexOf(r.n):-1,lv=clamp(r.lv+d.lv,0,5),st=catStats(ci,{motor:lv,trans:lv,tires:lv,brakes:lv});
-  addKart(gs>=0?gs:slot++,{ci,c1:r.c1,c2:r.c2,num:String(r.num),seed:hashS(r.n),st,n:r.n,sh:r.sh,cc:r.cc,id:r.n,ai:{off:0,tOff:(rnd()*2-1)*1.4,skill:clamp(r.sk+fm[r.n]+d.sk,.8,1.01),nem:!!r.nem}})});
+ fld.forEach((r,i)=>{if(slot===ps)slot++;const gs=G?G.indexOf(r.n):-1,{sk,lv}=aiLvl(r,cfg),st=catStats(ci,{motor:lv,trans:lv,tires:lv,brakes:lv});
+  addKart(gs>=0?gs:slot++,{ci,c1:r.c1,c2:r.c2,num:String(r.num),seed:hashS(r.n),st,n:r.n,sh:r.sh,cc:r.cc,id:r.n,ai:{off:0,tOff:(rnd()*2-1)*1.4,skill:sk,nem:!!r.nem}})});
  // modo historia (también su clasificación): auto del equipo con sus mejoras; contrarreloj y desafíos: auto de fábrica, para que récords y medallas
  // se comparen en igualdad; carrera y práctica de Carrera rápida: lo instalado en el Garaje
  const car=cfg.mode==='career'||!!cfg.team||!!(cfg.q&&cfg.q.race&&cfg.q.race.mode==='career'),tm=car?teamOf(ci):null,myU=car?upsOf(ci):cfg.mode==='tt'||cfg.chal?null:upsQ(ci);
@@ -539,7 +537,7 @@ function raceTick(dt){
   for(const o of karts){if(o===k)continue;const dx=o.x-k.x,dz=o.z-k.z,al=dx*fx+dz*fz,sd=dx*fz-dz*fx;if(al>(isF?5:2.5)&&al<(isF?45:18)&&Math.abs(sd)<(isF?2.4:1.9)&&k.vf>(isF?30:12))k.draft=.35;
    if(k.st.drs&&al>0&&al<Math.max(20,k.vf)&&Math.abs(sd)<8)k.drsAv=true}
   k.drsOn=k.st.drs&&k.drsAv&&state==='race'&&inDRS(k.idx)&&k.lap>=1&&!VSC.on;
-  if(k.ai&&k!==player&&RC.mode!=='tt'&&RC.mode!=='prac'){const df=(k.prog-player.prog)/trk.N,d=S.set.diff;k.rb=df>0?1-Math.min(df,.3)*RB_A[d]:1+Math.min(-df,.3)*RB_B[d]}
+  if(k.ai&&k!==player&&RC.mode!=='tt'&&RC.mode!=='prac'){const df=(k.prog-player.prog)/trk.N,d=DIF();k.rb=df>0?1-Math.min(df,.3)*d.ra:1+Math.min(-df,.3)*d.rb}
   updEngine(k,dt);
   if(RC.pit&&state==='race'){const T=TYRES[k.tc],sp=Math.abs(k.vf);k.tu+=sp*dt/(trk.L*laps);k.tw=Math.min(1.5,k.tu/T.life);
    k.tt=clamp(k.tt+(k.pitPh?(.55-k.tt)*.4:sp<8?-.03:T.warm*(.3+.7*Math.min(1,sp/(k.st.vmax*.55)))*(1-k.tt))*dt,0,1);
