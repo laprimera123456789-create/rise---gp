@@ -195,7 +195,7 @@ function tmAnaHTML(){const en=LANG==='en',B=TM.best,key=recKey();let h='';
  if(tg.length)h+=`<h3>${en?'Medals':'Medallas'}</h3><div class="mdl">`+tg.map(x=>`<div class="${m>=0&&m<=x.i?'got':''}">${medalSvg(x.i,16)}<b>${tr(x.n)}</b>${fmt(x.t)}</div>`).join('')+'</div>';
  return h}
 function rTab(i){const t0=$('#rTabs .rtab');if(t0)t0.textContent=L({es:'Clasificación',en:'Results'});// «Clasificación» suelta se traduce como la sesión del sábado
- $$('#rTabs .rtab').forEach((b,j)=>b.classList.toggle('on',j===i));$('#rTbl').hidden=i!==0;$('#rAna').hidden=i!==1;if(i===1)$('#rAna').innerHTML=tmAnaHTML();if(i===0)requestAnimationFrame(rShowMe)}
+ const o=$('#rTabs .on'),q=$$('#rTabs .rtab');q.forEach((b,j)=>b.classList.toggle('on',j===i));SOFT.tabs(o,q[i]);$('#rTbl').hidden=i!==0;$('#rAna').hidden=i!==1;if(i===1)$('#rAna').innerHTML=tmAnaHTML();if(i===0)requestAnimationFrame(rShowMe)}
 // al abrir la clasificación, tu fila queda a la vista (centrada si la tabla se desplaza)
 function rShowMe(){const t=$('#rTbl'),m=t&&t.querySelector('tr.me');if(!m||t.hidden)return;const th=t.querySelector('th'),rows=[...t.querySelectorAll('tbody tr')],R=e=>typeof lrect==='function'?lrect(e):e.getBoundingClientRect();/* con el celular vertical el juego se dibuja girado: medir en el sistema de la página, no de la pantalla */
  t.style.maxHeight='';t.scrollTop=0;if(!th||t.scrollHeight<=t.clientHeight+1)return;const sc=R(t).height/(t.offsetHeight||1)||1;
