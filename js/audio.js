@@ -116,12 +116,18 @@ function snd(n){if(!AU.ac)return;({
  go:()=>tone(880,.5,.18,'square',null,AU.sfx),
  shift:()=>{burst(.035,2600,4,.3);burst(.05,900,2,.3,'bandpass',AU.sfx,.01);burst(.06,120,1,.5,'lowpass')},
  down:()=>{burst(.04,700,2,.28);for(let i=0;i<2;i++)burst(.03,260+rnd()*160,1.6,.5,'bandpass',AU.sfx,.05+i*.06)},
- pit:()=>{for(let k=0;k<4;k++)for(let i=0;i<5;i++)burst(.028,3800,3,.32,'bandpass',AU.sfx,k*.55+i*.045)},
  pitgo:()=>{tone(1320,.12,.12,'triangle',null,AU.sfx)},
  pop:()=>{for(let i=0;i<2+(rnd()*3|0);i++)burst(.035,220+rnd()*200,1.4,.55,'bandpass',AU.sfx,i*.07+rnd()*.04)},
  bov:()=>burst(.28,3200,.8,.2,'highpass'),
  flag:()=>{[880,660,880,660].forEach((f,i)=>setTimeout(()=>tone(f,.12,.1),i*120))},
  cheer:()=>{if(AU.crowd){const t=AU.ac.currentTime;AU.crowd.gain.cancelScheduledValues(t);AU.crowd.gain.setTargetAtTime(.55,t,.2)}}})[n]?.()}
+// pistola neumática: ruido del aire cortado por los golpes del martillo (rt por segundo) más el zumbido del motor
+function gunS(at,d,f,vol,rt=26){if(!AU.ac||d<=.03)return;const ac=AU.ac,t=ac.currentTime+at,s=noiseSrc(),b=filt('bandpass',f,1.6),am=ac.createGain(),g=ac.createGain(),o=ac.createOscillator(),og=ac.createGain(),w=ac.createOscillator(),wf=filt('lowpass',1500,.7),wg=ac.createGain();
+ am.gain.value=.55;o.type='square';o.frequency.setValueAtTime(rt*1.5,t);o.frequency.linearRampToValueAtTime(rt,t+d);og.gain.value=.45;o.connect(og);og.connect(am.gain);w.type='sawtooth';w.frequency.setValueAtTime(190,t);w.frequency.linearRampToValueAtTime(330,t+d*.5);w.frequency.linearRampToValueAtTime(240,t+d);wg.gain.value=.16;
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.02);g.gain.setValueAtTime(vol,t+Math.max(.025,d-.05));g.gain.exponentialRampToValueAtTime(.0004,t+d);chain(s,b,am,g);w.connect(wf);wf.connect(wg);wg.connect(am);g.connect(AU.sfx);o.start(t);w.start(t);o.stop(t+d+.05);w.stop(t+d+.05);s.stop(t+d+.05)}
+// sonido de la parada, al ritmo de los mecánicos: aflojar, ajustar, la tuerca que se resiste y el auto que cae de los gatos
+function pitSnd(k){if(!AU.ac)return;const q=k.pitB/2.5,E=k.pitE;if(RC.pit){for(let i=0;i<3;i++){gunS(.03*q+i*.035,.4*q,3300+i*420,.17,25+i*2);gunS(1.18*q+i*.03,.47*q,3000+i*380,.17,24+i*2)}if(E)for(const[a,b]of[[0,.3],[.4,.7],[.8,1]])gunS(1.68*q+E*a,E*(b-a),4100,.24,31)}
+ const z=Math.max(.2,k.pitT0-.42);burst(.16,110,1,.9,'lowpass',AU.sfx,z);burst(.05,1700,2,.22,'bandpass',AU.sfx,z)}
 let thudT=0;
 function thud(v,kind){if(!AU.ac||performance.now()-thudT<120)return;thudT=performance.now();
  if(kind==='car'){burst(.07,1900,2.5,.5*v);burst(.12,320,1,.5*v,'lowpass')}

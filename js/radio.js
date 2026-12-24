@@ -6,7 +6,7 @@ const RAD={p:null,on:false,acc:0};
 function radOn(){return !!(RC&&player&&karts.length>1&&CATS[RC.ci]&&['f3','f2','fm'].includes(CATS[RC.ci].id)&&!['tt','quali','prac','preview'].includes(RC.mode))}
 const radBoxHint=()=>L({es:isTouch?' Tocá Boxes.':' Apretá B.',en:isTouch?' Tap Pits.':' Press B.'});
 function radReset(){clearTimeout(RAD.h1);clearTimeout(RAD.h2);
- Object.assign(RAD,{p:player,on:radOn(),acc:0,t:-99,q:null,cd:{},ls:new Map(),lt:new Map(),lap:player?player.lap:0,grid:0,pos:0,ah:null,bh:null,tl:0,fl:Infinity,vsc:false,fin:false,dnf:false,pit:false,pe:-99,ll:0,rep:0,pw:0,box:0,pre:0,aArm:1,bArm:1});
+ Object.assign(RAD,{p:player,on:radOn(),acc:0,t:-99,q:null,cd:{},ls:new Map(),lt:new Map(),lap:player?player.lap:0,grid:0,pos:0,ah:null,bh:null,tl:0,fl:Infinity,vsc:false,fin:false,dnf:false,pit:false,pe:-99,ll:0,rep:0,pw:0,cw:0,box:0,pre:0,aArm:1,bArm:1});
  const e=$('#radio'),h=$('#radH');if(e)e.className='';if(h)h.textContent=L({es:'Radio del equipo',en:'Team radio'})}
 // pr: 3 urgente, 2 táctico, 1 informativo. key+cd: el mismo aviso no se repite antes de cd segundos.
 // Devuelve false si la radio no corre en esta carrera (así quien llama usa el cartel de siempre).
@@ -24,7 +24,7 @@ function radRejoin(k,v){const PL=typeof pitLoss==='function'?pitLoss():20;let po
 // parciales: a veces (no siempre) el ingeniero comenta el sector que acabás de cerrar: tu mejor parcial, el más rápido
 // de todos, cómo andás contra el de adelante en ese sector o cuánto perdiste. Nunca en la primera vuelta, en boxes ni con VSC.
 function radSector(k,j,t,pm,po,pur){if(!RAD.on||SIM||k!==player||RAD.p!==player||state!=='race'||k.lap<2||k.pitPh||(typeof VSC!=='undefined'&&VSC.on)||Math.random()>.4)return;
- const n=j+1,d=x=>decT(x,2)+' s',rk=ranking(),a=rk[rk.indexOf(k)-1],at=a&&a.secL?a.secL[j]:NaN,near=!!a&&!a.pitPh&&(a.prog-k.prog)*trk.ds<140;let m=null;
+ const n=j+1,nm=o=>o.short||o.name,d=x=>decT(x,2)+' s',rk=ranking(),a=rk[rk.indexOf(k)-1],at=a&&a.secL?a.secL[j]:NaN,near=!!a&&!a.pitPh&&(a.prog-k.prog)*trk.ds<140;let m=null;
  if(pur&&isFinite(po))m=L({es:`Sector ${n} violeta: el más rápido de todos. Seguí así.`,en:`Purple sector ${n}: fastest of anyone. Keep it up.`});
  else if(isFinite(pm)&&pm-t>.08)m=L({es:`Sector ${n}: tu mejor parcial, ${d(pm-t)} más rápido.`,en:`Sector ${n}: personal best, ${d(pm-t)} quicker.`});
  else if(near&&isFinite(at)&&at-t>.15)m=L({es:`Le sacás ${d(at-t)} a ${nm(a)} en el sector ${n}. Ahí lo podés atacar.`,en:`You're ${d(at-t)} quicker than ${nm(a)} in sector ${n}. Attack there.`});
@@ -50,7 +50,11 @@ function radTick(dt){if(SIM||!player)return;if(RAD.p!==player)radReset();if(!RAD
  const a=rk[pi-1]||null,b=rk[pi+1]||null,ga=a&&!a.pitPh&&!a.fin?gap(a):99,gb=b&&!b.pitPh&&!b.fin?-gap(b):99;
  // entrada y salida de boxes
  if(!!k.pitPh!==RAD.pit){RAD.pit=!!k.pitPh;if(!RAD.pit){RAD.pe=raceT;const cold=RC.pit&&k.tt<.72;
-   radSay(L({es:`Buena parada. Salimos ${pos}º.`+(cold?' Gomas frías: cuidado en las primeras curvas.':''),en:`Good stop. We rejoin P${pos}.`+(cold?' Cold tyres: careful in the first corners.':'')}),2,'pe',20)}}
+   const slow=k.pitCl&&k.cwl<3,t=k.pitT0||0;
+   radSay((k.pitE?L({es:`Se trabó una tuerca y perdimos ${dec(k.pitE)} s.`,en:`A wheel nut got stuck and we lost ${dec(k.pitE)} s.`}):slow?L({es:`Parada de ${dec(t)} s.`,en:`${dec(t)} s stop.`}):L({es:'Buena parada.',en:'Good stop.'}))+L({es:` Salimos ${pos}º.`,en:` We rejoin P${pos}.`})+(cold?L({es:' Gomas frías: cuidado en las primeras curvas.',en:' Cold tyres: careful in the first corners.'}):''),2,'pe',20);
+   // una vez por temporada, el ingeniero avisa que a los mecánicos se los puede mejorar
+   if(slow&&RC.mode==='career'&&S.car&&S.car.cwh!==S.car.season){S.car.cwh=S.car.season;save();RAD.cw=raceT+13}}}
+ if(RAD.cw&&raceT>RAD.cw){RAD.cw=0;const o=karts.filter(o=>o!==k&&o.pitCl&&o.pitDone).map(o=>o.pitT0),m=o.length?o.reduce((a,b)=>a+b,0)/o.length:2.7;radSay(L({es:`Los rivales paran en ${dec(m)} s y nosotros en ${dec(k.pitT0-(k.pitE||0))}. Entre temporadas podés mejorar a los mecánicos.`,en:`Our rivals stop in ${dec(m)} s and we take ${dec(k.pitT0-(k.pitE||0))}. You can upgrade the pit crew between seasons.`}),1,'cw',999)}
  // vuelta nueva
  if(k.lap!==RAD.lap){const pl=RAD.lap;RAD.lap=k.lap;RAD.pw=raceT+3.5;
   if(pl===1&&k.lap===2&&laps>2){const g=RAD.grid-pos;

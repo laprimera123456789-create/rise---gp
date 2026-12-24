@@ -24,18 +24,19 @@ function fpsReset(){FPS.sum=0;FPS.cnt=0;FPS.min=0;FPS.a=0;FPS.n=0;FPS.el=FPS.el|
 function frame(now){requestAnimationFrame(frame);
  if(rafN<90){if(rafPrev){rafA+=now-rafPrev;rafN++;if(rafN===90)rafHi=isTouch&&rafA/90<9.6}rafPrev=now}
  if(rafHi&&(rafOdd^=1))return;
- const rdt=(now-lastT)/1000,dt=Math.min(.05,rdt);lastT=now;
+ const rdt=Math.max(0,now-lastT)/1000,dt=Math.min(.05,rdt);lastT=now;
  interpOff();pollPad();if(!trk||!player)return;
  const racing=['countdown','race','done','results'].includes(state);
  if(state==='countdown'){updCountdown(dt);const i=playerInput(dt);player.thr=i.thr;for(const k of karts)if(k.ai)k.thr=0}
  // en pausa se sigue dibujando la posición interpolada del último cuadro: sin esto el auto saltaba hasta un paso de física
  // adelante de la cámara (a 300 km/h, más de medio metro) y en la cabina la vista quedaba detrás del asiento
- if(racing){raceTick(dt);interpOn()}else if(state==='paused'||state==='settings'&&backTo==='pause')interpOn();
+ const gs=racing?ganTime(dt):ganSale(),dw=dt*gs;/* el festejo del ganador va en cámara lenta */
+ if(racing){raceTick(dw);interpOn()}else if(state==='paused'||state==='settings'&&backTo==='pause')interpOn();
  const live=state!=='paused';
  if(state==='replay')repUpdate(dt);
- for(const k of karts)syncKart(k,live?dt:0);crewUpdate(live?dt:0);
- if(live&&['countdown','race','done'].includes(state))for(const k of karts)vfxKart(k,dt);
- updPuffs(live?dt:0);updVfx(live?dt:0);if(state==='podium')podUpdate(dt);updCam(dt);if(player)cockKitTick(player.m,player,dt);
+ for(const k of karts)syncKart(k,live?dw:0);
+ if(live&&['countdown','race','done'].includes(state))for(const k of karts)vfxKart(k,dw);
+ updPuffs(live?dw:0);updVfx(live?dw:0);if(state==='podium')podUpdate(dt);updCam(dt);crewUpdate(live?dw:0);festUpdate(live?dt*Math.min(1,gs+.5):0);ganUpdate(live?dt:0);if(player)cockKitTick(player.m,player,dt);
  // los cuadros por segundo se miden con el tiempo real (sin el tope de física) todo el tiempo que la HUD está a la vista
  if(['countdown','race','done'].includes(state)&&cur==='hud'){updHUD(dt);updTouchWidgets(dt);if(window.tutTick)tutTick(dt);if(!document.hidden)fpsTick(Math.min(.5,rdt))}
  // sonido según el estado

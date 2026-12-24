@@ -159,8 +159,15 @@ const UPG=[
  {k:'motor',n:'Motor',d:'Sube la velocidad final y un poco la aceleración. Se nota en las rectas largas.'},
  {k:'trans',n:'Transmisión',d:'Mejora la salida de las curvas lentas y la aceleración desde parado.'},
  {k:'tires',n:'Neumáticos',d:'Más agarre lateral: doblás más rápido antes de que el auto empiece a deslizar.'},
- {k:'brakes',n:'Frenos',d:'Frenás en menos metros, así podés entrar más tarde a cada curva.'}];
+ {k:'brakes',n:'Frenos',d:'Frenás en menos metros, así podés entrar más tarde a cada curva.'},
+ {k:'crew',n:'Mecánicos',d:'La parada en boxes dura menos y es más difícil que se trabe una tuerca. También cambian más rápido la nariz y el alerón.',d2:'Cambian la nariz y el alerón en menos tiempo cuando los rompés. En esta categoría no hay cambio de gomas.'}];
 const COST=[150,320,560,900,1400],MAXL=5;
+// los karts no paran en boxes: ahí no hay mecánicos para mejorar
+const upgOf=ci=>CATS[ci].type==='f'?UPG:UPG.filter(u=>u.k!=='crew');
+/* equipo de boxes del jugador por nivel (0 a 5): segundos de un cambio de gomas limpio, cuánto se estiran las reparaciones y chance de que se
+   trabe una tuerca. Los rivales paran en 2,3 a 3,2 s: se arranca bastante más lento que ellos y con todo mejorado se les gana. */
+const CREWL={t:[4.2,3.6,3.1,2.7,2.4,2.1],f:[1.35,1.2,1.1,1,.92,.85],e:[.18,.13,.09,.06,.03,.015]};
+const crewT=(ci,l)=>CATS[ci].pit?CREWL.t[l]:4*CREWL.f[l];// lo que se muestra: cambio de gomas o, donde no hay, cambio de nariz
 // escuderías que ofrecen butaca al subir de categoría. mot/chas/brk: ventaja del auto; pay: parte de los premios; upg: precio de las mejoras
 const ESC=[
  {id:'tarsis',n:'Tarsis Corse',cc:'it',tier:1,c1:0xb3122e,c2:0xf2c230,mot:3,chas:1,brk:1,pay:.7,upg:1,
@@ -272,15 +279,19 @@ S.tut=S.tut?1:0;
 S.pilot.num=clamp(parseInt(S.pilot.num,10)||17,2,99);S.coins=Math.max(0,+S.coins||0);if(!['','es','en'].includes(S.set.lang))S.set.lang='';
 const pilName=()=>(S.pilot.fn+' '+S.pilot.ln).trim()||'Vos',pilShort=()=>S.pilot.ln||S.pilot.fn||'Vos';
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
-const upsOf=ci=>S.ups[CATS[ci].id]||(S.ups[CATS[ci].id]={motor:0,trans:0,tires:0,brakes:0});
+const UPG0=()=>({motor:0,trans:0,tires:0,brakes:0,crew:0});
+const upsOf=ci=>S.ups[CATS[ci].id]||(S.ups[CATS[ci].id]=UPG0());
 // mejoras del Garaje de Carrera rápida (y de las carreras con amigos): aparte de las del modo historia, que solo se instalan entre temporadas
-const upsQ=ci=>S.qups[CATS[ci].id]||(S.qups[CATS[ci].id]={motor:0,trans:0,tires:0,brakes:0});
+const upsQ=ci=>S.qups[CATS[ci].id]||(S.qups[CATS[ci].id]=UPG0());
 // niveles siempre enteros de 0 a 5, aunque vengan de un código importado
-for(const U of[S.ups,S.qups])for(const id in U){const u=U[id];if(!u||typeof u!=='object'){delete U[id];continue}for(const k of['motor','trans','tires','brakes'])u[k]=Math.max(0,Math.min(5,Math.round(+u[k]||0)))}
+for(const U of[S.ups,S.qups])for(const id in U){const u=U[id];if(!u||typeof u!=='object'){delete U[id];continue}for(const k of['motor','trans','tires','brakes','crew'])u[k]=Math.max(0,Math.min(5,Math.round(+u[k]||0)))}
+// mejor parada limpia por categoría
+S.pst=S.pst&&typeof S.pst==='object'?S.pst:{};for(const id in S.pst)if(!(+S.pst[id]>.5))delete S.pst[id];
 function catStats(ci,u){const c=CATS[ci],s=c.st;u=u||{motor:0,trans:0,tires:0,brakes:0};
  return{ci,type:c.type,vmax:s.vmax*(1+.022*u.motor),acc:s.acc*(1+.02*u.motor+.055*u.trans),lat:s.lat*(1+.042*u.tires),brk:s.brk*(1+.065*u.brakes),df:s.df,yawMax:c.type==='kart'?2.3:1.45,drs:!!c.drs}}
 const latOf=(st,v)=>st.lat+st.df*v*v,brkOf=(st,v)=>st.brk+st.df*.9*v*v;
-const costOf=(ci,l)=>Math.round(COST[l]*CATS[ci].mult*(teamOf(ci)?.upg??1)/10)*10;
+// los mecánicos salen la mitad (y un cuarto donde solo cambian la nariz): rinden menos por carrera que una mejora del auto
+const costOf=(ci,l,k)=>Math.round(COST[l]*CATS[ci].mult*(teamOf(ci)?.upg??1)*(k==='crew'?CATS[ci].pit?.5:.25:1)/10)*10;
 
 /* ================= three: base ================= */
 const C=h=>new THREE.Color(h).convertSRGBToLinear();
@@ -319,8 +330,11 @@ const SUND=new THREE.Vector3(0.42,1,0.28).normalize();
 // sombra del sol: caja ortográfica alrededor del punto pedido, alineada a la grilla de texeles de la luz
 // para que los bordes no titilen cuando la cámara se mueve
 const _LX=new THREE.Vector3().crossVectors(UP,SUND).normalize(),_LY=new THREE.Vector3().crossVectors(SUND,_LX);
+// la sombra del sol se separa 18 cm de lo que la hace, margen que necesitan los autos y los muros para no ensuciarse solos. A las personas ese
+// margen les despegaba la sombra de los zapatos: la suya (CUE.matS) se corre hacia el sol todo lo que permite el tamaño del texel
+const SUNP={value:0};
 let shBox=0;function sunAt(x,z,s){if(shBox!==s){shBox=s;sc.left=-s;sc.right=s;sc.top=s;sc.bottom=-s;sc.updateProjectionMatrix()}
- const ts=2*s/(sun.shadow.mapSize.x||1024),u=Math.round((x*_LX.x+z*_LX.z)/ts)*ts,v=Math.round((x*_LY.x+z*_LY.z)/ts)*ts,w=x*SUND.x+z*SUND.z;
+ const ts=2*s/(sun.shadow.mapSize.x||1024),u=Math.round((x*_LX.x+z*_LX.z)/ts)*ts,v=Math.round((x*_LY.x+z*_LY.z)/ts)*ts,w=x*SUND.x+z*SUND.z;SUNP.value=2*Math.max(0,.18-Math.max(.04,ts*1.2))/599;
  const cx=_LX.x*u+_LY.x*v+SUND.x*w,cy=_LY.y*v+SUND.y*w,cz=_LX.z*u+_LY.z*v+SUND.z*w;
  sun.position.set(cx+SUND.x*260,cy+SUND.y*260,cz+SUND.z*260);sun.target.position.set(cx,cy,cz)}
 let PR=1;
@@ -338,7 +352,8 @@ const texCheck=ctex(64,16,g=>{for(let x=0;x<16;x++)for(let y=0;y<4;y++){g.fillSt
 const texTireF=ctex(256,128,(g,w,h)=>{g.fillStyle='#141416';g.fillRect(0,0,w,h);const cs=['#eeeeee','#d8301f'];for(let r=0;r<4;r++)for(let c=0;c<4;c++){const x=c*64+2,y=r*32+2;g.fillStyle=cs[c%2];g.fillRect(x+2,y+3,60,26);g.fillStyle='rgba(0,0,0,.35)';g.fillRect(x+2,y+3,60,4);g.fillRect(x+2,y+25,60,4);g.fillStyle='rgba(255,255,255,.12)';g.fillRect(x+2,y+10,60,2)}},true);
 const texTireT=ctex(64,256,(g,w,h)=>{g.fillStyle='#1a1a1c';g.fillRect(0,0,w,h);for(let c=0;c<4;c++){const y=c*64+32;g.fillStyle=c%2?'#b62a1c':'#cfcfcf';g.beginPath();g.arc(32,y,30,0,7);g.fill();g.fillStyle='#0e0e10';g.beginPath();g.arc(32,y,15,0,7);g.fill()}},true);
 const texArmco=ctex(64,64,(g,w,h)=>{g.fillStyle='#7d828a';g.fillRect(0,0,w,h);for(const y of[10,34]){const gr=g.createLinearGradient(0,y,0,y+20);gr.addColorStop(0,'#d9dde2');gr.addColorStop(.5,'#9aa0a8');gr.addColorStop(1,'#cfd3d8');g.fillStyle=gr;g.fillRect(0,y,w,20)}g.fillStyle='#3a3e45';g.fillRect(30,0,4,h)},true);
-const texFence=ctex(64,64,(g,w,h)=>{g.clearRect(0,0,w,h);g.strokeStyle='rgba(200,205,210,1)';g.lineWidth=2;for(let i=-64;i<128;i+=16){g.beginPath();g.moveTo(i,0);g.lineTo(i+64,64);g.stroke();g.beginPath();g.moveTo(i+64,0);g.lineTo(i,64);g.stroke()}},true);
+// tejido romboidal de alambre: FENU metros por repetición, rombos de 5 cm
+const FENU=.8,texFence=ctex(256,256,(g,w,h)=>{g.clearRect(0,0,w,h);for(const[c,l,o]of[['rgba(64,68,74,.8)',1.9,.6],['rgba(190,195,201,1)',1.25,0]]){g.strokeStyle=c;g.lineWidth=l;for(let i=-256;i<512;i+=16){g.beginPath();g.moveTo(i-4,-4+o);g.lineTo(i+260,260+o);g.stroke();g.beginPath();g.moveTo(i+260,-4+o);g.lineTo(i-4,260+o);g.stroke()}}},true);
 // público: cada casillero es una fila de butacas de 14 m. Gente sentada (algunos parados) con ropa de colores apagados, como en las fotos
 // de una tribuna: mucho blanco, gris, negro y azul, algo de rojo y amarillo de las hinchadas, y butacas vacías. De lejos el filtrado lo
 // promedia en un gris azulado con puntos claros (antes eran rectángulos de colores puros, tipo confeti)

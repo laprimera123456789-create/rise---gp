@@ -202,10 +202,10 @@ function loadGLB(id){if(!THREE.GLTFLoader)return Promise.resolve();GLTFL=GLTFL||
  // los karts, el mismo conductor de cuerpo entero (piernas, botas y pies en los pedales)
  const c=CATS.find(q=>q.id===id),ex=c&&c.type==='f'?[SWKP||(SWKP=loadOne('swk','')),DRFP||(DRFP=Promise.all([loadOne('drf',''),loadOne('drf','_lo')]))]
   :c&&c.type==='kart'?[DRKP||(DRKP=Promise.all([loadOne('drk',''),loadOne('drk','_lo')]))]:[];
- return GLBP[id]||(GLBP[id]=Promise.all(['','_lo'].map(lod=>loadOne(id,lod)).concat(loadPilot(),ex)).then(()=>{GLBD[id]=1}))}
+ suitTex();/* el buzo va antes que el auto: sin la imagen, la tela se vería negra */return GLBP[id]||(GLBP[id]=Promise.all(['','_lo'].map(lod=>loadOne(id,lod)).concat(ex,SUITP)).then(()=>c&&c.type==='f'&&GLB.drf&&GLB.drf_lo||c&&c.type==='kart'&&GLB.drk&&GLB.drk_lo?0:loadPilot()).then(()=>{GLBD[id]=1}))}
 // al arrancar: la categoría que se ve primero; el resto en segundo plano, de a una
 function loadGLBs(first){const ids=CATS.map(c=>c.id),f=CATS[first]?CATS[first].id:ids[0];
- return loadGLB(f).then(()=>{ids.filter(i=>i!==f).reduce((p,i)=>p.then(()=>loadGLB(i)),Promise.resolve())})}
+ return loadGLB(f).then(()=>{CUE.load().then(CUE.loadP);ids.filter(i=>i!==f).reduce((p,i)=>p.then(()=>loadGLB(i)),Promise.resolve())})}
 const LC=(r,g,b)=>new THREE.Color().setRGB(r,g,b);
 // materiales compartidos (colores lineales tal como están en Blender)
 const GBASE={carbon:[LC(.016,.017,.019),.3,0,.85],black:[LC(.012,.012,.014),.55,0,.7],rubber:[LC(.022,.022,.024),.88,0,.55],metal:[LC(.55,.56,.58),.3,1],dark:[LC(.022,.022,.025),.42,.55],
@@ -235,18 +235,25 @@ function flatten(parts,mark){const vc=[],out={};for(const k in parts){if(PERCAR.
   const m=new THREE.BufferGeometry();m.setAttribute('position',new THREE.BufferAttribute(P,3));m.setAttribute('normal',new THREE.BufferAttribute(N,3));m.setAttribute('color',new THREE.BufferAttribute(Cc,3));m.computeBoundingSphere();out.vc=m}
  return out}
 const vcMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.4,metalness:.04,envMapIntensity:.8});
+// cuerpo del conductor en los autos livianos: una sola malla con color por vértice; el buzo toma los colores del auto por máscara (aS: tela, panel, vivo)
+function drvMat(b,c2){const q=suitCols(b,c2),m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.6,metalness:0}),u={uSb:{value:b},uSp:{value:q.p},uSa:{value:q.a},uSq:{value:q.q}};
+ m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,u);sh.vertexShader='attribute vec3 aS;uniform vec3 uSb,uSp,uSa,uSq;varying float vSu;\n'+sh.vertexShader.replace('#include <color_vertex>',
+  '#include <color_vertex>\nvSu=aS.x;if(aS.x>.5)vColor.xyz*=mix(mix(uSb,uSp,aS.y),mix(uSa,uSq,aS.y),aS.z);');
+  sh.fragmentShader='varying float vSu;\n'+sh.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.86,vSu);')};
+ m.customProgramCacheKey=()=>'drvlo';return m}
 // nariz y alerón delantero como pieza aparte (se dobla, se pierde y se cambia en boxes): triángulos por delante de zc
 // la nariz es lo que está por delante de zc, más toda pieza suelta (alerón, flaps, placas) que quede entera delante de zw
 function splitNose(geos,zc,zw){const A={},B={},cp=[];for(const k in geos){const g0=geos[k],g=g0.index?g0.toNonIndexed():g0,p=g.attributes.position,n=p.count/3;
   const par=new Int32Array(n).map((_,i)=>i),fd=i=>{while(par[i]!==i)i=par[i]=par[par[i]];return i},vk=new Map();
   for(let t=0;t<n;t++)for(let v=0;v<3;v++){const q=t*3+v,key=Math.round(p.getX(q)*2e3)+','+Math.round(p.getY(q)*2e3)+','+Math.round(p.getZ(q)*2e3),o=vk.get(key);if(o===undefined)vk.set(key,t);else{const a=fd(o),b=fd(t);if(a!==b)par[a]=b}}
-  const mn=new Map();for(let t=0;t<n;t++){const r=fd(t),z=Math.min(p.getZ(t*3),p.getZ(t*3+1),p.getZ(t*3+2));if(!(mn.get(r)<=z))mn.set(r,z)}
-  // las piezas enteras delante del eje (alerón, flaps, derivas) van con la nariz; lo que cruza el plano zc se corta justo ahí:
+  const mn=new Map(),mx=new Map();for(let t=0;t<n;t++){const r=fd(t),a=p.getZ(t*3),b=p.getZ(t*3+1),c=p.getZ(t*3+2),z=Math.min(a,b,c),y=Math.max(a,b,c);if(!(mn.get(r)<=z))mn.set(r,z);if(!(mx.get(r)>=y))mx.set(r,y)}
+  // las piezas enteras delante del eje (alerón, flaps, derivas) van con la nariz, salvo las que no llegan al corte: las camaritas y la placa del
+  // número se apoyan en el chasis y ahí se quedan (con la nariz rota flotaban solas). Lo que cruza el plano zc se corta justo ahí:
   // borde recto en los dos lados (antes quedaba un serrucho de triángulos enteros) y el contorno del corte arma las tapas
   const nm=Object.keys(g.attributes),at=nm.map(q=>g.attributes[q]),oa=nm.map(()=>[]),ob=nm.map(()=>[]);
   const em=(o,qa,qb,f)=>{for(let i=0;i<at.length;i++){const s=at[i].array,z=at[i].itemSize;for(let c=0;c<z;c++){const w=s[qa*z+c];o[i].push(qb<0?w:w+(s[qb*z+c]-w)*f)}}};
   for(let t=0;t<n;t++){const q=t*3,z0=p.getZ(q),z1=p.getZ(q+1),z2=p.getZ(q+2);
-   if(mn.get(fd(t))>zw||z0>zc&&z1>zc&&z2>zc){for(let v=0;v<3;v++)em(ob,q+v,-1);continue}
+   if(mn.get(fd(t))>zw&&mx.get(fd(t))>zc+.03||z0>zc&&z1>zc&&z2>zc){for(let v=0;v<3;v++)em(ob,q+v,-1);continue}
    if(z0<=zc&&z1<=zc&&z2<=zc){for(let v=0;v<3;v++)em(oa,q+v,-1);continue}
    const s=[z0>zc,z1>zc,z2>zc],l=s[1]===s[2]?0:s[0]===s[2]?1:2,a=q+l,b=q+(l+1)%3,c=q+(l+2)%3,za=p.getZ(a),fb=(zc-za)/(p.getZ(b)-za),fc=(zc-za)/(p.getZ(c)-za),L=s[l]?ob:oa,Q=s[l]?oa:ob;
    em(L,a,-1);em(L,a,b,fb);em(L,a,c,fc);em(Q,a,b,fb);em(Q,b,-1);em(Q,c,-1);em(Q,a,b,fb);em(Q,c,-1);em(Q,a,c,fc);
@@ -412,9 +419,9 @@ function makeVehicle(ci,c1,c2,num,seed,lo,pil){
  const sw=new THREE.Group();sw.position.copy(T.swP);sw.quaternion.copy(T.swQ);const swi=new THREE.Group();sw.add(swi);mk(T.sw,swi,false);b.add(sw);
  const hd=new THREE.Group();hd.position.copy(T.hdP);
  // fórmula: conductor nuevo. Jugador (completo): con esqueleto, brazos y manos en el volante; rivales, fantasma y hangar: casco y HANS fijos
- const FD=!PK2&&T.type==='f'&&T.glb,drv=FD&&!T.lo?drfRig(T,M,b,hd):null,dst=FD&&T.lo?drfStatic(T):null;
- // rivales, fantasma y hangar: su volante (sin manos) baja y se adelanta como el del jugador, por debajo del borde de la cabina
- if(dst){sw.position.y-=.1;sw.position.z+=.05;mk(dst.hd,hd,true,{paint2:'hstripe'});const hg=new THREE.Group();Object.defineProperty(hg,'visible',{get:()=>hd.visible,set(){}});mk(dst.b,hg);b.add(hg)}
+ const FD=!PK2&&T.type==='f'&&T.glb,drv=FD&&!T.lo?drfRig(T,M,b,hd,ci,c2):null,dst=FD&&T.lo?drfStatic(T,ci):null;
+ // rivales, fantasma y hangar: cuerpo fijo con las manos en el volante, que va en el lugar exacto de esa postura (por eso no gira)
+ if(dst){sw.position.copy(dst.wp);sw.quaternion.copy(dst.wq);M.drvb=drvMat(M.suitb.color,c2);mk(dst.hd,hd,true,{paint2:'hstripe'});const hg=new THREE.Group();Object.defineProperty(hg,'visible',{get:()=>hd.visible,set(){}});mk(dst.b,hg,false);b.add(hg)}
  else if(!PK2&&!drv)mk(PIL&&T.type!=='kart'&&T.glb?pilHead(T,ci):T.head,hd,true,{paint2:'hstripe'});b.add(hd);
  let arms=null,pk=null;if(PK2){arms=[];pk=pilKart(T,ci,M,c2,b,hd)}else if(T.type==='kart'){arms=[];const A=T.armG;for(let i=0;i<2;i++){let u,f,h;
   if(A){u=new THREE.Group();f=new THREE.Group();h=new THREE.Group();mk(A.u,u);mk(A.f,f);mk(A.h,h,false);h.scale.x=i?-1:1;if(T.hr)u.scale.x=f.scale.x=h.scale.x}
@@ -422,7 +429,7 @@ function makeVehicle(ci,c1,c2,num,seed,lo,pil){
   b.add(u,f,h);arms.push({u,f,h,s:i?-1:1,g:!!A})}}
  let flap=null;if(T.flap){flap=new THREE.Group();flap.position.copy(T.flapP);mk(T.flap,flap);flap.rotation.x=T.flapC??.55;b.add(flap)}
  const sh=new THREE.Mesh(G('blob',()=>new THREE.PlaneGeometry(1,1)),footMat(T));sh.rotation.x=-Math.PI/2;sh.scale.set(...sh.material.userData.sz,1);sh.position.y=.006;sh.userData.blob=1;sh.name='foot';g.add(sh);
- const m={g,b,fw,rw,sw:swi,swo:sw,hd,arms,flap,nose,M,T,ci,pil:pk,drvM,drv,tie};if(arms)poseArms(m,0);kTie(m,0);
+ const m={g,b,fw,rw,sw:swi,swo:sw,hd,arms,flap,nose,M,T,ci,pil:pk,drvM,drv,tie,fijo:!!dst};if(arms)poseArms(m,0);kTie(m,0);
  // todos los materiales del auto con el relleno corregido (los compartidos se marcan una sola vez)
  g.traverse(o=>{if(o.isMesh&&o.material)[].concat(o.material).forEach(vehIbl)});for(const k in M)if(M[k]&&M[k].isMaterial)vehIbl(M[k]);return m}
 // barras de dirección: la punta de la columna queda fija y la de la rótula gira con la mangueta alrededor del perno (vertical)
@@ -535,13 +542,14 @@ function cockKitTick(m,k,dt){const c=m.ck;if(!c||!c.g.visible&&!c.dv)return;
  const th=clamp(k.thr||0,0,1);x.fillStyle='#16191d';x.fillRect(12,150,W-24,12);x.fillStyle='#2fd35a';x.fillRect(12,150,(W-24)*th,12);
  x.fillStyle='#c9ced6';x.font='600 14px '+F;x.textAlign='left';x.fillText(L({es:'VUELTA ',en:'LAP '})+Math.max(1,k.lap|0),12,128); c.tx.needsUpdate=true}
 // los esqueletos clonados crean su textura de huesos al dibujarse; sin skeleton.dispose() quedan en la GPU una por piloto y por carrera
-function disposeVehicle(m){if(m.g)m.g.traverse(o=>{if(o.isSkinnedMesh&&o.skeleton)o.skeleton.dispose()});if(m.ck){m.ck.tx.dispose();m.ck.scr.material.dispose();m.ck.scr.geometry.dispose();m.ck.geos.forEach(q=>q.dispose());m.ck.carve.forEach(k=>{k.o.geometry=k.orig;k.cut.setIndex(null)})}if(m.mirG)m.mirG.geometry.dispose();if(m.M._sk)m.M._sk.forEach(x=>x.dispose());for(const k of['paint','paint2','suit','helm','num','helmet','suitb','hstripe','visor','tail'])if(m.M[k])m.M[k].dispose();m.M._tex.forEach(t=>t.dispose())}
+function disposeVehicle(m){if(m.g)m.g.traverse(o=>{if(o.isSkinnedMesh&&o.skeleton)o.skeleton.dispose()});if(m.ck){m.ck.tx.dispose();m.ck.scr.material.dispose();m.ck.scr.geometry.dispose();m.ck.geos.forEach(q=>q.dispose());m.ck.carve.forEach(k=>{k.o.geometry=k.orig;k.cut.setIndex(null)})}if(m.mirG)m.mirG.geometry.dispose();if(m.M._sk)m.M._sk.forEach(x=>x.dispose());for(const k of['paint','paint2','suit','helm','num','helmet','suitb','hstripe','visor','tail','drvb'])if(m.M[k])m.M[k].dispose();m.M._tex.forEach(t=>t.dispose())}
 
 /* ================= piloto con esqueleto =================
    Cuerpo base UBC (Quaternius, CC0): el buzo, los guantes y las botas salen de su propia piel, suavizada e inflada; casco "Racing helmet"
    (mizucorp4, CC-BY), reunidos y pesados en Blender. En el kart: postura de manejo, brazos por IK de dos huesos hasta el aro,
    manos que giran con el volante y cabeza que acompaña la curva. En los fórmula solo se ve el casco: reemplaza al anterior. */
 let PIL=null,PILL=null,PILP=null;
+// respaldo: solo se baja si falta el conductor nuevo (repositorio público, navegadores viejos)
 function loadPilot(){if(PILP)return PILP;if(!THREE.GLTFLoader)return PILP=Promise.resolve();GLTFL=GLTFL||new THREE.GLTFLoader();
  const one=(url,set)=>{const done=g=>{try{set(pilPrep(g))}catch(e){console.warn('piloto',e)}};
   const plain=()=>new Promise(res=>GLTFL.load(url+'.json',g=>{done(g);res()},undefined,e=>{console.warn('piloto',e);res()}));
@@ -584,13 +592,15 @@ function pilHead(T,ci){if(T._ph)return T._ph;const hi=glbPart(GLB[CATS[ci].id],'
  if(hi.black){const ob2=hi.black.index?hi.black.toNonIndexed():hi.black;out.black=out.black?mergeColor([out.black,ob2]):ob2}
  return T._ph=T.lo?flatten(out,'tyreY'):out}
 /* ================= conductor de fórmula =================
-   Modelo del usuario (buzo, guantes, HANS y casco), puesto en postura de manejo y pesado en Blender: torso reclinado 40°, cabeza erguida,
-   manos sobre el volante real de la vista a bordo. Va a la escala del casco anterior (0,907) con el casco en el mismo lugar.
-   Jugador: completo con esqueleto (pecho, cabeza, brazos y manos). Rivales, fantasma y hangar: solo casco y HANS, sin huesos. */
+   Casco, guantes y HANS del modelo del usuario; el buzo es el mismo de los demás cuerpos (tela simulada en postura de manejo, reclinado,
+   con las manos sobre el volante real de la vista a bordo) y las cintas del arnés. Va a la escala del casco (0,907).
+   Jugador: completo con esqueleto (pecho, cabeza, brazos y manos). Rivales, fantasma y hangar: el mismo cuerpo liviano y fijo, sin huesos. */
 const DRFD={};
 function drfData(lo){const id=lo?'drf_lo':'drf';if(DRFD[id])return DRFD[id];const sc=GLB[id];if(!sc)return null;sc.updateMatrixWorld(true);
  const R=sc.getObjectByName('drf'),x=R&&R.userData&&R.userData.drf;if(!x)return null;const D={sc,x,hc:V(...x.hc),s:x.sn};
- if(lo){D.G={};sc.traverse(o=>{if(o.isMesh){const q=glbGeo(o);q.applyMatrix4(o.matrixWorld);D.G[o.material.name]=q}})}
+ if(lo){D.G={};sc.traverse(o=>{if(!o.isMesh)return;const n=o.material.name,c=o.geometry.attributes.color,q=glbGeo(o);q.applyMatrix4(o.matrixWorld);
+  // el dibujo del buzo viene en el color por vértice: panel en verde y vivo en azul
+  if(n==='suit'){const k=c.count,A=new Float32Array(k*3),d=c.normalized?c.array instanceof Uint16Array?65535:255:1;for(let i=0;i<k;i++){A[i*3]=1;A[i*3+1]=c.array[i*c.itemSize+1]/d;A[i*3+2]=c.array[i*c.itemSize+2]/d}q.setAttribute('aS',new THREE.BufferAttribute(A,3))}D.G[n]=q})}
  else{const B=n=>sc.getObjectByName(n);
   // volante nominal (con el que se armó la postura) en el marco del piloto: posición, inclinación y tamaño real (1/escala)
   D.nomI=new THREE.Matrix4().compose(V(...x.nw),new THREE.Quaternion(...x.nwq),V(1,1,1).multiplyScalar(1/x.sn)).invert();
@@ -602,17 +612,27 @@ function drfData(lo){const id=lo?'drf_lo':'drf';if(DRFD[id])return DRFD[id];cons
  return DRFD[id]=D}
 // marco del modelo → auto: el centro del casco va al centro del casco anterior (hd + 7 mm arriba, 2 mm atrás), a la escala del modelo
 function drfM4(D,o){const s=D.s;return new THREE.Matrix4().makeTranslation(o.x,o.y,o.z).multiply(new THREE.Matrix4().makeScale(s,s,s)).multiply(new THREE.Matrix4().makeTranslation(-D.hc.x,-D.hc.y,-D.hc.z))}
-function drfStatic(T){if(T._dr)return T._dr;const D=drfData(true);if(!D)return null;const H=V(0,.007,-.002),mh=drfM4(D,H),mb=drfM4(D,H.clone().add(T.hdP)),hd={},bd={};
- for(const k in D.G){const q=D.G[k].clone();if(k==='hans')bd.carbon=q.applyMatrix4(mb);else hd[k==='hblack'?'black':k]=q.applyMatrix4(mh)}
- return T._dr={hd:flatten(hd,'tyreY'),b:flatten(bd,'tyreY')}}
-function drfRig(T,M,b,hd){const D=drfData(false);if(!D)return null;const P=skClone(D.sc),s=D.s;
+// el soporte negro de los hombros (HANS) se ve solo en Fórmula 2 y Fórmula Mundial
+const HANSC=new Set(['f2','fm']);
+function drfStatic(T,ci){if(T._dr)return T._dr;const D=drfData(true);if(!D)return null;const H=V(0,.007,-.002),mh=drfM4(D,H),mb=drfM4(D,H.clone().add(T.hdP)),hd={},L=[],col={suit:C(0xffffff),glove:C(0xe4e6ea),gdk:C(0x1d1f23),hans:GBASE.carbon[0]};
+ for(const k in D.G){if(k==='hans'&&!HANSC.has(CATS[ci].id))continue;const q=D.G[k].clone();if(col[k])L.push([q.applyMatrix4(mb),col[k]]);else hd[k==='hblack'?'black':k]=q.applyMatrix4(mh)}
+ // buzo, guantes, cintas y HANS en una sola malla
+ let n=0,m=0;for(const[q]of L){n+=q.attributes.position.count;m+=q.index?q.index.count:q.attributes.position.count}
+ const P=new Float32Array(n*3),N=new Float32Array(n*3),K=new Float32Array(n*3),A=new Float32Array(n*3),I=new Uint16Array(m);let o=0,io=0;
+ for(const[q,c]of L){const p=q.attributes.position,nr=q.attributes.normal,k=q.attributes.color,a=q.attributes.aS,x=q.index;
+  for(let i=0;i<p.count;i++){const j=(o+i)*3,t=k?k.getX(i):1;P[j]=p.getX(i);P[j+1]=p.getY(i);P[j+2]=p.getZ(i);N[j]=nr.getX(i);N[j+1]=nr.getY(i);N[j+2]=nr.getZ(i);K[j]=c.r*t;K[j+1]=c.g*t;K[j+2]=c.b*t;if(a){A[j]=a.getX(i);A[j+1]=a.getY(i);A[j+2]=a.getZ(i)}}
+  const w=x?x.count:p.count;for(let i=0;i<w;i++)I[io++]=o+(x?x.getX(i):i);o+=p.count}
+ const g=new THREE.BufferGeometry(),at=(k,v)=>g.setAttribute(k,new THREE.BufferAttribute(v,3));at('position',P);at('normal',N);at('color',K);at('aS',A);g.setIndex(new THREE.BufferAttribute(I,1));g.computeBoundingSphere();
+ return T._dr={hd:flatten(hd,'tyreY'),b:{drvb:g},wp:V(...D.x.nw).applyMatrix4(mb),wq:new THREE.Quaternion(...D.x.nwq)}}
+function drfRig(T,M,b,hd,ci,c2){const D=drfData(false);if(!D)return null;const P=skClone(D.sc),s=D.s;
  P.scale.setScalar(s);P.position.set(0,.007,-.002).add(T.hdP).addScaledVector(D.hc,-s);
  // guantes blancos, del mismo tono y textura que los de la cabina armada por código; los refuerzos (gdk) quedan oscuros
- const su=M.suitb.clone();su.skinning=true;const gl=new THREE.MeshStandardMaterial({color:0xe4e6ea,roughness:.78,skinning:true,vertexColors:true});
+ const su=suitMat(M.suitb.color,c2,1),gl=new THREE.MeshStandardMaterial({color:0xe4e6ea,roughness:.78,skinning:true,vertexColors:true});
  (M._sk=M._sk||[]).push(su,gl);
  P.traverse(o=>{if(!o.isMesh)return;const n=o.material.name;
   if(o.isSkinnedMesh)o.material=n==='suit'?su:n==='glove'?gl:skMat('dgdk',0x1d1f23,.85);
-  else{o.material=n==='helmet'?M.helmet:n==='paint2'?(M.hstripe||M.paint2):n==='visor'?(M.visor||gmat('visor')):n==='hans'?gmat('carbon'):gmat('black');
+  else{if(n==='hans'&&!HANSC.has(CATS[ci].id)){o.visible=false;return}
+   o.material=n==='helmet'?M.helmet:n==='paint2'?(M.hstripe||M.paint2):n==='visor'?(M.visor||gmat('visor')):n==='hans'?gmat('carbon'):gmat('black');
    // casco, HANS y cierre siguen la visibilidad del grupo hd (cámara a bordo, espejos, repetición)
    Object.defineProperty(o,'visible',{get:()=>hd.visible,set(){}})}});
  b.add(P);const B=n=>P.getObjectByName(n);
@@ -636,7 +656,7 @@ function poseDrf(m,steer){const T=m.T,K=m.drv,D=K.D,c=m.ck,a0=steer*T.swMax;m.sw
   // para que el brazo no se estire más de un 12% sobre la postura; así, con mucho giro, la mano de arriba pasa por encima del aro y el
   // antebrazo llega en diagonal desde abajo y afuera, con el codo bajo. Cerrado: el ángulo que da esa distancia, el más chico (sin saltos)
   if(GA){const ga=GA[ai],G=_gG.copy(ga.g).applyMatrix4(_dm),A=_gA.copy(ga.a).applyQuaternion(_dq).normalize(),v=_gv.subVectors(H,G),w=_gw.subVectors(d.S,G),
-    vl=v.dot(A),vp=_gx.copy(v).addScaledVector(A,-vl),pp=vp.dot(w),qq=_gy.crossVectors(A,vp).dot(w),C=v.lengthSq()+w.lengthSq()-2*vl*A.dot(w),R=d.R0*1.12;
+    vl=v.dot(A),vp=_gx.copy(v).addScaledVector(A,-vl),pp=vp.dot(w),qq=_gy.crossVectors(A,vp).dot(w),C=v.lengthSq()+w.lengthSq()-2*vl*A.dot(w),R=D.x.rm||d.R0*1.12;
    if(C-2*pp>R*R){const K2=(C-R*R)/2,Mg=Math.hypot(pp,qq),f0=Math.atan2(qq,pp);let f=f0;
     if(K2<Mg){const e=Math.acos(K2/Mg),wr=x=>Math.atan2(Math.sin(x),Math.cos(x)),f1=wr(f0-e),f2=wr(f0+e);f=Math.abs(f1)<Math.abs(f2)?f1:f2}
     _qr.setFromAxisAngle(A,clamp(f,-1.2,1.2));H.sub(G).applyQuaternion(_qr).add(G);Qh.premultiply(_qr)}}
@@ -655,6 +675,16 @@ function poseDrf(m,steer){const T=m.T,K=m.drv,D=K.D,c=m.ck,a0=steer*T.swMax;m.sw
   _q2.copy(Ql).multiply(d.qh).invert().premultiply(Qh);
   const p=_q2.x*fd.x+_q2.y*fd.y+_q2.z*fd.z;_q2.set(fd.x*p,fd.y*p,fd.z*p,_q2.w).normalize();_dI.identity().slerp(_q2,.5);Ql.premultiply(_dI);
   a.l.quaternion.copy(_q2.copy(Qu).invert()).multiply(Ql);a.h.quaternion.copy(_q2.copy(Ql).invert()).multiply(Qh)}}
+/* ---------- buzo de competición ---------- */
+// un solo dibujo para todos los cuerpos (tex/buzo.png): R = paneles del segundo color, G = vivos y textos, B = costuras, cierre y elástico.
+// Los colores salen del piloto y de su auto; el segundo color y los vivos se eligen para que siempre haya contraste con la tela
+let SUITT=null,SUITP=null;function suitTex(){if(SUITT)return SUITT;SUITP=new Promise(r=>{SUITT=new THREE.TextureLoader().load('tex/buzo.png',()=>r(),undefined,()=>r())});SUITT.flipY=false;SUITT.anisotropy=Math.min(8,R.capabilities.getMaxAnisotropy());return SUITT}
+function suitCols(b,c2){const W=C(0xe9e9ec),K=C(0x121317),s=c=>c.clone().convertLinearToGamma(2.2),d=(x,y)=>{const p=s(x),q=s(y);return Math.hypot(p.r-q.r,p.g-q.g,p.b-q.b)},L=c=>.2126*c.r+.7152*c.g+.0722*c.b+.05,
+  k=(x,y)=>{const p=L(x),q=L(y);return p>q?p/q:q/p},c=c2!=null?C(c2):W,p=d(b,c)>.5&&k(b,c)>1.5?c:k(b,W)>1.7?W:K;return{p,a:k(b,W)>1.9?W:K,q:k(p,K)>k(p,W)?K:W}}
+function suitMat(b,c2,skin){const q=suitCols(b,c2),m=new THREE.MeshStandardMaterial({color:b,map:suitTex(),roughness:.86,vertexColors:true,skinning:!!skin}),u={uSp:{value:q.p},uSa:{value:q.a},uSq:{value:q.q}};m.userData.su=u;
+ m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,u);sh.fragmentShader='uniform vec3 uSp,uSa,uSq;\n'+sh.fragmentShader.replace('#include <map_fragment>',
+  '{vec3 bz=texture2D(map,vUv).rgb;diffuseColor.rgb=mix(mix(diffuseColor.rgb,uSp,bz.r),mix(uSa,uSq,bz.r),bz.g)*bz.b;}')};
+ m.customProgramCacheKey=()=>'buzo';return m}
 const SKM={};function skMat(k,col,rough){return SKM[k]||(SKM[k]=new THREE.MeshStandardMaterial({color:col,roughness:rough,skinning:true,vertexColors:true}))}
 /* ---------- piloto de kart a la medida del kart ---------- */
 // Como en un kart de verdad, donde se regulan butaca, columna y pedales: el piloto tiene talla adulta (se agranda desde la
@@ -742,17 +772,17 @@ function drkData(lo){const id=lo?'drk_lo':'drk';if(id in DRKD)return DRKD[id];co
  const g={},ft={};for(const S of['l','r']){const mh=inv('hand_'+S),mf=inv('foot_'+S),G=x.g[S],Fo=x.ft[S];
   g[S]={c:V(...G.c).applyMatrix4(mh),a:V(...G.a).transformDirection(mh)};ft[S]={hl:V(...Fo.h).applyMatrix4(mf),sd:V(...Fo.d).transformDirection(mf),so:V(...Fo.n).transformDirection(mf)}}
  const hd=B('Head');sc.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false}});
- return DRKD[id]={sc,lo,drk:1,hc:V(...x.hc),shm:W('upperarm_l').add(W('upperarm_r')).multiplyScalar(.5),arm:{l:arm('l'),r:arm('r')},
+ return DRKD[id]={sc,lo,drk:1,v2:x.v===2,hc:V(...x.hc),shm:W('upperarm_l').add(W('upperarm_r')).multiplyScalar(.5),arm:{l:arm('l'),r:arm('r')},
   hq0:hd.quaternion.clone(),hqw:hd.getWorldQuaternion(new THREE.Quaternion()),
   kf:{s0:x.s0||.97,f:1,fu:1,ff:1,g,ft,gb:x.gb||0,gu:x.gu?{l:V(...x.gu.l).normalize(),r:V(...x.gu.r).normalize()}:null}}}
 function pilKart(T,ci,M,c2,b,hd){const D=kDrv(T),P=skClone(D.sc),ks=CATS[ci].ksc,F=kFit(T,ci,D),KD=D.kf||KF;
  P.scale.setScalar(T.pilK.k*ks);P.position.copy(T.pilK.off).multiplyScalar(ks);
- const su=M.suitb.clone();su.skinning=true;const col=new THREE.MeshStandardMaterial({color:C(c2),roughness:.7,skinning:true,vertexColors:true});M._sk=[su,col];
+ const su=D.v2?suitMat(M.suitb.color,c2,1):M.suitb.clone();su.skinning=true;const col=new THREE.MeshStandardMaterial({color:C(c2),roughness:.7,skinning:true,vertexColors:true});M._sk=[su,col];
  // casco, visera, franja, detalles y cuello siguen la visibilidad del grupo hd (cámara a bordo, espejos, repetición)
  const hv=o=>Object.defineProperty(o,'visible',{get:()=>hd.visible,set(){}});
  let hel=null;P.traverse(o=>{if(o.name==='helmet')hel=o;if(!o.isMesh)return;const n=o.material.name;
   // conductor nuevo: buzo del color del piloto, guantes blancos con refuerzos oscuros (como en las fórmulas), botas negras y collarín de espuma
-  if(D.drk){if(o.isSkinnedMesh){o.material=n==='suit'?su:n==='glove'?skMat('wglove',0xe4e6ea,.78):n==='gdk'?skMat('dgdk',0x1d1f23,.85):n==='neck'?skMat('bala',0x0b0c0e,.95):skMat('boot',0x0c0c0e,.5);if(n==='neck')hv(o)}
+  if(D.drk){if(o.isSkinnedMesh){o.material=n==='suit'?su:n==='glove'?skMat('wglove',0xe4e6ea,.78):n==='gdk'?skMat('dgdk',0x1d1f23,.85):n==='neck'?(D.v2?skMat('balab',0xe2e4e7,.95):skMat('bala',0x0b0c0e,.95)):D.v2?skMat('bota',0xffffff,.55):skMat('boot',0x0c0c0e,.5);if(n==='neck')hv(o)}
    else{o.material=n==='helmet'?M.helmet:n==='paint2'?(M.hstripe||M.paint2):n==='visor'?(M.visor||gmat('visor')):n==='brace'?gmat('rubber'):gmat('black');if(n!=='zip')hv(o)}return}
   if(o.isSkinnedMesh)o.material=n==='suitb'||n==='paint2'&&D.col?su:n==='paint2'?col:n==='glove'?skMat('glove',0x0b0c0e,.8):n==='bala'?skMat('bala',0x0b0c0e,.95):skMat('boot',0x0c0c0e,.5);
   else o.material=n==='helmet'?M.helmet:n==='paint2'?(M.hstripe||M.paint2):n==='visor'?(M.visor||gmat('visor')):gmat('black')});

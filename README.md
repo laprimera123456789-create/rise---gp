@@ -42,8 +42,11 @@ El progreso queda en el navegador (localStorage). Desde **Ajustes › Datos** se
 | Recurso | Autor | Licencia |
 |---|---|---|
 | Three.js r128 | three.js authors | MIT, ver `licenses/three.js-MIT.txt` |
-| Cuerpo del piloto: «Universal Base Characters» | Quaternius | CC0 |
-| Casco: «Racing helmet» (visera, franja y colores modificados) | mizucorp4, Sketchfab | CC BY 4.0 |
+| Personas (cuerpo, caras, cejas y pestañas): MakeHuman | Data Collection AB, Joel Palmius, Jonas Hauquier | CC0 |
+| Movimientos de las personas: Microsoft Rocketbox (adaptados al esqueleto del juego) | © 2020 Microsoft | MIT, ver `licenses/Microsoft-Rocketbox-MIT.txt` |
+| Movimiento de arrodillarse: Universal Animation Library | Quaternius | CC0 |
+| Piloto de respaldo: «Universal Base Characters» | Quaternius | CC0 |
+| Casco de los mecánicos: «Racing helmet» (visera, franja y colores modificados) | mizucorp4, Sketchfab | CC BY 4.0 |
 | Texturas de superficie y cielos | Poly Haven | CC0 |
 | Trazados de los circuitos de Fórmula: bacinger/f1-circuits | Tomislav Bacinger | MIT, ver `licenses/f1-circuits-MIT.txt` |
 | Trazados de kartódromos y tribunas | colaboradores de OpenStreetMap | ODbL |

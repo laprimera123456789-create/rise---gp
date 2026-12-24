@@ -101,7 +101,7 @@ html.h500 .pchip{padding:3px 10px 3px 3px}html.h500 .pchip .pn{height:26px;min-w
 .who{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.who b{font:700 18px/1 var(--fd);color:#fff;font-stretch:112.5%}.who span{color:var(--mute);font-size:14px}
 .say{color:var(--ink) !important;font-size:17px;line-height:1.5}
 dl{margin:0;display:grid}
-dl div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:7px 0;border-top:1px solid var(--line)}
+dl div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:7px 0;border-top:1px solid var(--line)}dl div>dd{flex-shrink:0}
 dt{color:var(--mute);font-size:15px}dd{margin:0;font:700 17.2px/1.1 var(--fd);font-variant-numeric:tabular-nums;white-space:nowrap;font-stretch:112.5%}
 .map{width:100%;height:140px}
 .lockl{display:flex;gap:10px;align-items:flex-start;color:#fff !important;font-weight:600}
@@ -519,7 +519,7 @@ html.h380 #pilot .scats .tx small{display:none!important}html.h380 #pilot .scats
 #rpFill{position:absolute;left:0;right:0;height:4px;background:#fff;transform-origin:0 50%;transform:scaleX(0)}
 .rpc{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.rpc>div{display:flex;gap:6px}
 .rb{border:0;background:rgba(11,12,15,.66);color:#f2f3f5;font:700 15px/1 var(--fd);min-height:42px;padding:0 15px;white-space:nowrap;font-variant-numeric:tabular-nums}.rb:active{background:rgba(40,42,48,.8)}.rpw{min-width:104px}
-#pod{justify-content:flex-end;pointer-events:none}#pod .acts,#pod .podl{pointer-events:auto}
+#pod{justify-content:flex-end;pointer-events:none}#pod::before{content:"";position:absolute;left:0;right:0;bottom:0;height:36%;background:linear-gradient(rgba(8,9,11,0),rgba(8,9,11,.86));pointer-events:none}#pod>*{position:relative}#pod .acts,#pod .podl{pointer-events:auto}
 .podl{display:flex;gap:22px;align-items:center;font:600 15px var(--fb,inherit);color:#f2f3f5;text-shadow:0 1px 3px rgba(0,0,0,.6)}.podl em{font:700 18px var(--fd);font-style:normal;margin-right:7px;opacity:.75}.podl .ch{display:flex;flex-direction:column;gap:6px;font:700 italic 30px/1 var(--fd)}.podl .ch em{font:700 15px/1 var(--fd);opacity:1;color:#ff3b24}
 #timer{margin-top:3px;text-align:center;text-shadow:0 2px 8px rgba(0,0,0,.6);display:flex;align-items:baseline;gap:12px}
 #timer b{font:700 calc(17px*var(--hs))/1 var(--fd);font-variant-numeric:tabular-nums;font-stretch:112.5%}
@@ -529,6 +529,17 @@ html.h380 #pilot .scats .tx small{display:none!important}html.h380 #pilot .scats
 #timer span{font:600 calc(12px*var(--hs))/1.3 RiseT;color:#e6e8eb;white-space:nowrap}
 #hDelta{font:700 calc(13.9px*var(--hs))/1.2 var(--fd) !important;color:#7ff0a8 !important;font-stretch:112.5%}
 #hDelta.up{color:#ff8a78 !important}
+/* reloj de la parada en boxes: toma el lugar del tiempo de carrera mientras el auto está detenido y unos segundos después */
+#pclk{display:none;margin-top:3px;min-width:calc(186px*var(--hs));padding:calc(6px*var(--hs)) calc(12px*var(--hs)) calc(7px*var(--hs)) calc(12px*var(--hs));background:rgba(11,12,15,.82);border-left:calc(3px*var(--hs)) solid var(--acc);box-sizing:border-box}
+#hud.pc #pclk{display:block;animation:inF .22s both}#hud.pc #timer,#hud.pc #secs,#hud.pc #hNote{display:none}
+#pclk div{display:flex;align-items:baseline;justify-content:space-between;gap:calc(16px*var(--hs))}
+#pclk span{font:700 calc(11px*var(--hs))/1 var(--fd);letter-spacing:.09em;text-transform:uppercase;color:#aab0b8}
+#pclk b{font:700 calc(33px*var(--hs))/1 var(--fd);font-variant-numeric:tabular-nums;font-stretch:112.5%;color:#fff}
+#pclk em{display:block;margin-top:calc(4px*var(--hs));font:600 calc(12.5px*var(--hs))/1.25 RiseT;font-style:normal;color:#dfe2e6;white-space:nowrap}
+#pclk.bien b,#pclk.bien em{color:#7ff0a8}#pclk.mal em{color:#ffb4a6}
+/* plano de televisión de la parada: quedan la tabla, la radio, el reloj y la pausa */
+#hud .mmw,#hud .hcol,#hud .mmx,#camB,#ctl{transition:opacity .2s}#hud.tv #dash,#hud.tv .mmw,#hud.tv .hcol,#hud.tv .mmx,#hud.tv #camB,#ctl.tv{opacity:0}
+#hud.tv #boxB,#hud.tv #camB,#hud.tv #tsel{pointer-events:none}#hud.tv #mir{visibility:hidden}
 /* sectores, notas de tiempo y medallas */
 #secs{display:flex;gap:3px;margin-top:4px;width:calc(96px*var(--hs))}
 #secs i{flex:1;height:calc(3px*var(--hs));background:rgba(255,255,255,.22);transition:background .25s}
@@ -651,6 +662,7 @@ body.touch .zone{padding:10px;margin:-10px}
 /* celular: el mensaje central no se mete debajo de la columna derecha; velocímetro entero en pantalla; mapa más grande */
 /* celular: el mensaje central cabe en el hueco entre la tabla y el bloque derecho, en una o dos líneas */
 body.touch #msg span,body.touch #hNote{white-space:normal;text-align:center;max-width:min(360px,calc(100*var(--vw) - 224px - 272px*var(--hs)))}
+body.touch #pclk{max-width:min(360px,calc(100*var(--vw) - 224px - 272px*var(--hs)))}body.touch #pclk em{white-space:normal}
 body.touch #dash{bottom:max(2px,env(safe-area-inset-bottom))}
 /* bloque fijo arriba a la derecha: minimapa, diagrama del auto con Boxes debajo, pausa y cámara.
    Lo que aparece y se va (neumáticos, ventana de parada, elección de compuesto, VSC) cuelga debajo, alineado a la derecha,
@@ -1045,7 +1057,7 @@ txFit();layoutVP();setTimeout(()=>{const t=TXS;txFit();if(Math.abs(TXS-t)>.02&&w
 <section id="hud" class="frame">
   <div id="hFps"></div>
   <div id="tower"><div class="th"><b id="hPos">1/8</b><b id="hLap">Vuelta 1 de 3</b></div><div id="tRows"></div><div id="radio" role="status"><div class="rh"><i class="rw"><b></b><b></b><b></b><b></b></i><span id="radH">Radio del equipo</span></div><p id="radM"></p></div></div>
-  <div id="mirwrap"><div id="mir"></div><div id="timer"><b id="hTime">0:00.000</b><span id="hDelta"></span><span id="hBest"></span><span id="hTarget"></span></div><div id="secs" aria-label="Sectores"><i></i><i></i><i></i></div><div id="hNote"></div><div id="msg"><span></span></div></div>
+  <div id="mirwrap"><div id="mir"></div><div id="timer"><b id="hTime">0:00.000</b><span id="hDelta"></span><span id="hBest"></span><span id="hTarget"></span></div><div id="pclk" aria-hidden="true"><div><span>Parada</span><b>0,00</b></div><em></em></div><div id="secs" aria-label="Sectores"><i></i><i></i><i></i></div><div id="hNote"></div><div id="msg"><span></span></div></div>
   <div id="trc"><div class="mmw"><canvas id="mm"></canvas></div><div class="hcol"><div id="hCar"></div><button id="boxB">Boxes</button></div><div class="hb"><button id="pauseB" aria-label="Pausa"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><rect x="4.6" y="3.5" width="3.6" height="13" rx="1.1" fill="#fff"/><rect x="11.8" y="3.5" width="3.6" height="13" rx="1.1" fill="#fff"/></svg></button><button id="camB" aria-label="Cambiar cámara"><svg width="24" height="20" viewBox="0 0 24 20" aria-hidden="true"><rect x="2" y="5" width="13.5" height="10.5" rx="2.2" fill="none" stroke="#fff" stroke-width="2"/><path d="M15.5 9.2 21.5 6v8.5l-6-3.2z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><circle cx="6.4" cy="9.2" r="1.3" fill="#fff"/></svg></button></div><div class="mmx"><div id="tyre"><em id="hCmp">M</em><i><b id="hTyre"></b></i><span id="hTyreT"></span></div><div id="hDmg"></div><div id="hVsc">VSC</div><div id="pitG"><b></b><span></span></div><div id="pitw"></div><div id="tsel"><span id="tselL"></span><div class="tsr"><button data-t="0"><em>B</em><b></b><small></small></button><button data-t="1"><em>M</em><b></b><small></small></button><button data-t="2"><em>D</em><b></b><small></small></button></div></div></div></div>
   <div id="dash"><svg id="tach" viewBox="0 0 220 150" aria-hidden="true">
     <path d="M27.3 134.1A88 88 0 1 1 192.7 134.1" fill="none" stroke="rgba(14,15,18,.7)" stroke-width="20" stroke-linecap="butt"/>
@@ -1115,16 +1127,21 @@ txFit();layoutVP();setTimeout(()=>{const t=TXS;txFit();if(Math.abs(TXS-t)>.02&&w
 <script src="js/i18n.js"></script><script src="js/i18n_en.js"></script>
 <script src="js/circuits.js"></script>
 <script src="js/core.js"></script>
+<script src="js/apoyo.js"></script>
 <script src="js/fx.js"></script>
 <script src="js/models.js"></script>
 <script src="js/stands.js"></script>
+<script src="js/boxes.js"></script>
 <script src="js/track.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/game.js"></script>
 <script src="js/rules.js"></script>
 <script src="js/radio.js"></script>
 <script src="js/dmg.js"></script>
+<script src="js/cuerpo.js"></script>
 <script src="js/crew.js"></script>
+<script src="js/festejo.js"></script>
+<script src="js/ganador.js"></script>
 <script src="js/podium.js"></script>
 <script src="js/studio.js"></script>
 <script src="js/ref.js"></script>
