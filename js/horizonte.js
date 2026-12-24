@@ -135,7 +135,7 @@ function horArma(o){const D=HOR.d[o.T.id];if(!D)return false;const{E,night,grp}=
  // con qué factor se lleva el color del satélite a la escala de luz del juego: el pasto de la foto tiene que dar el pasto del juego
  const cg=C(o.ug(E.grass)),urb=!!o.T.urb,lp=hLum([cg.r,cg.g,cg.b])*.4916;HOR.m.lp=lp;o.g0=lp/hLum(h.gp);
  texGrass.repeat.set(1,1);const pm=RQ?photoMat(urb?'asph':'grass',urb?0x9d9ea0:o.ug(E.grass)):o.lam(urb?0x8f8d88:E.grass,{map:texGrass});if(urb)HOR.m.urb=pm.color.clone();else if(!RQ)pm.color.copy(cg).multiplyScalar(.58);/* Baja no lleva foto de pasto: mismo verde que las otras calidades, sin flúo */if(!RQ)pm.onBeforeCompile=s=>{s.uniforms.uMac={value:texMacro};s.fragmentShader=s.fragmentShader.replace('void main() {','uniform sampler2D uMac;\nvoid main() {')};
- horPiso(pm,D,urb?cg.clone().multiplyScalar(.4916):null);const t=horMalla(D,pm);t.userData.nl=1;t.renderOrder=2;/* de adelante hacia atrás: autos, pista, árboles y edificios, terreno, hileras, cielo y montañas */grp.add(t);HOR.m.piso=pm;HOR.m.fl=hLum(h.fp)*1.05;
+ horPiso(pm,D,urb?cg.clone().multiplyScalar(.4916):null);if(urb)cliPiso(pm,.46,170);/* calle: el piso de al lado también se moja */const t=horMalla(D,pm);t.userData.nl=1;t.renderOrder=2;/* de adelante hacia atrás: autos, pista, árboles y edificios, terreno, hileras, cielo y montañas */grp.add(t);HOR.m.piso=pm;HOR.m.fl=hLum(h.fp)*1.05;
  const f=horTira(D,E,night);grp.add(f);HOR.m.tira=f.material;const hi=horHileras(D,E,Math.round(h.n[3]*[1,.9,.75,.4][q]),night);if(hi){hi.renderOrder=2.5;grp.add(hi);HOR.m.hil=hi.material}
  const ed=horEdif(D,E,Math.round(h.n[4]*[1,.85,.65,.4][q]),night);if(ed)grp.add(ed);if(night){const l=horLuces(D,q);if(l)grp.add(l)}
  horArbol(D,o);

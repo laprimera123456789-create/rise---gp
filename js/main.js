@@ -31,6 +31,8 @@ function ritPasa(now){if(RIT.dv>1&&now-RIT.ult<(RIT.dv-.5)*RIT.T)return false;RI
 function ritNit(s){if(Math.abs(s-dynS)<.005)return;if(s>dynS)RIT.ts=0;else RIT.su=RIT.ts<30?Math.min(120,RIT.su*2):8;dynS=s;R.setPixelRatio(PR*dynS);fxResize();RIT.esp=.5/* no medir el tirón del cambio */}
 // cambia el ritmo. Si el escalón rápido duró menos de 40 s, la próxima prueba espera el doble: que no ande subiendo y bajando
 function ritRit(d,s){if(d<RIT.dv)RIT.tr=0;else{RIT.ru=RIT.tr<40?Math.min(240,RIT.ru*2):25;RIT.cf=RIT.cp}RIT.dv=d;RIT.bien=RIT.mal=0;const u=RIT.su;ritNit(s);RIT.su=u;RIT.esp=.6}
+// el procesador solo ya se lleva casi todo el tiempo del cuadro: dibujar con menos píxeles no lo ayuda
+const ritCpu=()=>RIT.cp>RIT.dv*RIT.T*.78;
 const ritFin=()=>RIT.dv>=ritMax(RIT.T)&&(dynS<.62||RIT.inu>0);// ya no queda nada para bajar sin sacar efectos
 function ritMira(dt){if(dt>.4){RIT.n=RIT.l=RIT.t=0;RIT.esp=.6;return}if((RIT.esp-=dt)>0){RIT.n=RIT.l=RIT.t=0;return}
  RIT.n++;RIT.t+=dt;if(RIT.it>(RIT.dv+.5)*RIT.T)RIT.l++;if(RIT.t<2.5)return;
@@ -39,8 +41,9 @@ function ritMira(dt){if(dt>.4){RIT.n=RIT.l=RIT.t=0;RIT.esp=.6;return}if((RIT.esp
  if(pr===1&&f>Math.max(RIT.f0*.72,.06)){/* menos nitidez no ayudó: no son los píxeles */RIT.inu=90;RIT.sd=1;if(f>tol)ritRit(d+1,1);else ritNit(RIT.s0);return}
  if(pr===2&&f>.1){/* no da para más nitidez */ritNit(RIT.s0);RIT.bien=0;return}
  if(pr===3&&f>tol){/* no da para más ritmo */ritRit(d+1,1);return}
- if(f>.1){RIT.bien=0;if(++RIT.mal<2&&f<.3)return;RIT.mal=0;const min=d<mx?.8:.6;
-  if(RIT.inu<=0&&dynS>min+.01&&(d>=mx||f<.6)){RIT.f0=f;RIT.s0=dynS;RIT.prb=1;ritNit(Math.max(min,dynS-(f>.6?.2:.1)))}else if(f>tol){RIT.sd=RIT.inu>0?1:dynS;ritRit(d+1,1)}return}
+ if(f>.1){RIT.bien=0;if(++RIT.mal<2&&f<.3)return;RIT.mal=0;const min=d<mx?.8:.6,cpu=ritCpu();
+  if(cpu&&d>=mx){if(dynS<.995){RIT.inu=90;ritNit(1)}return}
+  if(!cpu&&RIT.inu<=0&&dynS>min+.01&&(d>=mx||f<.6)){RIT.f0=f;RIT.s0=dynS;RIT.prb=1;ritNit(Math.max(min,dynS-(f>.6?.2:.1)))}else if(f>tol){RIT.sd=RIT.inu>0?1:dynS;ritRit(d+1,1)}return}
  RIT.mal=0;if(f>.045){RIT.bien=Math.max(0,RIT.bien-2.5);return}RIT.bien+=2.5;
  if(dynS<.995&&RIT.inu<=0&&RIT.bien>=RIT.su){RIT.bien=0;RIT.s0=dynS;RIT.prb=2;ritNit(Math.min(1,dynS+.1))}
  /* más ritmo: si al procesador le alcanza el tiempo, y sin esperar si se alivió de golpe (el teléfono se enfrió) */

@@ -85,20 +85,20 @@ function buildTrack(ti,tod){
  // cintas a lo largo de la pista (opcionalmente sobre la línea ideal)
  const strip=(prof,mat,filt,colFn,uvL=10,X=px,Z=pz)=>{const pos=[],uv=[],col=[],sm=[];for(let i=0;i<N;i++){if(filt&&!filt(i))continue;const j=(i+1)%N;for(let p=0;p<prof.length-1;p++){const[o1,y1]=prof[p],[o2,y2]=prof[p+1],A0=[X[i]+nx[i]*o1,y1+H[i],Z[i]+nz[i]*o1],B=[X[i]+nx[i]*o2,y2+H[i],Z[i]+nz[i]*o2],Cc=[X[j]+nx[j]*o1,y1+H[j],Z[j]+nz[j]*o1],D=[X[j]+nx[j]*o2,y2+H[j],Z[j]+nz[j]*o2],u1=p/(prof.length-1),u2=(p+1)/(prof.length-1),v0=i*ds/uvL,v1=(i+1)*ds/uvL;
    for(const[Q,u,v]of[[A0,u1,v0],[B,u2,v0],[D,u2,v1],[A0,u1,v0],[D,u2,v1],[Cc,u1,v1]]){pos.push(Q[0],Q[1],Q[2]);uv.push(u,v);sm.push(u===u1?o1:o2,(v===v0?i:i+1)*ds,1);if(colFn){const c=colFn(i,p);col.push(c.r,c.g,c.b)}}}}
-   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));if(mat.userData.cine)g.setAttribute('sm',new THREE.Float32BufferAttribute(sm,3));if(colFn)g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.computeVertexNormals();const o=mesh(g,mat,false,true);if(mat.userData.cine||mat.userData.cli)o.renderOrder=-3;/* primero el asfalto: los reflejos de los focos se dibujan solo sobre él */return o};
+   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));if(mat.userData.cine||mat.userData.cli)g.setAttribute('sm',new THREE.Float32BufferAttribute(sm,3));if(colFn)g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.computeVertexNormals();const o=mesh(g,mat,false,true);if(mat.userData.cine||mat.userData.cli)o.renderOrder=-3;/* primero el asfalto: los reflejos de los focos se dibujan solo sobre él */return o};
  const po=(f,u)=>({polygonOffset:true,polygonOffsetFactor:f,polygonOffsetUnits:u});
  const asC=E.dry?0xaaa9a6:0xa1a4aa,asM=(c,o)=>UQ?pbrMat('asph',c,Object.assign({roughness:.88},o)):cliPiso(RQ?photoMat('asph',c,o):lam(c,Object.assign({map:texAsph},o)));
  strip([[-W/2-.45,.03],[W/2+.45,.03]],asM(RQ?(E.dry?0x6a6967:0x606163):asC,po(-1,-2)),null,null,W*.75);
  // goma sobre la trazada
  const rw=isF?2.1:.95;strip([[-rw,.035],[rw,.035]],new THREE.MeshBasicMaterial({map:texRub,color:0x000000,transparent:true,opacity:night?.1:RQ?.2:.13,depthWrite:false,...po(-2,-3)}),null,null,40,lx,lz);
- const lineM=UQ&&window.cineAsf?cineAsf(0xf2f2f2,po(-2,-4),1):lam(0xf2f2f2,po(-2,-4));
+ const lineM=UQ&&window.cineAsf?cineAsf(0xf2f2f2,po(-2,-4),1):cliPiso(lam(0xf2f2f2,po(-2,-4)),.60);
  strip([[W/2-.5,.04],[W/2-.22,.04]],lineM);strip([[-W/2+.22,.04],[-W/2+.5,.04]],lineM);
- const RED=C(RQ?0xc23a2e:0xd8301f),WH=C(RQ?0xe6e6e2:0xf0f0f0),kc=i=>Math.floor(i*ds/(isF?2.5:1.6))%2?RED:WH,kM=UQ?(window.cineAsf?cineAsf(0xffffff,{vertexColors:true},1):std(0xffffff,.55,0,{vertexColors:true})):lam(0xffffff,{vertexColors:true}),kw=T.kerb;
+ const RED=C(RQ?0xc23a2e:0xd8301f),WH=C(RQ?0xe6e6e2:0xf0f0f0),kc=i=>Math.floor(i*ds/(isF?2.5:1.6))%2?RED:WH,kM=UQ?(window.cineAsf?cineAsf(0xffffff,{vertexColors:true},1):std(0xffffff,.55,0,{vertexColors:true})):cliPiso(lam(0xffffff,{vertexColors:true}),.66),kw=T.kerb;
  const kin=W/2+.4,kout=W/2+.4+kw;
  strip([[kin,.035],[kin+kw*.3,.09],[kout-kw*.2,.11],[kout,.03]],kM,i=>kerb[i],kc);
  strip([[-kout,.03],[-kout+kw*.2,.11],[-kin-kw*.3,.09],[-kin,.035]],kM,i=>kerb[i],kc);
  const gvM=UQ?pbrMat('grav',E.dry?0xd7c59f:0xd9c49a,Object.assign({roughness:.95},po(-1,-2))):RQ?photoMat('grav',E.dry?0xd7c59f:0xd9c49a,po(-1,-2)):lam(E.dry?0xd7c59f:0xd9c49a,Object.assign({map:texGravel},po(-1,-2))),gw=T.grav;
- nlPatch(gvM);strip([[kout,.025],[kout+gw,.025]],gvM,i=>gravel[i]===1);strip([[-kout-gw,.025],[-kout,.025]],gvM,i=>gravel[i]===-1);
+ nlPatch(gvM);gvM.userData.moj=.5;strip([[kout,.025],[kout+gw,.025]],gvM,i=>gravel[i]===1);strip([[-kout-gw,.025],[-kout,.025]],gvM,i=>gravel[i]===-1);
  if(isF){const rM=asM(RQ?0x6e7176:0x8c9096,po(-1,-2));const ok=(i,s)=>!gravel[i]&&kerb[i]&&kx[i]*s<0&&!inPitX(i,s);
   strip([[kout,.022],[W/2+RUN-.5,.022]],rM,i=>ok(i,1),null,8);strip([[-W/2-RUN+.5,.022],[-kout,.022]],rM,i=>ok(i,-1),null,8);
   // franja pintada en la escapatoria asfaltada
@@ -255,7 +255,7 @@ function buildTrack(ti,tod){
  const shrub=G('shrub',()=>merge([[ico(1,1).scale(1.3,.7,1.2).translate(0,.4,0),0x8a8a4e],[ico(.7,1).scale(1,.7,1).translate(.9,.3,.3),0x7d7a44]]));
  const cypress=G('cypress',()=>merge([[cyl(.12,.16,.8,6).translate(0,.4,0),0x5a4028],[ico(1,1).scale(.75,3.6,.75).translate(0,3.6,0),0x2c5a34]]));
  const poplar=G('poplar',()=>merge([[cyl(.14,.2,1.6,6).translate(0,.8,0),0x6b5a3e],[ico(1,1).scale(1.1,3.4,1.1).translate(0,4.6,0),0x5d9a43]]));
- const TG={pine,broad,palm,shrub,cypress,poplar},treeM=lam(0xffffff,{vertexColors:true});
+ const TG={pine,broad,palm,shrub,cypress,poplar},treeM=lam(0xffffff,{vertexColors:true});treeM.userData.moj=.42;
  const nTree=Math.round(T.tree*(E.dense||1)*(night?.5:1)*([1.25,1,.8,.55][S.set.q]??1)),spread=isF?260:100;
  const spot=()=>{if(rr()<.75){const i=rr()*N|0,s=rr()<.5?1:-1,o=s*(WV+6+Math.pow(rr(),1.6)*(isF?200:70));return[px[i]+nx[i]*o,pz[i]+nz[i]*o]}return[minx-spread+rr()*(maxx-minx+2*spread),minz-spread+rr()*(maxz-minz+2*spread)]};
  const[tiM,tiD]=RQ?treeMats():[null,null];if(!hz)for(const[gk,share]of E.tr){const cA=RQ&&window.cineArb&&cineArb(gk),n=Math.round(nTree*share),im=new THREE.InstancedMesh(cA?cA.g:RQ?treeImpGeo(gk):TG[gk],cA?cA.m:RQ?tiM:treeM,n);if(RQ)im.customDepthMaterial=cA?cA.d:tiD;im.userData.keep=true;let c=0;for(let a=0;a<n*8&&c<n;a++){const[x,z]=spot();if(!freeAt(x,z,W/2+RUN+7))continue;const s=.75+rr()*.7;q.setFromAxisAngle(UP,rr()*6.3);im.setMatrixAt(c,m4.compose(pv.set(x,-.08,z),q,sv.set(s,s*(0.9+rr()*.3),s)));apy(x,z,0,0,0,.1*s,(gk==='shrub'?1.5:gk==='cypress'?1.2:1.9)*s,.62);im.setColorAt(c,new THREE.Color().setScalar(.82+rr()*.3));c++}im.count=c;im.castShadow=true;im.receiveShadow=!cA;im.userData.nl=1;grp.add(im)}

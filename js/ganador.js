@@ -48,7 +48,7 @@ function ganWarm(on){const G=GAN;if(!G.grp)return;const L=[G.B,...Object.values(
 function ganStart(){const G=GAN,k=player;if(SIM||G.on||!RC||!k||k.dnf||k.pitPh||!FEST.grp)return;if(ranking()[0]!==k||karts.some(o=>o!==k&&raceEstimate(o)<k.ft))return;
  const v=FEST.on&&FEST.ok&&festSame(FEST.k,k);if(!v&&!G.grp)return;/* 1 la mirada, 2 el piloto, 3 sin su gente en la reja: directo al piloto */G.on=v?1:3;G.t=v?0:-.35;G.s=1;G.m=null;FEST.tv=true;for(const e of['#hud','#ctl'])$(e).classList.add('tv');
  // la radio lo grita en el acto: su reloj es el de la carrera y en cámara lenta tardaría
- if(RAD.on&&RAD.p===k){RAD.t=-99;RAD.q=null;RAD.acc=1;radTick(0)}}
+ if(RAD.on&&RAD.p===k){RAD.t=-99;RAD.q=[];RAD.acc=1;radTick(0)}}
 function ganFin(){const G=GAN;if(!G.on)return;G.on=0;G.s=1;FEST.tv=false;for(const e of['#hud','#ctl'])$(e).classList.remove('tv');ganCuerpo(false)}
 // si se sale de la carrera en pleno festejo, todo vuelve a su lugar
 function ganSale(){if(GAN.on&&!['done','paused','settings'].includes(state))ganFin();return 1}

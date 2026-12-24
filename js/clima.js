@@ -7,19 +7,20 @@
    En la Fórmula Mundial, que para en boxes, la lluvia puede llegar en plena carrera y hay que cambiar a intermedias o lluvia.
    Las demás categorías no paran: si llueve de entrada, la carrera se declara mojada y todos salen con goma de lluvia; si llega más tarde es una
    lluvia floja, y todos la aguantan con las lisas. */
-const CLI={on:false,dec:false,cs:false,m:0,p:[],ll:0,nu:0,nf:0,f1:0,f2:0,acc:0,iv:0,av:{},tll:0,sd:false,sc:false,F:[0],u:{nu:{value:0},cam:{value:new THREE.Vector3()},sky:{value:new THREE.Color(.5,.5,.5)}}};
+const CLI={on:false,dec:false,cs:false,m:0,p:[],ll:0,nu:0,nf:0,f1:0,f2:0,acc:0,iv:0,im:0,av:{},tll:0,sd:false,sc:false,F:[0],P:[[],[],[],[],[]],tb:null,u:{nu:{value:0},cam:{value:new THREE.Vector3()},sky:{value:new THREE.Color(.5,.5,.5)}}};
 Object.defineProperty(CLI,'ag',{get:()=>CINE.wet.value,set:v=>{CINE.wet.value=v}});
 /* probabilidad de carrera con lluvia por circuito: estimación propia a partir del clima de cada lugar en la época de la fecha
    (días con lluvia del mes, reducidos porque la carrera dura poco). No es una estadística oficial */
 const LLUP={baires:.15,zandvoort:.22,spielberg:.27,mogyorod:.15,monza:.12,montmelo:.09,mexico:.1,silverstone:.2,spa:.3,interlagos:.28,melbourne:.13,montreal:.23,austin:.12,monaco:.1,suzuka:.2,shanghai:.2,miami:.18,madrid:.06,baku:.05,sepang:.33,singapur:.24,vegas:.03,lusail:.02,abudhabi:.02,imola:.17,mugello:.13,ricard:.04,hockenheim:.2,misano:.11,vallelunga:.12,
  lonato:.16,adria:.15,genk:.24,zuera:.06,zuerac:.06,laconca:.09,sarno:.13,viterbo:.12,franciacorta:.16,valencia:.07,mulsen:.22,kristianstad:.24};
-function cliCero(){Object.assign(CLI,{on:false,dec:false,sd:false,m:0,p:[],ll:0,nu:0,nf:0,f1:0,f2:0,acc:0,iv:0,av:{},tll:0});CLI.ag=0;if(CLI.cs){CLI.cs=false;if(S.set.q<3)sun.castShadow=true}cliSombra(0)}
+function cliCero(){Object.assign(CLI,{on:false,dec:false,sd:false,m:0,p:[],ll:0,nu:0,nf:0,f1:0,f2:0,acc:0,iv:0,av:{},tll:0,tb:null});CLI.ag=0;if(CLI.cs){CLI.cs=false;if(S.set.q<3)sun.castShadow=true}cliSombra(0)}
 // intensidad de lluvia prevista en el segundo t de carrera: tramos con pendiente de 25 s entre uno y otro
 function cliLl(t){let v=CLI.p.length?CLI.p[0][1]:0;for(let i=1;i<CLI.p.length;i++){const[a,b]=CLI.p[i];if(t<=a)break;v=lerp(v,b,clamp((t-a)/25,0,1))}return v}
 const cliAgua=(a,ll,dt)=>{const T=Math.min(1,ll*1.12);return a+(T-a)*(1-Math.exp(-dt/(T>a?42:95)))};
-/* pronóstico: agua en la pista cada 4 s, hasta dos minutos; más allá se supone que sigue igual, como el radar de verdad */
-const cliPron=()=>{let a=CLI.ag;const F=CLI.F;F.length=0;F.push(a);for(let i=1;i<=30;i++)F.push(a=cliAgua(a,cliLl(raceT+i*4),4));CLI.f1=F[10];CLI.f2=F[30]};
-const cliF=s=>{const F=CLI.F,x=clamp(s/4,0,F.length-1),i=x|0;return i>=F.length-1?F[F.length-1]:lerp(F[i],F[i+1],x-i)};
+/* pronóstico: agua en la pista cada 4 s, hasta 400 s. Más allá de los dos minutos se supone que sigue lloviendo igual, como con el radar de verdad.
+   Con eso, y para las categorías que paran, lo que va a ir perdiendo cada goma (P: sumas acumuladas) */
+const cliPron=()=>{let a=CLI.ag;const F=CLI.F,l=cliLl(raceT+120);F.length=0;F.push(a);for(let i=1;i<=100;i++)F.push(a=cliAgua(a,i<=30?cliLl(raceT+i*4):l,4));CLI.f1=F[10];CLI.f2=F[30];
+ if(CLI.tb)for(let t=0;t<5;t++){const P=CLI.P[t],g=t<3?TYRES[t].g:1;let s=0;P[0]=0;for(let i=0;i<100;i++){const q=(F[i]+F[i+1])/2;P[i+1]=s+=cliPier(cliGt(t,q)*g-(t>2?.09*Math.max(0,1-q/.2):0))}}};
 const cliVta=()=>refT(trk.T.id,CATS[RC.ci].id)||trk.L/45;
 const cliDur=()=>laps*cliVta()*1.1;
 /* clima de la carrera. cfg.clima: 0 seco, 1 cambiante, 2 lluvia; sin definir o −1, lo decide el lugar. En el modo historia sale de la fecha:
@@ -35,7 +36,7 @@ function cliPlan(cfg){cliCero();if(['tt','quali','prac','preview'].includes(cfg.
  CLI.ag=ag;CLI.ll=CLI.tll=CLI.p[0][1];CLI.sd=cliSd();CLI.nu=ag>.2?1:m===1?.25:.2;
  // si va a estar cubierto toda la carrera no hay sombra dura que dibujar: se decide acá, antes de compilar los materiales
  if(CLI.dec&&S.set.q<3&&!SIM){CLI.cs=true;sun.castShadow=false}
- cliPron();if(P)for(const k of karts){const w=cliGoma(k);if(w>2){k.tc=w;k.used=[w];if(k.ai&&k!==player)k.ai.pitLap=99}}
+ if(P)CLI.tb=cliTabla(player||karts[0]);cliPron();if(P)for(const k of karts){const w=cliGoma(k);if(w>2){k.tc=w;k.used=[w];if(k.ai&&k!==player)k.ai.pitLap=99}}
  for(const k of karts)cliVt(k)}
 /* ---- agarre ----
    Relativo a la pista seca. Lisa: se cae apenas hay película de agua. Intermedia: la mejor entre húmedo y mojado. Lluvia: la única que evacúa mucha agua,
@@ -52,23 +53,38 @@ const cliUso=k=>!CLI.on?1:k.tc>2?1+4*(1-clamp(CLI.ag/.22,0,1)):1-.5*Math.min(1,C
 function cliVt(k){const q=Math.round(cliG(k)/.04)*.04,o=k.vq??1;if(Math.abs(q-o)<.02)return;k.vq=q;const s=k.st,bf=k.ai&&k!==player?DIF().bf:.8;k.vt=q>.98?vtFor(s,bf):vtFor(Object.assign({},s,{lat:s.lat*q,df:s.df*q,brk:s.brk*q}),bf);
  if(k===player&&!SIM&&trk.lineMesh)paintLine(q>.98?s:Object.assign({},s,{lat:s.lat*q,df:s.df*q,brk:s.brk*q}))}
 /* ---- neumáticos en la Fórmula Mundial: 3 = intermedia, 4 = lluvia ----
-   La cuenta que se hace es la de un muro de boxes: cuánto se gana por vuelta con la otra goma, según el pronóstico, contra los 20 s que cuesta
-   parar. Medido en el juego, perder 10 % de agarre alarga la vuelta cerca de 4 % */
+   La cuenta es la de un muro de boxes: con el pronóstico del agua y lo que pierde cada goma en este circuito se busca el plan más rápido de acá a la
+   bandera, contando lo que cuesta cada parada. Así no se manda a poner intermedias una vuelta antes de que ya vayan las lisas */
 const cliFr=k=>((k.prog%trk.N)+trk.N)%trk.N/trk.N;
-const cliMed=(tc,a,b)=>{let s=0;for(let i=0;i<8;i++){const q=cliF(a+(b-a)*(i+.5)/8);s+=cliGt(tc,q)-(tc>2?.09*Math.max(0,1-q/.2):0)}return s/8*(tc<3?TYRES[tc].g:1)};
+/* segundos que se pierden por vuelta según el agarre (de 0,4 a 1,08), en este circuito: distancia sobre velocidad objetivo, comparada con pista seca.
+   Contra autos corriendo en Spa, Monza y Silverstone, con 10 a 90 % de agua y las tres clases de goma, acierta dentro del 15 % */
+function cliTabla(k){const s=k.st,N=trk.N,ds=trk.ds,kl=trk.kl,v=new Float32Array(N),vm=s.vmax*1.05,A=[];
+ for(let j=0;j<18;j++){const q=.4+j*.04,la=s.lat*q,df=s.df*q,st=Object.assign({},s,{lat:la,df,brk:s.brk*q});for(let i=0;i<N;i++){const c=Math.abs(kl[i]);v[i]=c<=df+1e-5?vm:Math.min(vm,Math.sqrt(la/(c-df)))}
+  for(let p=0;p<2;p++)for(let i=N-1;i>=0;i--){const n=v[(i+1)%N];v[i]=Math.min(v[i],Math.sqrt(n*n+2*brkOf(st,n)*ds))}let t=0;for(let i=0;i<N;i++)t+=ds/v[i];A.push(t)}
+ return A.map(t=>(t-A[15])*1.06)}
+const cliPier=g=>{const T=CLI.tb,x=clamp((g-.4)/.04,0,16.999),i=x|0;return T[i]+(T[i+1]-T[i])*(x-i)};
+// segundos por vuelta que pierde la goma t, en promedio, entre dos momentos de acá en adelante
+const cliSum=(t,s)=>{const P=CLI.P[t],x=s/4;if(x>=100)return P[100]+(P[100]-P[99])*(x-100);const i=x|0;return P[i]+(P[i+1]-P[i])*(x-i)},cliLs=(t,a,b)=>(cliSum(t,b)-cliSum(t,a))*4/Math.max(1,b-a);
+/* el plan: de la última vuelta hacia atrás, lo mínimo que se puede perder con cada goma si se la lleva desde ahí (A, todavía sin parar; B, ya parado).
+   w: goma por la que conviene parar al final de esta vuelta · ad: segundos que se ganan contra seguir y parar en el mejor momento más adelante ·
+   vta: lo que se gana en la primera vuelta · g: la mejor para poner si se para igual · V: lo que se pierde hasta el final con cada una */
+function cliPlanB(k){const o=k.cpb;if(o&&o.tc===k.tc&&o.lap===k.lap&&o.ph===k.pitPh&&o.es===state&&raceT>=o.t&&raceT-o.t<.24)return o;
+ const lar=state==='countdown',n=lar?laps:laps-k.lap,T=cliVta(),te=lar||k.pitPh?0:(1-cliFr(k))*T,PL=pitLoss(),s=tySeca(k),G=k.tc<3?[k.tc,s,3,4]:[s,3,4],r=k.cpb={t:raceT,tc:k.tc,lap:k.lap,ph:k.pitPh,es:state,w:-1,ad:-PL,vta:0,g:s,V:{}};if(n<1)return r;
+ let A=G.map(()=>tyDebe(k)?PL:0),B=G.map(()=>0);for(let i=n-1;i>=0;i--){const z=i<n-1?PL+Math.min(...B):1e9,l=G.map(t=>cliLs(t,te+i*T,te+(i+1)*T));A=l.map((x,t)=>x+Math.min(A[t],z));B=l.map((x,t)=>x+Math.min(B[t],z))}
+ const S=A[G.indexOf(k.tc)];let m=1e9,q=1e9;G.forEach((t,i)=>{r.V[t]=B[i];if(t!==k.tc&&B[i]<m){m=B[i];r.w=t}if((t>2||t===s)&&B[i]<q-.05){q=B[i];r.g=t}});r.ad=S-PL-m;r.vta=cliLs(k.tc,te,te+T)-cliLs(r.w,te,te+T);return r}
 // la mejor goma para poner en la próxima entrada a boxes (o ya, si está largando o parado)
-function cliGoma(k){if(!CLI.on||!RC.pit)return -1;const T=cliVta(),te=k.pitPh||state==='countdown'?0:(1-cliFr(k))*T,r=Math.max(T*.6,Math.min(150,(laps-k.lap)*T)),l=tySeca(k);let b=l,m=cliMed(l,te,te+r);
- for(const i of[3,4]){const v=cliMed(i,te,te+r);if(v>m+.004){m=v;b=i}}return b}
-// segundos que se ganan con la goma w: en la vuelta siguiente a la parada y hasta el final
-function cliGana(k,w){const n=laps-k.lap;if(n<1)return[0,0];const T=cliVta(),te=(1-cliFr(k))*T,d=(a,b)=>(cliMed(w,a,b)-cliMed(k.tc,a,b))*(b-a)*.42;return[d(te,te+T),d(te,te+n*T)]}
-const cliConv=(k,w,u=1)=>{if(w<0||w===k.tc||w<3&&k.tc<3||k.lap>=laps)return false;const[a,b]=cliGana(k,w);return a>.9*u&&b>(tyDebe(k)?4:pitLoss()*1.05)*u};
+const cliGoma=k=>CLI.on&&RC.pit?cliPlanB(k).g:-1;
+// Con lo que dice el radar no alcanza para mandar a parar a alguien que va con lisas en seco: hace falta que ya llueva o que haya agua en la pista
+const cliMoja=()=>CLI.ll>.05||CLI.ag>.12;
+// la goma por la que conviene parar en esta vuelta, o −1 si no conviene. um: segundos que tiene que ganar el plan para valer la pena
+const cliPide=(k,um=1.5)=>{if(!CLI.on||!RC.pit||k.lap>=laps)return-1;const r=cliPlanB(k),w=r.w;return w>=0&&(w>2||k.tc>2)&&(w<3||k.tc>2||cliMoja())&&r.ad>um&&r.vta>1?w:-1},cliConv=(k,w)=>w>=0&&cliPide(k)===w;
 // el reglamento de los dos compuestos solo vale en seco: si usaste goma de agua, la parada deja de ser obligatoria
 const tyPen=k=>new Set(k.used).size<2&&!k.used.some(i=>i>2),tyDebe=k=>!!(RC&&RC.pit&&!k.pitDone&&tyPen(k));
 const cliViene=()=>CLI.on&&(CLI.f2>.24||CLI.ag>.12);
 // los tres compuestos que se ofrecen: en seco los tres lisos; con agua o lluvia en camino, el liso recomendado y los dos de agua
 const tyOp=()=>cliViene()||player&&player.tc>2?[tySeca(player),3,4]:[0,1,2];
 // cada rival decide en la segunda mitad de la vuelta, con más o menos paciencia; así no entran los 22 juntos
-function cliIA(k){if(!k.ai||k===player||k.fin||k.dnf||k.pitPh||k.pitReq||k.lap>=laps||cliFr(k)<.45)return;const w=cliGoma(k),u=k.ai.hu??(k.ai.hu=.7+rnd()*.8);if(cliConv(k,w,u)){k.ai.nextT=w;k.pitReq=true}}
+function cliIA(k){if(!k.ai||k===player||k.fin||k.dnf||k.pitPh||k.pitReq||k.lap>=laps||cliFr(k)<.45)return;const w=cliPide(k,k.ai.hu??(k.ai.hu=1+rnd()*6));if(w>=0){k.ai.nextT=w;k.pitReq=true}}
 // con la goma equivocada cada vuelta cuesta más que esperar en la calle de boxes: vale entrar atrás del compañero
 const cliUrge=k=>CLI.on&&!!RC.pit&&!!k.ai&&k.pitReq&&(k.tc>2||k.ai.nextT>2)&&cliGt(k.ai.nextT,CLI.ag)-cliGt(k.tc,CLI.ag)>.06;
 // la parada en seco que ya estaba planeada espera si la lluvia está por llegar, y no se hace si ya se corre con goma de agua
@@ -79,28 +95,48 @@ const cliSd=()=>CLI.ag>(CLI.sd?.14:.22)||CLI.ll>(CLI.sd?.1:.2);
 function cliTick(dt){if(!CLI.on)return;const t=state==='countdown'?0:raceT,tg=cliLl(t);CLI.ll+=clamp(tg-CLI.ll,-dt*.06,dt*.06);if(state!=='countdown')CLI.ag=cliAgua(CLI.ag,CLI.ll,dt);
  let n=CLI.ll>.02?1:0;for(let s=10;s<=70&&!n;s+=12)if(cliLl(t+s)>.05)n=1;if(CLI.m===3){const D=cliDur(),x=t/D;n=x>.15&&x<.6?.85:.3}n=Math.max(n,CLI.ag*.75,CLI.m===1&&!CLI.dec?.25:0);CLI.nu+=clamp(n-CLI.nu,-dt/45,dt/45);
  if(karts.length)cliVt(karts[CLI.iv=(CLI.iv+1)%karts.length]);
- if((CLI.acc+=dt)<.5)return;CLI.acc=0;CLI.sd=cliSd();cliPron();if(state==='race'){if(RC.pit)for(const k of karts)cliIA(k);if(!SIM&&player&&!player.fin&&!player.dnf)cliRadio()}}
+ if((CLI.acc+=dt)<.5)return;CLI.acc=0;CLI.sd=cliSd();cliPron();if(state==='race'){if(RC.pit)for(let i=CLI.im^=1;i<karts.length;i+=2)cliIA(karts[i]);if(!SIM&&player&&!player.fin&&!player.dnf){cliSigue(player);cliRadio()}}}
 /* ---- avisos ----
-   Por la radio en las categorías que la tienen (F3, F2 y Mundial); en las demás, cartel corto en pantalla */
-function cliDice(k,es,en,pr=2,corto){if(CLI.av[k])return false;CLI.av[k]=raceT||.01;const r=radSay(L({es,en}),pr,'cli'+k,40);if(!r&&corto)flash(L(corto),2200,true);return true}
+   Por la radio en las categorías que la tienen (F3, F2 y Mundial); en las demás, cartel corto en pantalla.
+   Lo que pasa en la pista se dice con el agua y la lluvia de este momento; lo que dice el radar, como pronóstico */
+// f: arma el texto cuando se muestra. ok: si todavía es cierto. Si no llegó a salir, puede volver a intentarse
+function cliDice(k,f,pr=2,corto,ok){const A=CLI.av;if(A[k])return false;A[k]=raceT||.01;if(!radSay(f,pr,'cli'+k,40,ok,()=>{A[k]=0})&&corto)flash(L(corto),2200,true);return true}
+const cliSeg=x=>x<1.5?L({es:'más de un segundo',en:'over a second'}):x>12?L({es:`más de ${Math.floor(x/5)*5} s`,en:`over ${Math.floor(x/5)*5} s`}):L({es:`unos ${Math.round(x)} s`,en:`about ${Math.round(x)} s`});
+// la orden de entrar: qué tenés puesto, cómo está la pista, qué se pone y cuánto se gana
+function cliOrden(k,w){const a=CLI.ag,t=k.tc,T=gomS(t),W=gomN(w),g=cliSeg(cliPlanB(k).vta);
+ return L({es:'Box, box. ',en:'Box, box. '})+(t<3?a<.2?L({es:`La pista se está mojando y tenés ${T}: ponemos ${W}.`,en:`The track is getting wet and you are on ${T}: we fit ${W}.`}):L({es:`Tenés ${T} y la pista está mojada: con ${W} ganás ${g} por vuelta.`,en:`You are on ${T} and the track is wet: ${W} gain you ${g} a lap.`})
+  :w<3?a>.16?L({es:`La pista se seca y tenés ${T}: con ${W} ganás ${g} por vuelta.`,en:`The track is drying and you are on ${T}: ${W} gain you ${g} a lap.`}):L({es:`La pista está seca y tenés ${T}: con ${W} ganás ${g} por vuelta.`,en:`The track is dry and you are on ${T}: ${W} gain you ${g} a lap.`})
+  :w>t?L({es:`Tenés ${T} y ${a>.5?'hay mucha agua':'cada vez hay más agua'}: con ${W} ganás ${g} por vuelta.`,en:`You are on ${T} and there is ${a>.5?'a lot of water':'more and more water'}: ${W} gain you ${g} a lap.`})
+  :L({es:`Tenés ${T} y ya hay menos agua: con ${W} ganás ${g} por vuelta.`,en:`You are on ${T} and there is less water now: ${W} gain you ${g} a lap.`}))+radBoxHint()}
+// una vuelta después, si seguiste: un solo recordatorio y después silencio. El botón de boxes queda titilando
+const cliOtra=(k,w)=>L({es:`Seguís con ${gomS(k.tc)} y perdés ${cliSeg(cliPlanB(k).vta)} por vuelta. Si querés ${gomN(w)}, ${isTouch?'tocá Boxes':'apretá B'}.`,en:`Still on ${gomS(k.tc)}, losing ${cliSeg(cliPlanB(k).vta)} a lap. If you want ${gomN(w)}, ${isTouch?'tap Pits':'press B'}.`});
+// parada pedida: la goma sigue al clima hasta que el auto entra, salvo que la hayas elegido vos. Y si ya no hace falta parar, se avisa
+function cliSigue(k){if(!RC.pit||!k.pitReq||k.pitPh)return;if(!k.tyMan){const w=tyPick(k),V=cliPlanB(k).V;if(w!==k.nextT&&!(V[k.nextT]-V[w]<2)){k.nextT=w;updTyreSel();radSay(()=>L({es:`Cambio de plan: ponemos ${gomN(w)}.`,en:`Change of plan: we fit ${gomN(w)}.`}),3,'plan',8,()=>k.pitReq&&k.nextT===w)}}
+ if(k.boxFor==='agua'&&!boxSirve(k))radSay(()=>L({es:`Quedate afuera: con ${gomN(k.tc)} estás bien. Tocá Boxes para cancelar.`,en:`Stay out: ${gomN(k.tc)} are fine. Tap Pits to cancel.`}),3,'afuera',30,()=>k.pitReq&&!k.pitPh&&!boxSirve(k))}
+// si elegís a mano una goma que no va con el agua que hay, el ingeniero lo dice una vez
+function cliOjo(k,i){if(!CLI.on)return;const w=tyPick(k),V=cliPlanB(k).V;if(w!==i&&V[i]-V[w]>6)radSay(()=>L({es:`Ojo: con esta pista ${gomN(i)} van a ser más ${i>2?'lentas':'lentos'} que ${gomN(w)}. Vos decidís.`,en:`Careful: on this track ${gomN(i)} will be slower than ${gomN(w)}. Your call.`}),4,0,0,()=>k.pitReq&&!k.pitPh&&k.nextT===i)}
+// título del selector de neumáticos: la recomendación con el motivo real
+const cliRot=(w,en)=>w===3?CLI.ag>.2?(en?'Wet track: intermediates':'Pista mojada: intermedias'):CLI.ll>.05?(en?'Rain starting: intermediates':'Empieza a llover: intermedias'):(en?'Rain on its way: intermediates':'Viene lluvia: intermedias'):CLI.ag>.5?(en?'Lots of water: full wets':'Mucha agua: neumáticos de lluvia'):CLI.ll>.05?(en?'Rain building: full wets':'Llueve más: neumáticos de lluvia'):(en?'Heavy rain coming: full wets':'Viene mucha agua: los de lluvia');
 function cliRadio(){const k=player,a=CLI.ag,ll=CLI.ll,t=raceT,f=x=>cliLl(t+x),A=CLI.av,P=RC.pit;
  // antes de la primera gota
  if(!A.ll&&ll<.04){let s=0;for(let x=20;x<=85;x+=5)if(f(x)>.08){s=x;break}
-  if(s&&t>4)cliDice('viene',k.lap%2?`Parece que llueve en un ratito: el radar la da en ${s>50?'un minuto':'menos de un minuto'}.`:'Se está cerrando el cielo. Parece que se larga a llover en cualquier momento.',k.lap%2?`Looks like rain: the radar has it ${s>50?'about a minute':'under a minute'} away.`:'The sky is closing in. Looks like rain any moment now.',2,{es:'Se nubla: parece que llueve',en:'Clouds building: looks like rain'})}
- if(CLI.m===3){const x=t/cliDur();if(x>.2&&x<.55)cliDice('quiza','El cielo se puso feo. Puede llover, pero todavía no es seguro: seguí con este plan.','The sky looks bad. It may rain, but nothing certain yet: stick to the plan.',1);else if(x>=.62&&A.quiza)cliDice('paso','La lluvia pasó de largo. Seguimos con el plan.','The rain missed us. We stay on plan.',1)}
- if(ll>.07&&!A.ll){A.ll=t;if(a<.2)cliDice('gotas',P?'Empezó a llover. Pianos y pasto ya resbalan: frená un poco antes. Te aviso cuándo conviene parar.':'Empezó a llover y acá no se para: seguís con lisas. Frená antes y acelerá suave.',P?'It has started raining. Kerbs and grass are slippery now: brake a little earlier. I will tell you when to stop.':'It has started raining and there are no stops here: you stay on slicks. Brake earlier and be gentle on the throttle.',3,{es:'Empezó a llover: frená antes',en:'It has started raining: brake earlier'})}
+  if(s&&t>4){const i=k.lap%2,u=s>50;cliDice('viene',()=>(i?L({es:`Parece que llueve en un ratito: el radar la da en ${u?'un minuto':'menos de un minuto'}.`,en:`Looks like rain: the radar has it ${u?'about a minute':'under a minute'} away.`}):L({es:'Se está cerrando el cielo. Parece que se larga a llover en cualquier momento.',en:'The sky is closing in. Looks like rain any moment now.'}))+(P&&!k.pitReq&&tyDebe(k)&&cliEspera(k)?L({es:' No pares todavía.',en:' Don’t stop yet.'}):''),2,{es:'Se nubla: parece que llueve',en:'Clouds building: looks like rain'},()=>CLI.ll<.07)}}
+ if(CLI.m===3){const x=t/cliDur();if(x>.2&&x<.55)cliDice('quiza',()=>L({es:'El cielo se puso feo. Puede llover, pero todavía no es seguro: seguí con este plan.',en:'The sky looks bad. It may rain, but nothing certain yet: stick to the plan.'}),1);else if(x>=.62&&A.quiza)cliDice('paso',()=>L({es:'La lluvia pasó de largo. Seguimos con el plan.',en:'The rain missed us. We stay on plan.'}),1)}
+ if(ll>.07&&!A.ll){A.ll=t;A.g0=a<.2}
+ if(A.g0&&t-A.ll<20)cliDice('gotas',()=>!P?L({es:'Empezó a llover y acá no se para: seguís con lisas. Frená antes y acelerá suave.',en:'It has started raining and there are no stops here: you stay on slicks. Brake earlier and be gentle on the throttle.'}):k.tc>2?L({es:`Empezó a llover y ya tenés ${gomS(k.tc)}: bien jugado. Ojo con los pianos, que resbalan.`,en:`It has started raining and you are already on ${gomS(k.tc)}: good call. Mind the kerbs, they are slippery.`}):L({es:'Empezó a llover. Pianos y pasto ya resbalan: frená un poco antes. Te aviso cuándo conviene parar.',en:'It has started raining. Kerbs and grass are slippery now: brake a little earlier. I will tell you when to stop.'}),3,{es:'Empezó a llover: frená antes',en:'It has started raining: brake earlier'},()=>CLI.ll>.03);
  // con la pista ya mojada, el radar también avisa si va a aflojar o a apretar
- if(a>.2&&t>12&&!A.mas&&ll<.62&&f(50)>.72)cliDice('sube','Según el radar, en menos de un minuto llueve más fuerte.','Radar says heavier rain in under a minute.',2);
- if(a>.2&&t>12&&ll>.2&&f(55)<.04)cliDice('baja','Parece que en un ratito para de llover.','Looks like the rain stops in a little while.',1);
- if(ll>.72&&CLI.tll<.62)cliDice('mas','Ahora llueve más fuerte. Si no ves, guiate por la luz roja del de adelante.','It is raining harder. If you cannot see, follow the red light ahead.',2,{es:'Llueve más fuerte',en:'Raining harder'});
- if(k.st.drs){if(CLI.sd&&!A.d0){if(t<8)A.d0=t;else cliDice('d0','Dirección de carrera deshabilitó el DRS por la lluvia: ahora se pasa en la frenada.','Race control has disabled DRS because of the rain: overtake under braking now.',2)}else if(!CLI.sd&&A.d0)cliDice('d1','El DRS está habilitado otra vez.','DRS is enabled again.',1)}
- if(ll>.2)A.hubo=1;if(A.hubo&&ll<.05&&a>.2)cliDice('paro','Paró de llover. La pista va a ir secándose.','The rain has stopped. The track will start drying.',2,{es:'Paró de llover',en:'The rain has stopped'});
+ if(a>.2&&t>12&&!A.mas&&ll<.62&&f(50)>.72)cliDice('sube',()=>L({es:'Según el radar, en menos de un minuto llueve más fuerte.',en:'Radar says heavier rain in under a minute.'})+(!P?'':k.tc===4?L({es:' Ya tenés las de lluvia: quedate en pista.',en:' You are already on full wets: stay out.'}):k.tc===3?L({es:' Si las intermedias no alcanzan, te aviso.',en:' If the inters are not enough, I will tell you.'}):''),2,null,()=>CLI.ll<.72);
+ if(a>.2&&t>12&&ll>.2&&f(55)<.04)cliDice('baja',()=>L({es:'Parece que en un ratito para de llover.',en:'Looks like the rain stops in a little while.'})+(P&&k.tc>2?L({es:' Cuidá las gomas: con poca agua se recalientan.',en:' Look after the tyres: they overheat when the water goes.'}):''),1,null,()=>CLI.ll>.1);
+ if(ll>.72&&CLI.tll<.62)cliDice('mas',()=>P&&k.tc===4?L({es:'Llueve más fuerte y ya tenés las de lluvia: quedate en pista. Guiate por la luz roja del de adelante.',en:'Heavier rain and you already have full wets: stay out. Follow the red light ahead.'}):L({es:'Ahora llueve más fuerte. Si no ves, guiate por la luz roja del de adelante.',en:'It is raining harder. If you cannot see, follow the red light ahead.'}),2,{es:'Llueve más fuerte',en:'Raining harder'},()=>CLI.ll>.55);
+ if(k.st.drs){if(CLI.sd&&!A.d0){if(t<8)A.d0=t;else cliDice('d0',()=>L({es:'Dirección de carrera deshabilitó el DRS por la lluvia: ahora se pasa en la frenada.',en:'Race control has disabled DRS because of the rain: overtake under braking now.'}),2,null,()=>CLI.sd)}else if(!CLI.sd&&A.d0)cliDice('d1',()=>L({es:'El DRS está habilitado otra vez.',en:'DRS is enabled again.'}),1,null,()=>!CLI.sd)}
+ if(ll>.2)A.hubo=1;if(A.hubo&&ll<.05&&a>.2)cliDice('paro',()=>L({es:'Paró de llover. La pista va a ir secándose.',en:'The rain has stopped. The track will start drying.'})+(P&&k.tc>2&&!k.pitReq&&!cliMal(k)?L({es:' Te aviso cuándo cambiar.',en:' I will tell you when to change.'}):''),2,{es:'Paró de llover',en:'The rain has stopped'},()=>CLI.ll<.12);
  CLI.tll+=clamp(ll-CLI.tll,-.02,.02);
- // qué goma va: solo si se gana tiempo de verdad y todavía llega a la entrada de esta vuelta
- if(P&&!k.pitPh&&!k.pitReq&&!VSC.on&&t-(A.box||-99)>48){const fr=cliFr(k),w=cliGoma(k);if(fr>.25&&(1-fr)*cliVta()>13&&cliConv(k,w)){A.box=t;
-   radSay((w===3?(k.tc===4?L({es:'Hay menos agua: ya son más rápidas las intermedias. Box, box.',en:'Less water now: intermediates are quicker. Box, box.'}):a<.2?L({es:'En minutos la goma lisa no va más: entrá esta vuelta y ponemos intermedias. Box, box.',en:'Slicks will be done in minutes: come in this lap for intermediates. Box, box.'}):L({es:'Con esta agua la goma lisa no va: ponemos intermedias. Box, box.',en:'Slicks are done in this water: we fit intermediates. Box, box.'})):w===4?L({es:'Hay mucha agua: van las de lluvia. Box, box.',en:'Too much water: full wets. Box, box.'}):a>.16?L({es:'La pista se seca rápido: ponemos lisas esta vuelta. Box, box.',en:'The track is drying fast: slicks this lap. Box, box.'}):L({es:'La pista se secó y la goma lisa ya es más rápida. Box, box.',en:'The track has dried and slicks are quicker. Box, box.'}))+radBoxHint(),3,'clibox',40)}}}
+ // qué goma va: solo si se gana tiempo de verdad y todavía se llega a la entrada de esta vuelta. Dos avisos por decisión, en vueltas distintas
+ if(!P||k.pitPh||k.pitReq)return;const w=cliPide(k);if(w<0){if(t-(A.sin??(A.sin=t))>40)A.c={};return}A.sin=undefined;
+ const C=A.c||(A.c={}),id=k.tc+'>'+w,o=C[id]||(C[id]={n:0,l:-1}),fr=cliFr(k);if(k.tc<3&&a<.2&&!(t-A.ll>8))return;if(o.n>1||o.l===k.lap||t-(A.box||-99)<25||VSC.on||fr<.25||(1-fr)*cliVta()<13)return;
+ const n=o.n++,l0=o.l,b0=A.box;o.l=k.lap;A.box=t;radSay(()=>n?cliOtra(k,w):cliOrden(k,w),3,'clibox'+id,15,()=>!k.pitReq&&!k.pitPh&&cliPide(k)===w,()=>{o.n=n;o.l=l0;A.box=b0})}
 // se suma al mensaje de la largada
-const cliPre=()=>!CLI.on?'':CLI.ag>.2?(player&&player.st.drs?L({es:' La pista está mojada y no hay DRS: salí suave y frená antes.',en:' The track is wet and DRS is disabled: easy launch and brake early.'}):L({es:' La pista está mojada: salí suave y frená antes.',en:' The track is wet: easy launch and brake early.'})):CLI.m===1||CLI.m===3?L({es:' Hay nubes cerca: puede llover.',en:' Clouds nearby: it may rain.'}):'';
+const cliPre=()=>!CLI.on?'':CLI.ag>.2?L({es:` La pista está mojada${RC.pit?` y tenés ${gomS(player.tc)}`:player.st.drs?' y no hay DRS':''}: salí suave y frená antes.`,en:` The track is wet${RC.pit?` and you are on ${gomS(player.tc)}`:player.st.drs?' and DRS is disabled':''}: easy launch and brake early.`}):CLI.m===1||CLI.m===3?L({es:' Hay nubes cerca: puede llover.',en:' Clouds nearby: it may rain.'}):'';
 /* ---- lo que se ve ---- */
 // nubes, bruma y luz: se actualiza una vez por cuadro, antes de dibujar, en todas las calidades
 function cliCuadro(){const ag=CLI.ag,nu=CLI.on?CLI.nu:sstep(.1,.35,ag),ll=CLI.on?CLI.ll:ag>.3?1:0;CLI.u.nu.value=nu;CLI.vll=ll;if(nu>0||ag>0)CINE.time.value=(CINE.reloj??performance.now()/1000)%1000;CLI.u.cam.value.copy(cam.position);CINE.noche.value=trk&&trk.night?1:0;CINE.tarde.value=trk&&trk.tod===2?.4:0;const f=scene.fog;
@@ -110,34 +146,6 @@ function cliCuadro(){const ag=CLI.ag,nu=CLI.on?CLI.nu:sstep(.1,.35,ag),ll=CLI.on
 // con el cielo cerrado la sombra ya no se ve: se vacía el mapa una vez y se deja de dibujar. Apagar castShadow en plena carrera recompilaría todo
 function cliSombra(nu){const on=nu>.93&&R.shadowMap.enabled&&sun.castShadow;if(on&&!CLI.sc){const m=sun.shadow.map;if(!m)return;CLI.sc=true;const t=R.getRenderTarget(),c=R.getClearColor(new THREE.Color()).clone(),a=R.getClearAlpha();R.setRenderTarget(m);R.setClearColor(0xffffff,1);R.clear();R.setRenderTarget(t);R.setClearColor(c,a)}
  else if(!on&&CLI.sc&&nu<.88){CLI.sc=false;R.shadowMap.autoUpdate=true}if(CLI.sc){R.shadowMap.autoUpdate=false;R.shadowMap.needsUpdate=false}}
-/* lluvia que cae: trazos en dos capas adelante de la cámara (cerca, pocos y gruesos; lejos, muchos y finos), estirados según la velocidad con que
-   pasan frente al lente, más las gotas que revientan contra el piso. Las cajas se repiten en el mundo, así que cada gota cae en su lugar aunque la
-   cámara avance. Todo en un solo dibujo y calculado en la GPU */
-const LLU={me:null,N:[3000,1900,1100,600],S:[420,260,120,0],d:new THREE.Vector3()};
-function cliLluvia(int){if(int<.02||state==='play'&&!CLI.on){if(LLU.me)LLU.me.visible=false;return}if(!LLU.me){const M=LLU.N[0]+LLU.S[0],g=new THREE.InstancedBufferGeometry();
-  g.setAttribute('position',new THREE.BufferAttribute(new Float32Array([-1,0,0,1,0,0,1,1,0,-1,1,0]),3));g.setIndex([0,1,2,0,2,3]);g.setAttribute('sd',new THREE.InstancedBufferAttribute(new Float32Array(M*4),4));
-  const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{uT:CINE.time,uV:{value:new THREE.Vector3()},uC:{value:new THREE.Color()},uP:{value:new THREE.Vector3(1,1,1)},uF:{value:LLU.d}},
-   vertexShader:`attribute vec4 sd;uniform float uT;uniform vec3 uV,uP,uF;varying float vA,vS;varying vec2 vQ;
-    float h1(float n){return fract(sin(n)*43758.5453);}
-    void main(){vQ=position.xy;vec3 cp=cameraPosition;
-     // sd.w > 1: gota que revienta en el piso; dura un décimo de segundo y salta dos o tres centímetros
-     if(sd.w>1.){float ph=uT*7.+sd.x*17.,c=floor(ph),t=fract(ph);vec2 B=vec2(22.),ce=cp.xz+uF.xz*10.,w=vec2(h1(sd.y*91.+c*7.1),h1(sd.z*57.+c*3.3))*B;vec3 p=vec3(0.,.034,0.);p.xz=mod(w-ce,B)-B*.5+ce;
-      vec4 mv=viewMatrix*vec4(p,1.);float s=.010+.012*sd.z,d=-mv.z;mv.xyz+=vec3(position.x*s*(1.+1.6*t),position.y*(.018+.045*sd.y)*sin(min(1.,t*1.25)*3.1416),0.);gl_Position=projectionMatrix*mv;
-      vS=1.;vA=uP.z*.85*(1.-t*t)*smoothstep(20.,8.,d)*smoothstep(.6,1.6,d)/(1.+dot(uV,uV)*.0011);return;}
-     bool L=sd.w>.32;vec3 B=L?vec3(44.,18.,44.):vec3(11.,8.,11.),vl=vec3(sin(sd.x*40.)*.8+1.1,-8.6-2.4*sd.y,cos(sd.z*40.)*.8+.5),ce=vec3(cp.xz+uF.xz*(B.x*.5-(L?3.:1.)),0.).xzy;ce.y=max(B.y*.5,cp.y-1.);
-     vec3 p=mod(sd.xyz*B+vl*uT-ce,B)-B*.5+ce,rv=(vl-uV)*(L?.021:.0155);vec4 a=viewMatrix*vec4(p,1.),b=viewMatrix*vec4(p-rv,1.);float d=-a.z,e=-b.z;vA=0.;vS=0.;
-     if(d<.5||e<.5){gl_Position=vec4(2.,2.,2.,1.);return;}
-     vec4 A=projectionMatrix*a,C=projectionMatrix*b;vec2 s=(C.xy/C.w-A.xy/A.w)*vec2(uP.x,1.);float l=length(s);vec2 n=l>1e-5?vec2(-s.y,s.x)/l:vec2(1.,0.);
-     float wd=max(uP.y,(L?.0052:.0036)/d*projectionMatrix[1][1]);vec4 q=position.y<.5?A:C;q.xy+=n*position.x*wd/vec2(uP.x,1.)*q.w;gl_Position=q;
-     vA=uP.z*(.42+.58*sd.y)*(L?smoothstep(42.,20.,d)*smoothstep(3.,6.,d)*.62:smoothstep(7.5,5.,d)*smoothstep(.7,2.2,d)*.8)*min(1.,.16/max(l,.05)+.45);}`,
-   fragmentShader:`uniform vec3 uC;varying float vA,vS;varying vec2 vQ;void main(){float a=vS>.5?(1.-vQ.x*vQ.x)*(1.-vQ.y*vQ.y):(1.-vQ.x*vQ.x)*smoothstep(0.,.22,vQ.y)*smoothstep(1.,.6,vQ.y);gl_FragColor=vec4(uC,a*vA);}`});
-  m.userData.agua=1;LLU.me=new THREE.Mesh(g,m);LLU.me.frustumCulled=false;LLU.me.renderOrder=9}
- const o=LLU.me,q=S.set.q;if(o.parent!==scene)scene.add(o);o.visible=true;const u=o.material.uniforms,k=player,v=k&&!window.__libre&&state!=='replay'?k.vf||0:0;u.uV.value.set(k?Math.sin(k.h)*v:0,0,k?Math.cos(k.h)*v:0);
- cam.getWorldDirection(LLU.d);LLU.d.y=0;LLU.d.normalize();const f=scene.fog,n=trk&&trk.night?.44:0;if(f)u.uC.value.setRGB(clamp(f.color.r*1.12+.15,n,1),clamp(f.color.g*1.12+.155,n,1),clamp(f.color.b*1.12+.16,n*1.03,1));
- u.uP.value.set(vpW/vpH,1.3/Math.max(300,R.domElement.height),Math.min(1,.35+.65*int));
- // menos lluvia, menos trazos: los más tenues salen primero porque están mezclados al azar
- const N=LLU.N[q],a=o.geometry.attributes.sd;if(LLU.q!==q){LLU.q=q;const A=a.array,r=rng(8);for(let i=0;i<N+LLU.S[q];i++){A[i*4]=r();A[i*4+1]=r();A[i*4+2]=r();A[i*4+3]=i<LLU.S[q]?1.001+r():r()}a.needsUpdate=true}
- o.geometry.instanceCount=LLU.S[q]+Math.round(N*Math.min(1,.18+.82*int))}
 /* reflejo de los focos en la pista mojada, de noche: cada torre se dibuja espejada bajo el piso como una franja vertical de luz. Va justo después del
    asfalto y antes que todo lo demás, con la prueba de profundidad al revés: solo aparece donde hay asfalto, y pasto, muros y autos la tapan */
 const FOC={me:null,t:null};
@@ -152,13 +160,4 @@ function cliFocos(){const on=!!(trk&&trk.night&&trk.focos&&trk.focos.length&&CLI
     float a=g*l*(.45+1.1*smoothstep(.35,.7,b))*smoothstep(.05,.45,uAg)*smoothstep(260.,60.,vD);gl_FragColor=vec4(vec3(1.,.965,.90)*a*.58,1.);}`});
   FOC.me=new THREE.Mesh(g,FOC.m);FOC.me.frustumCulled=false;FOC.me.renderOrder=-2;scene.add(FOC.me)}
  FOC.me.visible=true}
-/* pista mojada en Alta, Media y Baja: una capa sobre el material de siempre (más oscuro y, según el ángulo, el color del cielo, con más fuerza donde
-   se juntan los charcos). En seco no suma nada */
-function cliPiso(m){if(!m||m.userData.cli)return m;m.userData.cli=1;const p=m.onBeforeCompile,k0=m.customProgramCacheKey,ps=p?p.toString():'';
- m.onBeforeCompile=function(s,r){if(p)p.call(this,s,r);Object.assign(s.uniforms,{uAgC:CINE.wet,uCmC:CLI.u.cam,uCsC:CLI.u.sky,uMcC:{value:texMacro}});
-  s.vertexShader=s.vertexShader.replace('void main() {','varying vec3 vCl;\nvoid main() {').replace('#include <project_vertex>','#include <project_vertex>\n vCl=(modelMatrix*vec4(transformed,1.)).xyz;');
-  s.fragmentShader=s.fragmentShader.replace('void main() {','uniform float uAgC;uniform vec3 uCmC,uCsC;uniform sampler2D uMcC;varying vec3 vCl;\nvoid main() {').replace('#include <tonemapping_fragment>',`if(uAgC>.02){vec3 vv=normalize(uCmC-vCl);float ff=.02+.98*pow(1.-clamp(vv.y,0.,1.),5.),aa=texture2D(uMcC,vCl.xz*.013).r,bb=texture2D(uMcC,vCl.xz*.0037+.31).r,pp=smoothstep(0.,.42,uAgC*1.05-.72+(bb-.5)*2.1+(aa-.5)*1.5),fi=smoothstep(0.,.5,uAgC);
-   gl_FragColor.rgb=mix(gl_FragColor.rgb*mix(1.,.52,fi),uCsC,clamp(ff*mix(.45,1.,pp)*fi+pp*.05,0.,.9));}
-   #include <tonemapping_fragment>`)};
- m.customProgramCacheKey=function(){return(k0===THREE.Material.prototype.customProgramCacheKey?ps:k0.call(this))+'|cli'};return m}
 window.cliCero=cliCero;

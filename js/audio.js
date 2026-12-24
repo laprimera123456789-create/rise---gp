@@ -4,7 +4,13 @@
    (rpm/60 × explosiones por vuelta), ruido de combustión modulado por la misma onda, saturación,
    resonancia de escape y filtro que abre con el acelerador. Todo se actualiza cuadro a cuadro
    con el estado físico del auto. */
-const AU={ac:null};
+const AU={ac:null,tp:-1,tr:-9e9};
+/* Cada orden que recibe un parámetro de sonido queda en una lista hasta que el motor la procesa. Con el motor detenido (el navegador lo bloquea
+   hasta el primer toque, una llamada, se corta la salida) la lista crece sin fin: a 53 órdenes por cuadro, en la prueba de 10 minutos del celular
+   cada cuadro terminó costando 25 ms más. Por eso solo se manda algo si el reloj del sonido avanzó desde el cuadro anterior */
+const auAnda=()=>{const t=AU.ac.currentTime;if(t===AU.tp)return false;AU.tp=t;return true};
+// los efectos sueltos tampoco se guardan para después: al volver el sonido saldrían todos juntos. Se deja pasar el del toque que lo enciende
+const auSuena=()=>!!AU.ac&&(AU.ac.state==='running'||performance.now()-AU.tr<1200);
 const VOICE={
  '2t':{h:[1,.85,.7,.5,.42,.3,.26,.2,.16,.14,.12,.1,.08,.07,.06,.05],form:540,lpOn:5600,lpOff:1500,drive:3.2,noise:.5,sub:0,nb:3.2,rasp:.09},
  'i4':{h:[1,.55,.42,.3,.2,.16,.1,.08,.06,.05,.04],form:320,lpOn:4200,lpOff:1000,drive:2.2,noise:.22,sub:.2,nb:2.4},
@@ -40,7 +46,8 @@ function mkVoice(vk,dest,simple){
    lp.frequency.setTargetAtTime(Math.min(16000,p.lpOff+(p.lpOn-p.lpOff)*load+f*1.2),t,.035);out.gain.setTargetAtTime(vol*(.38+.62*load),t,.025);if(rs){rs.o.frequency.setTargetAtTime(f*.5,t,.012);rs.h.frequency.setTargetAtTime(Math.min(7000,1400+f*2.2),t,.03);rs.g.gain.setTargetAtTime((p.rasp??.05)*load*vol,t,.03)}pan.pan.setTargetAtTime(clamp(pn,-1,1),t,.05)},
   stop(){try{o.stop();rs&&rs.o.stop();sub&&sub.stop();tb&&tb.stop();hy&&hy.stop()}catch(e){}out.disconnect()}}}
 function audioInit(){
- if(AU.ac){if(AU.ac.state==='suspended')AU.ac.resume();return}
+ if(AU.ac){if(AU.ac.state!=='running'&&AU.ac.state!=='closed'){AU.tr=performance.now();AU.ac.resume().catch(()=>{})}return}
+ AU.tr=performance.now();
  try{const ac=new(window.AudioContext||window.webkitAudioContext)();AU.ac=ac;
   const n=ac.sampleRate*2|0;NOISE=ac.createBuffer(1,n,ac.sampleRate);const d=NOISE.getChannelData(0);for(let i=0;i<n;i++)d[i]=rnd()*2-1;
   const comp=ac.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=4;comp.attack.value=.004;comp.release.value=.2;comp.connect(ac.destination);
@@ -74,10 +81,10 @@ let quietT=0;
 function audioQuiet(){if(!AU.ac)return;const t=AU.ac.currentTime;if(AU.pv)AU.pv.out.gain.setTargetAtTime(0,t,.08);AU.rv.forEach(r=>r.out.gain.setTargetAtTime(0,t,.08));
  for(const g of[AU.sq,AU.sqt,AU.wind,AU.grav,AU.grass,AU.kerb,AU.wh])g.gain.setTargetAtTime(0,t,.06);AU.crowd.gain.setTargetAtTime(.0,t,.3);AU.bed.gain.setTargetAtTime(.0,t,.3);if(AU.pv&&AU.pv.tb)AU.pv.tb.g.gain.setTargetAtTime(0,t,.05);if(AU.pv&&AU.pv.hy)AU.pv.hy.g.gain.setTargetAtTime(0,t,.05)}
 // ralentí del auto exhibido en el garage
-function audioIdle(k,blip){if(!AU.ac||!AU.pv||!k)return;const en=CATS[k.ci].en,r=en.idle*(1+blip*1.6);AU.pv.set(r,blip*.8,.3);AU.rv.forEach(v=>v.out.gain.setTargetAtTime(0,AU.ac.currentTime,.1))}
+function audioIdle(k,blip){if(!AU.ac||!AU.pv||!k||!auAnda())return;const en=CATS[k.ci].en,r=en.idle*(1+blip*1.6);AU.pv.set(r,blip*.8,.3);AU.rv.forEach(v=>v.out.gain.setTargetAtTime(0,AU.ac.currentTime,.1))}
 const _ap=V(),_ar=V();
 function audioFrame(dt,pl,others,camPos,camRight,camFwd,crowdBoost){
- const ac=AU.ac;if(!ac||!AU.pv||!pl)return;const t=ac.currentTime,st=pl.st,v=Math.abs(pl.vf),vr=v/st.vmax;
+ const ac=AU.ac;if(!ac||!AU.pv||!pl||!auAnda())return;const t=ac.currentTime,st=pl.st,v=Math.abs(pl.vf),vr=v/st.vmax;
  // motor propio
  AU.pv.set(pl.rpm,pl.load,pl.cut>0?.25:1);
  if(AU.pv.tb){const r=pl.rpm/CATS[pl.ci].en.red;AU.pv.tb.frequency.setTargetAtTime(2600+5200*r,t,.05);AU.pv.tb.g.gain.setTargetAtTime(.022*r*r*pl.load,t,.06)}
@@ -85,7 +92,7 @@ function audioFrame(dt,pl,others,camPos,camRight,camFwd,crowdBoost){
  if(AU.wh){const g=CATS[pl.ci].en.gears;AU.who.frequency.setTargetAtTime(Math.max(60,v*(g?34:0)),t,.03);AU.wh.gain.setTargetAtTime(g&&v>3?.035*Math.min(1,v/30)*(pl.load>.3?1:.55):0,t,.06)}
  // superficie, derrape, viento
  const onA=!pl.off&&!pl.kerb,slip=pl.slip+(pl.lock?3:0);
- const sq=onA&&v>4?sstep(1.3,4.2,slip):0;const mj=1-.85*Math.min(1,CLI.ag*1.6);AU.sq.gain.setTargetAtTime(sq*.3*mj,t,.04);AU.sqt.gain.setTargetAtTime(sq*sq*.1*(pl.lock?1.3:1)*mj,t,.05);AU.llu.gain.setTargetAtTime(.1*(CLI.vll||0)*(S.set.cam===2||S.set.cam===3?1.35:1),t,.4);AU.sis.gain.setTargetAtTime(.16*Math.min(1,CLI.ag*1.5)*Math.min(1,v/42)*(pl.off?.3:1),t,.12);AU.sisf.frequency.setTargetAtTime(2100+vr*2400,t,.15);AU.sqa.frequency.setTargetAtTime(880+slip*40+v*2,t,.08);AU.sqb.frequency.setTargetAtTime(1340+slip*55+v*3,t,.08);AU.sql.frequency.setTargetAtTime(9+rnd()*9,t,.1);
+ const sq=onA&&v>4?sstep(1.3,4.2,slip):0;const mj=1-.85*Math.min(1,CLI.ag*1.6);AU.sq.gain.setTargetAtTime(sq*.3*mj,t,.04);AU.sqt.gain.setTargetAtTime(sq*sq*.1*(pl.lock?1.3:1)*mj,t,.05);AU.llu.gain.setTargetAtTime(.155*(CLI.vll||0)*(S.set.cam===2||S.set.cam===3?1.35:1),t,.4);AU.sis.gain.setTargetAtTime(.16*Math.min(1,CLI.ag*1.5)*Math.min(1,v/42)*(pl.off?.3:1),t,.12);AU.sisf.frequency.setTargetAtTime(2100+vr*2400,t,.15);AU.sqa.frequency.setTargetAtTime(880+slip*40+v*2,t,.08);AU.sqb.frequency.setTargetAtTime(1340+slip*55+v*3,t,.08);AU.sql.frequency.setTargetAtTime(9+rnd()*9,t,.1);
  // ecualizador de cámara
  {const ob=S.set.cam===2||S.set.cam===3;AU.eqLo.gain.setTargetAtTime(ob?-3:3.5,t,.2);AU.eqMid.gain.setTargetAtTime(ob?4:0,t,.2);AU.eqHi.gain.setTargetAtTime(ob?-5:-1.5,t,.2)}AU.sqf.frequency.setTargetAtTime(1050+slip*70+Math.sin(t*23)*40,t,.03);
  AU.wind.gain.setTargetAtTime(.2*vr*vr,t,.1);AU.wf.frequency.setTargetAtTime(300+vr*1500,t,.1);
@@ -101,12 +108,12 @@ function audioFrame(dt,pl,others,camPos,camRight,camFwd,crowdBoost){
  let cv=0;if(trk&&trk.stand){const d=Math.hypot(camPos.x-trk.stand[0],camPos.z-trk.stand[1]);cv=.28/(1+(d/45)**2)}AU.crowd.gain.setTargetAtTime(cv+(crowdBoost||0),t,.3);AU.bed.gain.setTargetAtTime(.05,t,.5)}
 /* efectos sueltos */
 // campanita de interfaz: seno con parcial inarmónico que se apaga rápido, en la tonalidad de la música (re menor)
-function bell(fq,d,vol,delay=0){if(!AU.ac)return;const ac=AU.ac,t=ac.currentTime+delay,o=ac.createOscillator(),o2=ac.createOscillator(),g=ac.createGain(),g2=ac.createGain(),f=filt('lowpass',5200,.5);
+function bell(fq,d,vol,delay=0){if(!auSuena())return;const ac=AU.ac,t=ac.currentTime+delay,o=ac.createOscillator(),o2=ac.createOscillator(),g=ac.createGain(),g2=ac.createGain(),f=filt('lowpass',5200,.5);
  o.type='sine';o2.type='sine';o.frequency.value=fq;o2.frequency.value=fq*2.76;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.004);g.gain.exponentialRampToValueAtTime(.0003,t+d);
  g2.gain.setValueAtTime(0,t);g2.gain.linearRampToValueAtTime(vol*.35,t+.002);g2.gain.exponentialRampToValueAtTime(.0002,t+d*.35);o.connect(g);o2.connect(g2);g.connect(f);g2.connect(f);f.connect(AU.ui);o.start(t);o2.start(t);o.stop(t+d+.05);o2.stop(t+d+.05)}
 document.addEventListener('visibilitychange',()=>{if(!MUS.el)return;if(document.hidden)MUS.el.pause();else if(MUS.on&&(S.set.mus??5)>0)MUS.el.play().catch(()=>{})});
-function tone(fq,d,vol,type='square',f2,dest){if(!AU.ac)return;const ac=AU.ac,o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.setValueAtTime(fq,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.004);g.gain.exponentialRampToValueAtTime(.0005,t+d);o.connect(g);g.connect(dest||AU.ui);o.start(t);o.stop(t+d+.03)}
-function burst(d,f,q,vol,type='bandpass',dest,delay=0){if(!AU.ac)return;const ac=AU.ac,t=ac.currentTime+delay,s=noiseSrc(),b=filt(type,f,q),g=ac.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.003);g.gain.exponentialRampToValueAtTime(.0004,t+d);chain(s,b,g,dest||AU.sfx);s.stop(t+d+.05)}
+function tone(fq,d,vol,type='square',f2,dest){if(!auSuena())return;const ac=AU.ac,o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.setValueAtTime(fq,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.004);g.gain.exponentialRampToValueAtTime(.0005,t+d);o.connect(g);g.connect(dest||AU.ui);o.start(t);o.stop(t+d+.03)}
+function burst(d,f,q,vol,type='bandpass',dest,delay=0){if(!auSuena())return;const ac=AU.ac,t=ac.currentTime+delay,s=noiseSrc(),b=filt(type,f,q),g=ac.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.003);g.gain.exponentialRampToValueAtTime(.0004,t+d);chain(s,b,g,dest||AU.sfx);s.stop(t+d+.05)}
 function snd(n){if(!AU.ac)return;({
  move:()=>{burst(.012,1900,1.2,.16,'bandpass',AU.ui);bell(1174.7,.05,.035)},
  ok:()=>{bell(880,.32,.07);bell(1318.5,.42,.06,.06)},
@@ -124,7 +131,7 @@ function snd(n){if(!AU.ac)return;({
  flag:()=>{[880,660,880,660].forEach((f,i)=>setTimeout(()=>tone(f,.12,.1),i*120))},
  cheer:()=>{if(AU.crowd){const t=AU.ac.currentTime;AU.crowd.gain.cancelScheduledValues(t);AU.crowd.gain.setTargetAtTime(.55,t,.2)}}})[n]?.()}
 // pistola neumática: ruido del aire cortado por los golpes del martillo (rt por segundo) más el zumbido del motor
-function gunS(at,d,f,vol,rt=26){if(!AU.ac||d<=.03)return;const ac=AU.ac,t=ac.currentTime+at,s=noiseSrc(),b=filt('bandpass',f,1.6),am=ac.createGain(),g=ac.createGain(),o=ac.createOscillator(),og=ac.createGain(),w=ac.createOscillator(),wf=filt('lowpass',1500,.7),wg=ac.createGain();
+function gunS(at,d,f,vol,rt=26){if(!auSuena()||d<=.03)return;const ac=AU.ac,t=ac.currentTime+at,s=noiseSrc(),b=filt('bandpass',f,1.6),am=ac.createGain(),g=ac.createGain(),o=ac.createOscillator(),og=ac.createGain(),w=ac.createOscillator(),wf=filt('lowpass',1500,.7),wg=ac.createGain();
  am.gain.value=.55;o.type='square';o.frequency.setValueAtTime(rt*1.5,t);o.frequency.linearRampToValueAtTime(rt,t+d);og.gain.value=.45;o.connect(og);og.connect(am.gain);w.type='sawtooth';w.frequency.setValueAtTime(190,t);w.frequency.linearRampToValueAtTime(330,t+d*.5);w.frequency.linearRampToValueAtTime(240,t+d);wg.gain.value=.16;
  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.02);g.gain.setValueAtTime(vol,t+Math.max(.025,d-.05));g.gain.exponentialRampToValueAtTime(.0004,t+d);chain(s,b,am,g);w.connect(wf);wf.connect(wg);wg.connect(am);g.connect(AU.sfx);o.start(t);w.start(t);o.stop(t+d+.05);w.stop(t+d+.05);s.stop(t+d+.05)}
 // sonido de la parada, al ritmo de los mecánicos: aflojar, ajustar, la tuerca que se resiste y el auto que cae de los gatos

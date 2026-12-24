@@ -18,6 +18,10 @@ function dmReset(k){k.dm={fw:0,rw:0,fl:0,fr:0,rl:0,rr:0};k.dmG=k.dmV=1;k.dmP=0;k
 // ¿vale la pena parar? solo si hay algo que boxes arregla (alerones)
 const dmBoxWorth=k=>{const d=dmOf(k);return k.T.type!=='kart'&&(d.fw>=.2||d.rw>=.3)};
 const dmBoxAI=k=>{const d=dmOf(k);return k.T.type!=='kart'&&(d.fw>=.4||d.rw>=.5)};
+// segundos que se recuperan de acá al final si se cambian los alerones rotos
+function dmGana(k){const d=dmOf(k),fx=d.fw>=.2,rx=d.rw>=.3,g=(fx?1-.115*Math.min(1,d.fw/.6):1)*(rx?1-.08*d.rw:1);return Math.max(0,laps-k.lap)*cliVta()*(.42*(1-g)+(rx?.015*d.rw:0))}
+// ¿paga la parada por el arreglo? Hay que contar la calle de boxes, y a favor lo que se gane de paso con gomas nuevas
+const dmConv=k=>{if(!dmBoxWorth(k)||!trk.pit)return false;const q=boxCuenta(k);return q.d>1&&q.g>q.c};
 const dmTotal=k=>{const d=dmOf(k);return DMP.reduce((s,p)=>s+d[p],0)};
 // golpe en coordenadas locales del auto (lx: derecha, lz: adelante), con la velocidad de impacto en m/s
 // car: roce entre autos (más tolerante que un muro). La IA se rompe menos y abandona como mucho dos autos por carrera,
@@ -41,8 +45,10 @@ function dmHit(k,lx,lz,v,car){if(!dmOn()||k.fin||k.dnf||k.pitPh||k.ghost>0)retur
 function dmName(p){return LANG==='en'?{fl:'front left',fr:'front right',rl:'rear left',rr:'rear right'}[p]:{fl:'delantera izquierda',fr:'delantera derecha',rl:'trasera izquierda',rr:'trasera derecha'}[p]}
 // consejo del ingeniero: parar solo si sirve
 function dmAdvise(){const k=player,d=dmOf(k);if(!RC.box||k.pitReq||k.pitPh)return;
- if(dmBoxWorth(k)){if(!k.dmBoxSaid){k.dmBoxSaid=1;setTimeout(()=>{if(state==='race'&&dmBoxWorth(player)&&!player.pitReq&&!player.pitPh)radSay(L({es:'Box, box: '+(d.fw>=.2?'dañaste la nariz, entrá y la cambiamos.':'dañaste el alerón trasero, entrá y lo cambiamos.'),en:'Box, box: '+(d.fw>=.2?'front wing damage, come in for a new nose.':'rear wing damage, come in and we change it.')})+radBoxHint(),3,'dmg',20)||flash(L({es:'Box recomendado: '+(d.fw>=.2?'cambiamos la nariz':'cambiamos el alerón trasero'),en:'Box recommended: '+(d.fw>=.2?'we change the nose':'we change the rear wing')}),2000,true)},2100)}}
- else if(!k.dmSusSaid&&['fl','fr','rl','rr'].some(p=>d[p]>=.2)){k.dmSusSaid=1;setTimeout(()=>{if(state==='race')flash(L({es:'La suspensión no se arregla en boxes: seguí en pista',en:'Suspension cannot be fixed in the pits: stay out'}),2000)},2100)}}
+ if(dmBoxWorth(k)){const s=dmConv(k)||tyDebe(k)?2:1;if((k.dmBoxSaid||0)<s){k.dmBoxSaid=s;setTimeout(()=>{const ok=()=>player===k&&state==='race'&&dmBoxWorth(k)&&!k.pitReq&&!k.pitPh;if(!ok())return;const nz=dmOf(k).fw>=.2;
+   if(s>1)radSay(()=>{const n=Math.max(1,laps-k.lap),x=dec(dmGana(k)/n);return L({es:`Box, box: ${nz?'dañaste la nariz':'dañaste el alerón trasero'} y perdés unos ${x} s por vuelta. Entrá y ${nz?'la':'lo'} cambiamos.`,en:`Box, box: ${nz?'front':'rear'} wing damage is costing about ${x} s a lap. Come in and we change it.`})+radBoxHint()},3,'dmg'+s,20,ok)||flash(L({es:'Box recomendado: '+(nz?'cambiamos la nariz':'cambiamos el alerón trasero'),en:'Box recommended: '+(nz?'we change the nose':'we change the rear wing')}),2000,true);
+   else radSay(()=>{const n=laps-k.lap;return(nz?L({es:'Dañaste la nariz: el auto se va a ir de trompa. ',en:'Front wing damage: the car will understeer. '}):L({es:'Dañaste el alerón trasero: la cola está suelta. ',en:'Rear wing damage: the rear is loose. '}))+(n<1?L({es:'Es la última vuelta: traelo así.',en:'Last lap: bring it home.'}):L({es:`${n===1?'Queda una vuelta':'Quedan '+n+' vueltas'}, no conviene parar: frená un poco antes.`,en:`${n===1?'One lap':n+' laps'} left, not worth a stop: brake a little earlier.`}))},3,'dmg'+s,20,ok)||flash(nz?L({es:'Nariz dañada: no conviene parar',en:'Front wing damage: not worth a stop'}):L({es:'Alerón trasero dañado: no conviene parar',en:'Rear wing damage: not worth a stop'}),2000,true)},2100)}}
+ else if(!k.dmSusSaid&&['fl','fr','rl','rr'].some(p=>d[p]>=.2)){k.dmSusSaid=1;setTimeout(()=>{if(state==='race')radSay(L({es:'La suspensión está tocada y en boxes no se arregla: seguí en pista y cuidala.',en:'The suspension is damaged and cannot be fixed in the pits: stay out and nurse it.'}),2,'sus',60)||flash(L({es:'La suspensión no se arregla en boxes: seguí en pista',en:'Suspension cannot be fixed in the pits: stay out'}),2000)},2100)}}
 function dmRepair(k){const d=dmOf(k),fx=d.fw>=.2,rx=d.rw>=.3;if(fx)d.fw=0;if(rx)d.rw=0;dmFx(k);k.dmBoxSaid=0;return{fx,rx}}
 const dmPitTime=k=>{const d=dmOf(k);return(d.fw>=.2?3.4:0)+(d.rw>=.3?7.5:0)};
 // abandono: el auto se va al costado y se detiene
@@ -161,5 +167,5 @@ function dmHudInit(){const e=$('#hCar');if(!e)return;const on=!!(RC&&RC.dmg&&pla
 // «Box recomendado» va en la columna de avisos (en celular y en compu); el botón de boxes solo titila: un cartel colgado de él tapaba la cubierta
 function updDmg(){const e=$('#hDmg'),c=$('#hCar');if(!player)return;const d=dmOf(player);
  if(c&&c.classList.contains('on')){let any=0;c.querySelectorAll('[data-p]').forEach(p=>{const lv=dmLv(d[p.dataset.p]);if(lv)any=1;p.setAttribute('class',lv===2?'r':lv?'y':'')});c.classList.toggle('dmg',!!any)}
- if(!e)return;let t='';if(player.dnf)t=L({es:'Abandono',en:'Retired'});else if(RC&&RC.box&&dmBoxWorth(player)&&!player.pitPh&&!player.pitReq)t=L({es:'Box recomendado',en:'Box recommended'});if(window.updBoxB)updBoxB();
+ if(!e)return;let t='';if(player.dnf)t=L({es:'Abandono',en:'Retired'});else if(boxRec(player))t=L({es:'Box recomendado',en:'Box recommended'});if(window.updBoxB)updBoxB();
  e.textContent=t;e.classList.toggle('on',!!t)}

@@ -426,7 +426,7 @@ const TREEA={"broad":[0.0,0.166,0.0,0.6074,5.456,6.63],"pine":[0.1667,0.3333,0.0
 let treeTex=null,treeImpM=null,treeImpD=null;
 function treeMats(){if(treeImpM)return[treeImpM,treeImpD];treeTex=new THREE.TextureLoader().load('tex/trees.webp',()=>{treeImpM.visible=true},undefined,()=>{treeImpM.map=null;treeImpM.alphaTest=0;treeImpM.color.set(0x3d6b35);treeImpM.visible=true;treeImpM.needsUpdate=true});
  treeTex.encoding=THREE.sRGBEncoding;treeTex.anisotropy=4;
- treeImpM=new THREE.MeshLambertMaterial({map:treeTex,alphaTest:.42,side:THREE.DoubleSide,color:new THREE.Color(1.2,1.2,1.2)});treeImpM.alphaToCoverage=true;treeImpM.visible=false;treeImpM.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace(/\( gl_FrontFacing \) \?/g,'true ?')};
+ treeImpM=new THREE.MeshLambertMaterial({map:treeTex,alphaTest:.42,side:THREE.DoubleSide,color:new THREE.Color(1.2,1.2,1.2)});treeImpM.alphaToCoverage=true;treeImpM.visible=false;treeImpM.userData.moj=.32;/* con lluvia se oscurecen */treeImpM.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace(/\( gl_FrontFacing \) \?/g,'true ?')};
  treeImpD=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map:treeTex,alphaTest:.42});return[treeImpM,treeImpD]}
 function treeImpGeo(k){return G('imp_'+k,()=>{const[u0,u1,v0,v1,w,h]=TREEA[k],pos=[],uv=[],nrm=[],idx=[];
  for(let p=0;p<3;p++){const a=p*Math.PI/3,cx=Math.cos(a)*w/2,cz=Math.sin(a)*w/2,b=pos.length/3;

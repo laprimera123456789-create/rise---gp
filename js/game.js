@@ -230,7 +230,7 @@ function tyRec(pre){if(!pre)return tyPick(player);let best=2;for(const i of[0,1,
    La distancia a cada rival se pasa a tiempo con el ritmo de referencia del circuito (como la torre). */
 let pwT=0;const pitLoss=()=>{const p=trk.pit,ln=2*p.n*trk.ds,r=refT(trk.T.id,CATS[RC.ci].id)||trk.L/45,v=trk.L/r;return ln/PITV-ln/v+(player&&player.cwl!==undefined?CREWL.t[player.cwl]:2.5)+2.4};
 let pwShow=-1,pwLap=-1;const PW_SEC=6;
-function pitWin(){const el=$('#pitw');if(!el)return;const k=player,el0=state==='race'&&!k.pitDone&&!k.pitPh&&!k.fin&&raceT>4;if(el0&&(pwLap!==k.lap||pwShow<0)){pwLap=k.lap;pwShow=raceT}const on=el0&&raceT-pwShow<PW_SEC&&!k.pitReq;el.classList.toggle('on',on);if(!on||raceT<pwT)return;pwT=raceT+.5;
+function pitWin(){const el=$('#pitw');if(!el)return;const k=player,el0=state==='race'&&(!k.pitDone||BXT.q==='agua')&&BXT.k===k&&!!BXT.q&&!k.pitPh&&!k.fin&&raceT>4;if(el0&&(pwLap!==k.lap||pwShow<0)){pwLap=k.lap;pwShow=raceT}const on=el0&&raceT-pwShow<PW_SEC&&!k.pitReq;el.classList.toggle('on',on);if(!on||raceT<pwT)return;pwT=raceT+.5;
  const r=refT(trk.T.id,CATS[RC.ci].id)||trk.L/45,v=trk.L/r,PL=pitLoss();let pos=1,ah=null,ahd=1e9,bh=null,bhd=1e9;
  for(const o of karts){if(o===k||o.fin||o.dnf)continue;const dt=(k.prog-o.prog)*trk.ds/v;
   if(dt<PL){pos++;const g=PL-dt;if(g<ahd){ahd=g;ah=o}}else{const g=dt-PL;if(g<bhd){bhd=g;bh=o}}}
@@ -241,12 +241,12 @@ function updTyreSel(){const el=$('#tsel');if(!el)return;const on=!!(RC&&RC.pit&&
  el.classList.toggle('on',on);if(!on)return;const pre=state==='countdown',v=pre?player.tc:player.nextT,en=LANG==='en';
  const rem=pre?laps:Math.max(.5,laps-(player.lap-1)-Math.max(0,player.prog%trk.N)/trk.N),rc=tyRec(pre),rn=(en?TYRES[rc].en:TYRES[rc].n).toLowerCase();
  const O=tyOp(),mo=O[2]>2;
- $('#tselL').textContent=mo?(rc>2?(en?rc===3?'Damp track: intermediates':'Lots of water: full wets':rc===3?'Pista húmeda: intermedias':'Mucha agua: neumáticos de lluvia'):CLI.ag<.12?(en?`Rain may come: ${rn} for now`:`Puede llover: por ahora ${rn}`):(en?`Drying track: ${rn}`:`La pista se seca: ${rn}`)):pre?(en?`Start: for one stop, ${rn}`:`Largada: para una parada, ${rn}`):(()=>{const r=Math.ceil(rem),ok=TYRES[rc].life*laps>=rem-.05;return en?`${r} ${r===1?'lap':'laps'} to go: ${ok?rn+' make it':'hards last longest'}`:`${r===1?'Falta 1 vuelta':'Faltan '+r+' vueltas'}: ${ok?rn+' llegan':'los duros son los que más aguantan'}`})();
+ $('#tselL').textContent=mo?(rc>2?(!pre&&rc===player.tc?(en?`You already have ${gomN(rc)}`:`Ya tenés ${gomN(rc)}`):cliRot(rc,en)):CLI.ag<.12?(en?`Rain may come: ${rn} for now`:`Puede llover: por ahora ${rn}`):(en?`Drying track: ${rn}`:`La pista se seca: ${rn}`)):pre?(en?`Start: for one stop, ${rn}`:`Largada: para una parada, ${rn}`):(()=>{const r=Math.ceil(rem),ok=TYRES[rc].life*laps>=rem-.05;return en?`${r} ${r===1?'lap':'laps'} to go: ${ok?rn+' make it':'hards last longest'}`:`${r===1?'Falta 1 vuelta':'Faltan '+r+' vueltas'}: ${ok?rn+' llegan':'los duros son los que más aguantan'}`})();
  el.querySelectorAll('button').forEach((b,n)=>{const i=O[n],T=TYRES[i],dur=T.life*laps,lp=Math.floor(dur*10)/10;
   b.querySelector('em').textContent=tyL(i);b.querySelector('em').style.borderColor=T.c;b.querySelector('b').textContent=en?T.sn||T.en:T.s||T.n;
   b.querySelector('small').textContent=i>2?(i===3?(en?'damp track':'pista húmeda'):(en?'lots of water':'mucha agua')):!pre&&dur>=rem-.05?(en?'to the end':'hasta el final'):(()=>{const n=Math.floor(lp);return n<1?(en?'under a lap':'menos de 1 vuelta'):n===1?(en?'about 1 lap':'1 vuelta'):(en?`about ${n} laps`:`unas ${n} vueltas`)})();
   b.classList.toggle('on',i===v);b.disabled=!pre&&i===player.tc&&tyPen(player)})}
-function tySel(n){if(!RC||!RC.pit||!player)return;const i=tyOp()[n];if(i===undefined)return;if(state==='countdown'){player.tc=i;player.used=[i]}else if(player.pitReq&&!player.pitPh){if(i===player.tc&&tyPen(player)){snd('deny');return}player.nextT=i}else return;snd('tab');HD.ty='';updTyreSel();tyreHud();const b=$$('#tsel button')[n];if(b)b.classList.add('pick');clearTimeout(tySel.t);tySel.t=setTimeout(()=>{player.tyOk=1;$$('#tsel button').forEach(x=>x.classList.remove('pick'));updTyreSel()},420)}
+function tySel(n){if(!RC||!RC.pit||!player)return;const i=tyOp()[n];if(i===undefined)return;if(state==='countdown'){player.tc=i;player.used=[i]}else if(player.pitReq&&!player.pitPh){if(i===player.tc&&tyPen(player)){snd('deny');return}player.nextT=i;player.tyMan=1;cliOjo(player,i)}else return;snd('tab');HD.ty='';updTyreSel();tyreHud();const b=$$('#tsel button')[n];if(b)b.classList.add('pick');clearTimeout(tySel.t);tySel.t=setTimeout(()=>{player.tyOk=1;$$('#tsel button').forEach(x=>x.classList.remove('pick'));updTyreSel()},420)}
 let pgK='';function pitGuide(){const el=$('#pitG');if(!el||!player)return;const k=player,p=trk&&trk.pit,on=!!(RC&&RC.box&&p&&state==='race'&&!k.fin&&!k.dnf&&(k.pitReq&&!k.pitPh||k.pitPh===1||k.pitPh===2));
  if(!on){if(pgK){pgK='';el.className=''}return}const N=trk.N,ds=trk.ds,i=k.idx,dE=((N-p.n-p.en-i)+N)%N*ds,inT=i>=N-p.n-p.en&&i<N-p.n,R=pitRight();let a,b,cl='on';
  if(k.pitPh){a=L({es:'Calle de boxes',en:'Pit lane'});b=L({es:'Límite 80 km/h',en:'80 km/h limit'})}
@@ -254,8 +254,18 @@ let pgK='';function pitGuide(){const el=$('#pitG');if(!el||!player)return;const 
  else if(dE>1500){a=L({es:'Boxes',en:'Pits'});b=L({es:'Entrada al final de la vuelta',en:'Entry at the end of the lap'})}
  else{a=L({es:'Entrada a boxes en ',en:'Pit entry in '})+(Math.round(dE/10)*10)+' m';b=R?L({es:'por la derecha',en:'on the right'}):L({es:'por la izquierda',en:'on the left'});if(dE<350&&!k.tyOk){k.tyOk=1;updTyreSel()}}
  const key=a+'|'+b+'|'+cl;if(key===pgK)return;pgK=key;el.className=cl+(R?' r':' l');el.firstElementChild.textContent=a;el.lastElementChild.textContent=b}
-function pitToggle(){if(!RC||!player||player.pitPh||state!=='race'||!(RC.pit||(RC.box&&(dmBoxWorth(player)||player.pitReq))))return;player.pitReq=!player.pitReq;player.tyOk=0;if(player.pitReq&&RC.pit)player.nextT=tyPick(player);clearTimeout(pitToggle.t);if(player.pitReq&&RC.pit)pitToggle.t=setTimeout(()=>{if(player&&player.pitReq&&!player.pitPh&&!player.tyOk){player.tyOk=1;updTyreSel()}},6500);updTyreSel();snd(player.pitReq?'ok':'back');flash(player.pitReq?(pitRight()?L({es:'Boxes pedidos: entrada por la derecha, el auto entra solo',en:'Box requested: entry on the right, the car drives in'}):L({es:'Boxes pedidos: entrada por la izquierda, el auto entra solo',en:'Box requested: entry on the left, the car drives in'})):'Parada cancelada',1600);updBoxB()}
-function updBoxB(){const b=$('#boxB');if(!b)return;$('#hud').classList.toggle('rep',!!(RC&&RC.box&&!RC.pit&&player&&(dmBoxWorth(player)||player.pitReq||player.pitPh)));b.classList.toggle('req',!!(player&&player.pitReq&&!player.pitPh));b.classList.toggle('done',!!(player&&player.pitDone&&!CLI.on));b.classList.toggle('in',!!(player&&player.pitPh));b.classList.toggle('rec',!!(player&&RC&&RC.box&&dmBoxWorth(player)&&!player.pitReq&&!player.pitPh&&!player.pitDone))}
+function pitToggle(){if(!RC||!player||player.pitPh||state!=='race'||!(RC.pit||(RC.box&&(dmBoxWorth(player)||player.pitReq))))return;const k=player;
+ // si parar no sirve de nada, el primer toque no pide la parada: el ingeniero dice por qué y hay que confirmarla con otro. Un toque de más costaba 20 segundos
+ if(!k.pitReq&&!AUTOP&&!(raceT<(k.boxC||0))&&!boxSirve(k)){k.boxC=raceT+9;snd('deny');radSay(()=>boxNo(k),4,0,0,()=>!k.pitReq&&!k.pitPh)||flash(L({es:'No conviene parar. Para entrar igual, tocá Boxes otra vez',en:'Not worth a stop. To come in anyway, tap Pits again'}),2400,true);return}
+ k.boxC=0;k.boxFor=boxSirve(k);k.tyMan=0;player.pitReq=!player.pitReq;player.tyOk=0;if(player.pitReq&&RC.pit)player.nextT=tyPick(player);
+ if(k.pitReq)radSay(()=>boxSi(k),4,0,0,()=>k.pitReq&&!k.pitPh);else radSay(L({es:'Entendido: seguís en pista.',en:'Understood: stay out.'}),4,0,0,()=>!k.pitReq);
+ clearTimeout(pitToggle.t);if(player.pitReq&&RC.pit)pitToggle.t=setTimeout(()=>{if(player&&player.pitReq&&!player.pitPh&&!player.tyOk){player.tyOk=1;updTyreSel()}},6500);updTyreSel();snd(player.pitReq?'ok':'back');flash(player.pitReq?(RAD.on&&RAD.p===k?L({es:'Boxes pedidos',en:'Box requested'}):pitRight()?L({es:'Boxes pedidos: entrada por la derecha, el auto entra solo',en:'Box requested: entry on the right, the car drives in'}):L({es:'Boxes pedidos: entrada por la izquierda, el auto entra solo',en:'Box requested: entry on the left, the car drives in'})):'Parada cancelada',1600);updBoxB()}
+function updBoxB(){const b=$('#boxB');if(!b)return;$('#hud').classList.toggle('rep',!!(RC&&RC.box&&!RC.pit&&player&&(dmBoxWorth(player)||player.pitReq||player.pitPh)));b.classList.toggle('req',!!(player&&player.pitReq&&!player.pitPh));b.classList.toggle('done',!!(player&&RC&&RC.pit&&!player.pitReq&&!player.pitPh&&!boxSirve(player)));b.classList.toggle('in',!!(player&&player.pitPh));b.classList.toggle('rec',boxRec(player))}
+// ¿conviene entrar en esta vuelta? Por daños que se recuperan, o por una goma mejor para el agua que hay
+const boxRec=k=>!!(k&&RC&&RC.box&&!k.pitReq&&!k.pitPh&&!k.fin&&!k.dnf&&k.lap<laps&&(dmConv(k)||dmBoxWorth(k)&&tyDebe(k)||cliPide(k)>=0));
+// el botón de boxes acompaña a la carrera: apagado si parar no sirve de nada, titilando si conviene. Se revisa dos veces por segundo
+const BXT={t:0,k:null,s:null,q:''};
+function boxTick(dt){if(SIM||!RC||!RC.box||!player)return;const k=player;if(BXT.k!==k){BXT.k=k;BXT.s=null;BXT.t=1}if((BXT.t+=dt)<.5)return;BXT.t=0;BXT.q=boxSirve(k);const s=(k.pitPh||k.pitReq?'-':BXT.q)+(boxRec(k)?'!':'');if(s!==BXT.s){BXT.s=s;updDmg()}}
 function shiftReq(d){if(!player||!RC||!CATS[RC.ci].en.gears||!manualBox()||state!=='race')return;player.shReq=d}
 const recKey=()=>trk.T.id+'|'+CATS[RC.ci].id;
 function ranking(){return karts.slice().sort((a,b)=>a.dnf!==b.dnf?(a.dnf?1:-1):a.dnf?b.ret-a.ret:a.fin&&b.fin?a.ft-b.ft:a.fin?-1:b.fin?1:b.prog-a.prog)}
@@ -583,7 +593,7 @@ function raceTick(dt){
 
   if(!SIM&&((k.off&&Math.abs(k.vf)>6&&rnd()<.5)||(k.slip>2.4&&rnd()<.35)||(k.lock&&rnd()<.5)))emitR(k,k.gv?0xc9b07a:k.off?0x9c8a62:0xe6e6e6,isF?1.6:1)}
  if(state==='race'&&!player.fin){const i=player.idx,dot=Math.sin(player.h)*trk.tx[i]+Math.cos(player.h)*trk.tz[i];player.wrongT=dot<-.3&&Math.abs(player.vf)>2?player.wrongT+dt:0;if(player.wrongT>1.2&&player.wrongT-dt<=1.2)flash('Sentido contrario',1500,true);if(player.kerb&&Math.abs(player.vf)>8)shake=Math.max(shake,.03)}
- vscTick(dt);pracTick();cliTick(dt);radTick(dt);
+ vscTick(dt);pracTick();cliTick(dt);boxTick(dt);radTick(dt);
  if(state==='done'&&!GAN.on){endT-=dt;if(endT<=0){if(window.podWant&&podWant())podStart();else finishRace()}}}
 let acc=0;
 
