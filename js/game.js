@@ -412,7 +412,8 @@ function updCam(dt){raceCam=false;viewOffYT=0;
    if(k.gp||k.gr){_gE.set(k.gp||0,kh,k.gr||0,'YXZ');_gQ.setFromEuler(_gE).multiply(_gQ2.setFromAxisAngle(_gUp,-kh));_gO.set(k.x,by,k.z);
    tPos.sub(_gO).applyQuaternion(_gQ).add(_gO);tLook.sub(_gO).applyQuaternion(_gQ).add(_gO);camUpT.set(0,1,0).applyQuaternion(_gQ)}else camUpT.set(0,1,0)}
   else{const by=(k.y||0)+.03;tPos.y+=by;tLook.y+=by;camUpT.set(0,1,0)}
-  k.m.hd.visible=F?!onb:cm!==2;cockKitShow(k.m,F&&onb);camOnb=onb;const ck=F&&cm===2;if(ck!==hudCock){hudCock=ck;$('#hud').classList.toggle('cock',ck)}ganMira()}}
+  /* en la largada la cámara llega desde afuera: hasta que entra en la cabina, el auto se ve completo, con su piloto */
+  const fu=onb&&raceCamT<1.8&&camPos.distanceToSquared(tPos)>.36;k.m.hd.visible=fu||(F?!onb:cm!==2);cockKitShow(k.m,F&&onb&&!fu);camOnb=onb;const ck=F&&cm===2;if(ck!==hudCock){hudCock=ck;$('#hud').classList.toggle('cock',ck)}ganMira()}}
  // a bordo la cámara va abulonada al auto: sin suavizado (el retraso variable con el dt hacía temblar el chasis en cuadro) y sin sacudón.
  // Persecución: también sigue la posición sin retraso (antes, a 250 km/h quedaba 7 m más atrás y el auto achicaba con la velocidad);
  // el balanceo en las curvas lo da el rumbo suavizado (camH), como una grúa atada al auto.
