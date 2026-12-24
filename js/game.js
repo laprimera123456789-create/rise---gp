@@ -14,7 +14,7 @@ function addKart(slot,o){const gp=gridPos(slot),m=makeVehicle(o.ci,o.c1,o.c2,o.n
   draft:0,slip:0,rb:1,dmg:0,dmgT:-9,dmgS:1,st:o.st,cc:o.cc||'',name:o.n,short:o.sh,color:o.c1,ai:o.ai,id:o.id,tm:o.tm,bx:0,wrongT:0,off:false,kerb:false,gv:false,rpm:en.idle,load:0,gear:1,cut:0,thr:0,brkIn:0,pthr:0,lock:false,drsOn:false,pit:0,pvf:0,dnf:false,tw:0,pitPh:0,pitReq:false,pitDone:false,pitT:0,tc:1,tu:0,tt:.7,used:[1],nextT:2,tcl:0,pen:0,tq:1,shReq:0,lim:false};
  dmReset(k);k.vt=vtFor(o.st,o.ai?DIF().bf:.8);k.idx=locate(k);karts.push(k);syncKart(k,0);return k}
 function locate(k){const N=trk.N;let bi=k.idx,bd=1e12;for(let o=-15;o<=30;o++){const i=(k.idx+o+N)%N,dx=k.x-trk.px[i],dz=k.z-trk.pz[i],d=dx*dx+dz*dz;if(d<bd){bd=d;bi=i}}
- k.d=(k.x-trk.px[bi])*trk.nx[bi]+(k.z-trk.pz[bi])*trk.nz[bi];const ad=Math.abs(k.d);k.kerb=!!trk.kerb[bi]&&ad>trk.kin&&ad<trk.kout;k.off=ad>trk.W/2+.5&&!k.kerb;k.gv=k.off&&ad>trk.kout&&trk.gravel[bi]===Math.sign(k.d);if(k.pitPh){k.off=k.gv=k.kerb=false}else if(k.off&&trk.pit&&k.d*trk.pit.s>0){const P=trk.pit,r=P.road(bi),core=bi>=trk.N-P.n||bi<P.n;if(r&&ad<r-.3&&(!core||ad>P.wo+.4))k.off=k.gv=false}return bi}
+ k.d=(k.x-trk.px[bi])*trk.nx[bi]+(k.z-trk.pz[bi])*trk.nz[bi];const ad=Math.abs(k.d);k.kerb=!!trk.kerb[bi]&&ad>trk.kin&&ad<trk.kout;k.off=ad>trk.W/2+.5&&!k.kerb;k.gv=k.off&&ad>trk.kout&&trk.gravel[bi]===Math.sign(k.d);if(k.pitPh){k.off=k.gv=k.kerb=false}else if(k.off&&trk.pit&&k.d*trk.pit.s>0){const P=trk.pit,r=P.road(bi),core=bi>=trk.N-P.n||bi<P.nf;if(r&&ad<r-.3&&(!core||ad>P.wo+.4))k.off=k.gv=false}return bi}
 function stepKart(k,dt,inp){
  const st=k.st,isK=st.type==='kart',sp0=Math.abs(k.vf),gk=tyG(k)*(k.dmG||1),lat=latOf(st,sp0)*(k.gv?.35:k.off?.5:1)*gk;
  {const up=Math.abs(inp.steer)>Math.abs(k.steer)||inp.steer*k.steer<0;const isteer=clamp(inp.steer+(k.dmP||0)*Math.min(1,sp0/8),-1,1);k.steer+=(isteer-k.steer)*Math.min(1,dt*(up?(isK?15:12):(isK?11:9)))}
@@ -179,14 +179,14 @@ function pitAuto(k){const p=trk.pit;if(!p||SIM||AUTOP)return;const N=trk.N,i=k.i
 function pitOff(k,i){const p=trk.pit,N=trk.N,ds=trk.ds,lane=p.s*p.ln;
  if(k.pitPh===1){if(k.pitI0!=null){const len=Math.max(1,(N-p.n-k.pitI0+N)%N),t=clamp((((i-k.pitI0)+N)%N)/len,0,1);return lerp(k.pitO0,lane,sstep(0,1,t))}let d=((i-(N-p.n-Math.round(150/ds)))%N+N)%N;if(d>N/2)d=0;return lerp(trk.lo[i],lane,sstep(0,1,clamp(d/Math.round(120/ds),0,1)))}
  // por el carril rápido hasta los últimos 29 m: de ahí al box, y del box al carril, lo lleva el riel (boxes.js)
- if(k.pitPh===4&&i>=p.n&&i<N-p.n)return lerp(lane,trk.lo[i],sstep(0,1,((i-p.n)*ds)/130));
+ if(k.pitPh===4&&i>=p.nf&&i<N-p.n)return lerp(lane,trk.lo[i],sstep(0,1,(i-p.nf)/p.ex/.867));
  return k.pitPh?lane:trk.lo[i]}
 /* cuánto dura la parada. Los rivales tienen equipos profesionales; el del jugador depende de la mejora de mecánicos (k.cwl; sin nivel, en los
    desafíos, es fijo). A veces se traba una tuerca: pitE son los segundos perdidos y pitW la rueda. pitB es el cambio de gomas solo. */
 function pitStop(k){k.pitPh=3;const ai=k.ai&&k!==player;if(CLI.on&&RC.pit&&ai){const w=cliGoma(k);if(w>2||k.tc>2||k.ai.nextT>2)k.ai.nextT=w}const l=ai?-1:k.cwl??-2,f=k.pitF=l<0?1:CREWL.f[l];k.pitE=0;k.pitB=.6*f;
  if(RC.pit){k.pitB=ai?2.3+rnd()*.9:l<0?2.5:CREWL.t[l]*(.97+rnd()*.06);if(rnd()<(ai?.05:l<0?0:CREWL.e[l])){k.pitE=.8+rnd();k.pitW=rnd()*4|0}}
  const x=dmPitTime(k);k.pitCl=RC.pit&&!x;k.pitT=k.pitT0=k.pitB+x*f+k.pitE;k.vx=k.vz=k.vf=0;if(k===player&&!SIM){pitSnd(k);updTyreSel()}}
-function pitInput(k){const p=trk.pit,N=trk.N,ds=trk.ds,i=k.idx,v=Math.max(0,k.vf),inL=i>=N-p.n||i<p.n;let vt=PITV;k.vtl=pitGap(k);
+function pitInput(k){const p=trk.pit,N=trk.N,ds=trk.ds,i=k.idx,v=Math.max(0,k.vf),inL=i>=N-p.n||i<p.nf;let vt=PITV;k.vtl=pitGap(k);
  if(k.pitPh===1){if(inL){
    // no llegó a cruzarse antes del muro: sigue por la pista y para en la vuelta siguiente
    if(latOff(k)*p.s<p.wo+1.1){k.pitPh=0;k.pitI0=null;if(k===player&&!SIM){updBoxB();flash(L({es:'Te pasaste la entrada: parás en la próxima vuelta',en:'You missed the entry: you will stop next lap'}),1800,true)}return k.ai?aiInput(k):{steer:0,thr:0,brk:0}}
@@ -194,7 +194,7 @@ function pitInput(k){const p=trk.pit,N=trk.N,ds=trk.ds,i=k.idx,v=Math.max(0,k.vf
  if(k.pitPh===2&&!k.pk&&boxD(k)<1)pitStop(k);
  if(k.pitPh===3){k.vx=k.vz=k.vf=0;k.pitT-=1/120;if(k.pitT<=0&&!pitHold(k)){k.pitPh=4;k.pk=0;const rp=dmRepair(k),fx=rp.fx;if(RC.pit){k.tc=k===player?k.nextT:k.ai.nextT??2;k.tu=0;k.tw=0;k.tt=.5;k.tcl=0;k.used.push(k.tc);k.pitDone=true}k.pitReq=false;if(k===player&&!SIM){snd('pitgo');updBoxB();updTyreSel();updDmg()}}return{steer:0,thr:0,brk:1}}
  if(k.pk)return{steer:k.steer,thr:k.pk.out?1:0,brk:k.pk.out?0:.7};
- if(k.pitPh===4){if(!inL&&i>=p.n){vt=k.vt[i];const man=k===player&&!SIM&&!AUTOP&&Math.abs(pitOff(k,i))<trk.W/2-1;if(man||(i-p.n)*ds>135||i>N/2){k.pitPh=0;k.pitI0=null;if(k===player&&!SIM){updBoxB();if(man)flash(L({es:'Pista libre: es tuyo',en:'Track clear: over to you'}),1200)}}}}
+ if(k.pitPh===4){if(!inL&&i>=p.nf){vt=k.vt[i];const man=k===player&&!SIM&&!AUTOP&&Math.abs(pitOff(k,i))<trk.W/2-1;if(man||i-p.nf>p.ex*.9||i>N/2){k.pitPh=0;k.pitI0=null;if(k===player&&!SIM){updBoxB();if(man)flash(L({es:'Pista libre: es tuyo',en:'Track clear: over to you'}),1200)}}}}
  vt=Math.min(vt,k.vtl);
  const j=(i+Math.round((6+v*.42)/ds))%N,o=pitOff(k,j),tx=trk.px[j]+trk.nx[j]*o,tz=trk.pz[j]+trk.nz[j]*o;
  let da=Math.atan2(tx-k.x,tz-k.z)-k.h;while(da>Math.PI)da-=2*Math.PI;while(da<-Math.PI)da+=2*Math.PI;
@@ -228,7 +228,7 @@ function tyRec(pre){if(!pre)return tyPick(player);let best=2;for(const i of[0,1,
 /* ventana de parada: si parás ahora, cuánto tiempo perdés en la calle de boxes y dónde salís.
    Pérdida = recorrer la calle a 80 km/h en vez de a ritmo de carrera + la parada + frenar y acelerar.
    La distancia a cada rival se pasa a tiempo con el ritmo de referencia del circuito (como la torre). */
-let pwT=0;const pitLoss=()=>{const p=trk.pit,ln=2*p.n*trk.ds,r=refT(trk.T.id,CATS[RC.ci].id)||trk.L/45,v=trk.L/r;return ln/PITV-ln/v+(player&&player.cwl!==undefined?CREWL.t[player.cwl]:2.5)+2.4};
+let pwT=0;const pitLoss=()=>{const p=trk.pit,ln=(p.n+p.nf)*trk.ds,r=refT(trk.T.id,CATS[RC.ci].id)||trk.L/45,v=trk.L/r;return ln/PITV-ln/v+(player&&player.cwl!==undefined?CREWL.t[player.cwl]:2.5)+2.4};
 let pwShow=-1,pwLap=-1;const PW_SEC=6;
 function pitWin(){const el=$('#pitw');if(!el)return;const k=player,el0=state==='race'&&(!k.pitDone||BXT.q==='agua')&&BXT.k===k&&!!BXT.q&&!k.pitPh&&!k.fin&&raceT>4;if(el0&&(pwLap!==k.lap||pwShow<0)){pwLap=k.lap;pwShow=raceT}const on=el0&&raceT-pwShow<PW_SEC&&!k.pitReq;el.classList.toggle('on',on);if(!on||raceT<pwT)return;pwT=raceT+.5;
  const r=refT(trk.T.id,CATS[RC.ci].id)||trk.L/45,v=trk.L/r,PL=pitLoss();let pos=1,ah=null,ahd=1e9,bh=null,bhd=1e9;

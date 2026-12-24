@@ -69,7 +69,7 @@ const TRACKS=[
  {id:'melbourne',n:'Melbourne',cc:'au',type:'f',env:'lagoP',d:'Alrededor de un lago en un parque de la ciudad. Rápido, con muros cerca y curvas de media velocidad.'},
  {id:'montreal',n:'Montreal',cc:'ca',type:'f',env:'isla',d:'En una isla del río. Rectas, chicanas y una horquilla: frenos al límite y muros sin margen.'},
  {id:'austin',n:'Austin',cc:'us',type:'f',env:'texas',dusk:1,d:'Antihorario y al atardecer. Subida brusca a la primera curva y una secuencia rápida copiada de los clásicos.'},
- {id:'monaco',n:'Mónaco',cc:'mc',type:'f',env:'riviera',urb:1,w:11,run:2.5,grav:0,lm:[['yate',.62,-1,0],['yate',.95,-1,0]],d:'Entre edificios y el puerto, sin escapatorias. Una sola recta de verdad, el túnel y la horquilla más lenta del año: adelantar es casi imposible.'},
+ {id:'monaco',n:'Mónaco',cc:'mc',type:'f',env:'riviera',urb:1,w:11,run:2.5,grav:0,pitf:[150,78,92],lm:[['yate',.62,-1,0],['yate',.95,-1,0]],d:'Entre edificios y el puerto, sin escapatorias. Una sola recta de verdad, el túnel y la horquilla más lenta del año: adelantar es casi imposible.'},
  {id:'suzuka',n:'Suzuka',cc:'jp',type:'f',env:'mie',br:1,run:11,lm:[['rueda',.985,-1,140]],d:'El único ocho del calendario: el trazado pasa por debajo de sí mismo. Las eses del primer sector exigen ritmo y la 130R se toma casi a fondo.'},
  {id:'shanghai',n:'Shanghái',cc:'cn',type:'f',env:'shanghai',d:'La primera curva se cierra sobre sí misma como un caracol y la contrarrecta es de más de un kilómetro, con una horquilla al final.'},
  {id:'miami',n:'Miami',cc:'us',type:'f',env:'miami',lm:[['estadio',0,0,0]],run:9,d:'Alrededor del estadio de fútbol americano, entre palmeras. Rectas largas, un sector lento con muros y mucho calor.'},

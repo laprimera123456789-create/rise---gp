@@ -17,7 +17,7 @@ const repEnd=()=>REP.ts[REP.ts.length-1];
 // postes de cámara
 function repTV(){if(REP.tv&&REP.tv.trk===trk)return REP.tv.c;const N=trk.N,ds=trk.ds,S=Math.max(6,Math.round(120/ds)),c=[];
  for(let i=0;i<N;i+=S){const j=(i+Math.round(S*.6))%N,bend=(trk.px[j]-trk.px[i])*trk.nx[i]+(trk.pz[j]-trk.pz[i])*trk.nz[i];
-  const P=trk.pit,inPit=P&&(i>=N-P.n-S||i<P.n+S),sides=inPit?[-P.s]:[-Math.sign(bend)||1,Math.sign(bend)||-1];// en la recta de boxes, del lado opuesto al muro
+  const P=trk.pit,inPit=P&&(i>=N-P.n-S||i<P.nf+S),sides=inPit?[-P.s]:[-Math.sign(bend)||1,Math.sign(bend)||-1];// en la recta de boxes, del lado opuesto al muro
   let best=null;for(const s of sides){for(const off of[Math.max(trk.W/2+8,Math.min(trk.W/2+14,trk.wall-1.6)),trk.W/2+8.5]){
    const x=trk.px[i]+trk.nx[i]*s*off,z=trk.pz[i]+trk.nz[i]*s*off;let ok=true;
    for(let o=-S*3;o<=S*3&&ok;o+=2){const q=(i+o+N)%N,dx=x-trk.px[q],dz=z-trk.pz[q];if(dx*dx+dz*dz<(trk.W/2+7)**2)ok=false}

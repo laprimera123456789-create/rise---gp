@@ -54,16 +54,16 @@ function buildTrack(ti,tod){
  // boxes (monoplazas): lado de la calle y tramos de entrada y salida que se abren desde el borde de la pista
  const head=Math.atan2(tx[0],tz[0]);
  const place=(off,len,dep)=>{for(const s of[1,-1]){const o=s*off,x=px[0]+nx[0]*o,z=pz[0]+nz[0]*o;let ok=true;for(let t=-len/2;t<=len/2;t+=6){if(near(x+tx[0]*t,z+tz[0]*t,60)<off-dep/2-2){ok=false;break}}if(ok)return s}return 0};
- const pitO=isF?W/2+PBX.fa-4.5:W/2+RUN+10.5,pitS=isF?place(W/2+22,120,12):0,pitN=Math.round(150/ds);
- const inPit=(i,s)=>isF&&pitS===s&&(i<pitN||i>N-pitN);
- const pEN=Math.round(160/ds),pEX=Math.round(150/ds),pwo=W/2+3.2,pL0=N-pitN;
+ const pitO=isF?W/2+PBX.fa-4.5:W/2+RUN+10.5,pitS=isF?place(W/2+22,120,12):0,PF=T.pitf||[150,150,150],pitA=Math.round(PF[0]/ds),pitN=Math.round(PF[1]/ds);// metros de calle antes y después de la largada, y de carril de salida
+ const inPit=(i,s)=>isF&&pitS===s&&(i<pitN||i>N-pitA);
+ const pEN=Math.round(160/ds),pEX=Math.round(PF[2]/ds),pwo=W/2+3.2,pL0=N-pitA;
  const pPh=i=>i>=pL0-pEN&&i<pL0?{e:1,t:(i-(pL0-pEN))/pEN}:i>=pitN&&i<pitN+pEX?{e:0,t:(i-pitN)/pEX}:null;
  // borde exterior del asfalto de boxes y línea blanca que separa la pista del carril de boxes (distancias al eje, sin signo)
  const pRoad=i=>{const q=pPh(i);if(q)return q.e?lerp(W/2+.45,pitO+4.6,sstep(0,.88,q.t)):lerp(pitO+4.6,W/2+.45,sstep(.12,1,q.t));return i>=pL0||i<pitN?pitO+4.6:0};
  const pSep=i=>{const q=pPh(i);if(q)return q.e?lerp(W/2+.1,pwo+.25,sstep(.3,1,q.t)):lerp(pwo+.25,W/2+.1,sstep(0,.7,q.t));return i>=pL0||i<pitN?pwo+.25:0};
  const inPitX=(i,s)=>isF&&pitS===s&&(i<pitN+pEX||i>=pL0-pEN);
  if(pitS)for(let i=0;i<N;i++)if(inPitX(i,pitS)&&gravel[i]===pitS)gravel[i]=0;
- const pPL=pitS?pitPlan({N,ds,px,pz,nx,nz,tx,tz,W,s:pitS,n:pitN,near}):null;
+ const pPL=pitS?pitPlan({N,ds,px,pz,nx,nz,tx,tz,W,s:pitS,n:Math.max(pitA,pitN),nf:pitN,near,wv:W/2+RUN+.7}):null;
  let minx=1e9,maxx=-1e9,minz=1e9,maxz=-1e9;for(let i=0;i<N;i++){minx=Math.min(minx,px[i]);maxx=Math.max(maxx,px[i]);minz=Math.min(minz,pz[i]);maxz=Math.max(maxz,pz[i])}
  const cx0=(minx+maxx)/2,cz0=(minz+maxz)/2,rad=Math.max(maxx-minx,maxz-minz)/2;
  const grp=new THREE.Group(),excl=[];
@@ -291,7 +291,7 @@ function buildTrack(ti,tod){
  const fes=(()=>{if(isF)return null;const o=WV+.6,A=[];for(const s of sP?[sP,-sP]:[1,-1]){let k=0,l=0,a=null;for(let b=2;b<=10;b++){const i=((Math.round(b/ds)%N)+N)%N,x=px[i]+nx[i]*s*o,z=pz[i]+nz[i]*s*o;if(wallOK(i,s,WV+1.1)&&H[i]<.1)k++;if(!a)a=[x,z];l=Math.hypot(x-a[0],z-a[1])}if(k===9)A.push({s,o,l})}
   // si de un lado la barrera va por adentro de una curva cerrada, queda chico: se usa el más largo
   return A.find(a=>a.l>6)||A.sort((a,b)=>b.l-a.l)[0]||null})();
- trk={ti,tod,hz,night,focos,fes,apo,uq:UQ,qk:trkQK(),T,N,ds,L,W,H,surf,pit:pitS?Object.assign(pPL,{o:pitO,n:pitN,wo:pwo,en:pEN,ex:pEX,road:pRoad,sep:pSep}):null,wall:W/2+RUN,posts:gSol,bldg:bldI,kin,kout,px,pz,tx,tz,nx,nz,k,kl,lo:los,lx,lz,kerb,gravel,group:grp,near,bounds:{minx,maxx,minz,maxz},center:[cx0,cz0],rad,lights:lightMats,lineMesh,head,drs:dz,stand,vtc:{},brakeZ};
+ trk={ti,tod,hz,night,focos,fes,apo,uq:UQ,qk:trkQK(),T,N,ds,L,W,H,surf,pit:pitS?Object.assign(pPL,{o:pitO,n:pitA,nf:pitN,wo:pwo,en:pEN,ex:pEX,road:pRoad,sep:pSep}):null,wall:W/2+RUN,posts:gSol,bldg:bldI,kin,kout,px,pz,tx,tz,nx,nz,k,kl,lo:los,lx,lz,kerb,gravel,group:grp,near,bounds:{minx,maxx,minz,maxz},center:[cx0,cz0],rad,lights:lightMats,lineMesh,head,drs:dz,stand,vtc:{},brakeZ};
  setGantry(0,false);
 }
 function inDRS(i){const[a,b]=trk.drs;return a<=b?i>=a&&i<=b:i>=a||i<=b}

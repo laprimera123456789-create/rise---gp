@@ -24,7 +24,7 @@ function unpackLap(s){try{const o=JSON.parse(s),g=new Int16Array(unb64(o.g).buff
  const tl=new Uint16Array(unb64(o.tl).buffer),vb=unb64(o.vb),N=o.n,tr=new Float32Array(N),v=new Float32Array(N),b=new Float32Array(N);
  for(let i=0;i<N;i++){tr[i]=tl[i]===65535?NaN:tl[i]/100;v[i]=vb[i*2]/2;b[i]=vb[i*2+1]/255}
  return{t:o.t,sec:o.sec,tr,v,b,g:G}}catch(e){return null}}
-function loadRef(key){if(!trk)return null;try{const s=localStorage.getItem(GKEY(key));if(!s)return null;const L=unpackLap(s);return L&&L.tr.length===trk.N?L:null}catch(e){return null}}
+function loadRef(key){if(!trk)return null;try{const s=localStorage.getItem(GKEY(key));if(!s)return null;const L=unpackLap(s);return L&&L.tr.length===trk.N&&Math.hypot(L.g.x[0]-trk.px[0],L.g.z[0]-trk.pz[0])<90/* la largada de Mónaco cambió de lugar: un fantasma grabado desde la vieja no sirve */?L:null}catch(e){return null}}
 function saveRef(key,L){try{localStorage.setItem(GKEY(key),packLap(L))}catch(e){}}
 
 /* ---------- estado de la sesión ---------- */

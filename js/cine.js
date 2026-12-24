@@ -94,7 +94,7 @@ const cineRubs={};function cineRub(tipo,R0,W0,X0,dir=1,uso=0,col,lo){const key=[
     #ifdef LETRA
     // marca del flanco de adentro (la de afuera ya está en el modelo): dos arcos de color y el texto
     {float adentro=uTy.z>0.?step(w,0.):step(w,0.);float vv=(rk-.775)/.105;float ar=fract(a2*2.);float arc=smoothstep(.325,.335,abs(ar-.5))*smoothstep(.0,.06,vv-.30)*smoothstep(.0,.06,.70-vv);
-     float tx=texture2D(tTx,vec2(1.-a2,vv)).a*step(0.,vv)*step(vv,1.);float mk=max(arc,tx*adentro)*(1.-cTr);al=mix(al,uCm*1.6,mk);cMk=mk;cRo=mix(cRo,.6,mk);}
+     float sg=uTy.z>0.?vOp.x:uTy.w;/* se lee derecho desde adentro del auto en las cuatro ruedas */float tx=texture2D(tTx,vec2(sg>0.?1.-a2:a2+.5,1.-vv)).a*step(0.,vv)*step(vv,1.);float mk=max(arc,tx*adentro)*(1.-cTr);al=mix(al,uCm*1.6,mk);cMk=mk;cRo=mix(cRo,.6,mk);}
     #endif
     diffuseColor.rgb=al;cRo=mix(cRo,max(cRo*.42,.2),uWet);diffuseColor.rgb*=mix(1.,.62,uWet*(1.-cMk));}`.replace('BT0',kt?'.86':'.93').replace('BT1',kt?'.93':'.975'))
   .replace('#include <color_fragment>','#ifndef LO\ndiffuseColor.rgb*=mix(vColor.rgb,vec3(1.),cMk);\n#endif').replace('#include <roughnessmap_fragment>','float roughnessFactor=cRo;')

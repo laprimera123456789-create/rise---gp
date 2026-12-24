@@ -44,19 +44,20 @@ function estChorro(){const g=estQuad(),n=ESTC*ESTH,A=new Float32Array(n*4),I=new
     gl_Position=projectionMatrix*mv;}`,
   fragmentShader:`uniform sampler2D tN;uniform vec3 uC;varying vec2 vQ,vE;varying float vA,vY,vS;
    void main(){float ex=1.-vE.x*vE.x,ey=1.-vE.y*vE.y,a=mix(texture2D(tN,vQ).r*1.35,.42*ex*ex,vS)*ey*vA*smoothstep(-.02,.14,vY);if(a<.006)discard;gl_FragColor=vec4(min(uC*1.24+.05,1.),min(a,.85));}`}),7)}
-/* --- luces de lluvia: panel de 3×5 leds, tiras en las derivas del alerón (Mundial), resplandor en el agua y reflejo en el piso --- */
-const LUZP={f4:[.395,-1.885,.02],freg:[.395,-1.995,0],f3:[.395,-2.095,.02],f2:[.395,-2.205,0],fm:[.385,-2.305,.02]},LUZN=112;
+/* --- luces de lluvia encendidas: panel de 3×5 leds, tiras en las derivas del alerón (Mundial), resplandor en el agua y reflejo en el piso.
+   La posición sale de la malla del auto (luces.js, T.luz); LUZP es el respaldo si el modelo no cargó --- */
+const LUZP={f4:[.33,-2.13],freg:[.33,-2.13],f3:[.33,-2.13],f2:[.33,-2.13],fm:[.33,-2.13]},LUZN=400;
 function estLuz(){const g=estQuad(),at=n=>{const a=new THREE.InstancedBufferAttribute(new Float32Array(LUZN*4),4);a.setUsage(THREE.DynamicDrawUsage);g.setAttribute(n,a);return a};EST.lA=at('iA');EST.lB=at('iB');g.instanceCount=0;
  return EST.lu=estMalla(g,new THREE.ShaderMaterial({side:THREE.DoubleSide,blending:THREE.AdditiveBlending,
   vertexShader:`attribute vec4 iA,iB;varying vec2 vQ;varying float vI,vK,vG;
    void main(){float k=floor(iA.w+.5);vec3 p=iA.xyz;vQ=position.xy;vK=k;vI=iB.z;vG=1.;vec4 mv;
-    if(k<1.5){vec2 h=k<.5?vec2(.046,.072):vec2(.017,.095);vec3 rt=vec3(iB.y,0.,-iB.x);p+=rt*(position.x*h.x+position.y*iB.w)+vec3(0.,position.y*h.y,0.);vec3 vd=normalize(cameraPosition-iA.xyz);vI*=smoothstep(.05,.35,dot(vd,-vec3(iB.x,0.,iB.y)));mv=viewMatrix*vec4(p,1.);}
+    if(k<1.5){vec2 h=k<.5?vec2(${LUZL[0]},${LUZL[1]}):vec2(${LUZL[2]},${(LUZH/LUZS/2).toFixed(5)});vec3 rt=vec3(iB.y,0.,-iB.x);p+=rt*(position.x*h.x+position.y*iB.w)+vec3(0.,position.y*h.y,0.);vec3 vd=normalize(cameraPosition-iA.xyz);vI*=smoothstep(.05,.35,dot(vd,-vec3(iB.x,0.,iB.y)));mv=viewMatrix*vec4(p,1.);}
     else if(k<2.5){mv=viewMatrix*vec4(p,1.);vec3 vd=normalize(cameraPosition-p);vI*=smoothstep(-.10,.45,dot(vd,-vec3(iB.x,0.,iB.y)));vec2 o=position.xy*max(iB.w,-mv.z*.0085);mv.xy+=o;mv.z+=.12;vG=.395+dot(viewMatrix[1].xy,o);}
     else{vec2 d=cameraPosition.xz-p.xz;float D=length(d),H=max(.25,cameraPosition.y-.04),q=D*p.y/(H+p.y);d/=max(D,.01);vI*=smoothstep(-.10,.45,dot(d,-iB.xy))*smoothstep(1.5,5.,D);p=vec3(p.x+d.x*(q+position.y*(.55*q+.35)),.055,p.z+d.y*(q+position.y*(.55*q+.35)));p.xz+=vec2(d.y,-d.x)*position.x*(.12+.022*D);mv=viewMatrix*vec4(p,1.);}
     gl_Position=vI<.01?vec4(2.,2.,2.,1.):projectionMatrix*mv;}`,
   fragmentShader:`varying vec2 vQ;varying float vI,vK,vG;void main(){vec3 c;
     if(vK<.5){vec2 g=fract((vQ*.5+.5)*vec2(3.,5.))-.5;float l=mix(smoothstep(.46,.20,length(g)),.60,smoothstep(.22,.60,fwidth(vQ.x)*1.5));c=mix(vec3(.80,.02,.02),vec3(1.,.78,.70),l*l)*(.45+.9*l);}
-    else if(vK<1.5)c=mix(vec3(1.,.03,.02),vec3(1.,.42,.34),smoothstep(.8,.0,abs(vQ.x)))*smoothstep(1.,.86,abs(vQ.y));
+    else if(vK<1.5)c=mix(vec3(1.,.03,.02),vec3(1.,.42,.34),smoothstep(.8,.0,abs(vQ.x)));
     else if(vK<2.5){float r=length(vQ);if(r>1.)discard;float w=(1.-r)*(1.-r);c=vec3(1.,.10,.07)*(.85*exp(-r*r*70.)+.34*exp(-r*7.)*w+.17*w)+vec3(.9,.55,.45)*exp(-r*r*260.);c*=smoothstep(.0,.34,vG);}
     else{float w=(1.-vQ.x*vQ.x);c=vec3(1.,.07,.05)*w*w*pow(max(0.,1.-abs(vQ.y)),1.4)*.55;}
     gl_FragColor=vec4(c*vI,1.);}`}),8)}
@@ -82,9 +83,10 @@ function estela(ag,FN=1){const on=ag>.05&&karts.length>0&&!SIM;if(!on){if(EST.on
  EST.ch.geometry.instanceCount=Math.min(ESTC,cer.length)*ESTH;EST.ch.visible=cer.length>0;
  estLuces(ag)}
 // el titileo no llega a apagarse del todo: así no se pierde entre dos cuadros a 30 FPS ni molesta a la vista
-function estLuces(ag){const A=EST.lA,B=EST.lB;let n=0;const T=CATS[RC.ci].id,P=LUZP[T];if(P&&ag>.05)for(const k of karts){const g=k.m.g;if(!g.visible||k.dnf&&!k.vf||n>LUZN-5||CLI.on&&!(CLI.dec||k.tc>2||ag>.35))continue;const ds=k.cDs;if(ds>420)continue;const mia=k===player;if(mia&&camOnb&&!window.__libre)continue;
-  const b=((EST.t*8+(k.lzF??=EST.r()*2))|0)&1?1:.16,s=Math.sin(g.rotation.y),c=Math.cos(g.rotation.y),V=Math.min(1,Math.abs(k.vf)/50),pr=mia&&!window.__libre&&state!=='replay'?.55:1,v=EST.v,mb=k.m.b;
-  const q=(t,i,w)=>{A.setXYZW(n,v.x,v.y,v.z,t);B.setXYZW(n,s,c,i,w);n++};mb.updateWorldMatrix(true,false);const M=mb.matrixWorld;v.set(P[2]||0,P[0],P[1]).applyMatrix4(M);
-  if(ds<60)q(0,b*1.6,0);q(2,b*pr*(.75+.25*V),.62+.75*V*ag);if(ds<110){v.y=Math.max(.1,v.y-g.position.y);q(3,b*pr*.8*ag,0)}
-  if(ds<60&&T==='fm')for(const e of[1,-1]){v.set(.603*e,.845,-2.40).applyMatrix4(M);q(1,b*1.7,.018*e)}}
+function estLuces(ag){const A=EST.lA,B=EST.lB;let n=0;const T=CATS[RC.ci].id,P=LUZP[T];if(P&&ag>.05)for(const k of karts){const g=k.m.g;if(!g.visible||k.dnf&&!k.vf||n>LUZN-2*LUZS-6||CLI.on&&!(CLI.dec||k.tc>2||ag>.35))continue;const ds=k.cDs;if(ds>420)continue;const mia=k===player;if(mia&&camOnb&&!window.__libre)continue;
+  const b=((EST.t*8+(k.lzF??=EST.r()*2))|0)&1?1:.16,s=Math.sin(g.rotation.y),c=Math.cos(g.rotation.y),V=Math.min(1,Math.abs(k.vf)/50),pr=mia&&!window.__libre&&state!=='replay'?.55:1,v=EST.v,mb=k.m.b,Z=k.m.T.luz;
+  const q=(t,i,w)=>{A.setXYZW(n,v.x,v.y,v.z,t);B.setXYZW(n,s,c,i,w);n++};mb.updateWorldMatrix(true,false);const M=mb.matrixWorld;if(Z)v.set(Z.c[0],Z.c[1],Z.c[2]-.003);else v.set(0,P[0],P[1]);v.applyMatrix4(M);
+  if(ds<90)q(0,b*1.6,0);q(2,b*pr*(.75+.25*V),.62+.75*V*ag);if(ds<110){v.y=Math.max(.1,v.y-g.position.y);q(3,b*pr*.8*ag,0)}
+  // tiras de las derivas: siguen el canto tramo por tramo; de lejos queda solo su resplandor
+  if(Z&&Z.e&&ds<240)for(const e of[1,-1]){const L=Z.e,h=L[L.length>>1];if(ds<90)for(let i=0;i<LUZS;i++){const p=L[i],r=L[i+1];v.set(e*(p[0]+r[0])/2,(p[1]+r[1])/2,p[2]-.003).applyMatrix4(M);q(1,b*1.7,e*(r[0]-p[0])/2)}v.set(e*h[0],h[1],h[2]-.004).applyMatrix4(M);q(2,b*pr*.42,.26+.3*V*ag)}}
  A.needsUpdate=B.needsUpdate=true;EST.lu.geometry.instanceCount=n;EST.lu.visible=n>0;if(player&&player.m.M.tail&&P&&(CLI.on?CLI.dec||player.tc>2||ag>.35:ag>.12))player.m.M.tail.emissiveIntensity=((EST.t*8+(player.lzF??=0))|0)&1?.5:.15}

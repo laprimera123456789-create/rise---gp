@@ -5,7 +5,7 @@
 const PBX={P:13,E:5,n:12,wall:3.2,l0:5.2,ln:6.95,l1:8.7,l2:9.6,bx:11.6,fa:17.8,nose:4,H:3.3,h:7,rl:2.52,rt:3.5};
 // reparto: box 0 = el del jugador, el último, el más cercano a la salida; los demás van hacia la entrada
 const pbxD=(j,b1)=>b1-PBX.nose-(j?PBX.E+j*PBX.P:0);
-function pitPlan({N,ds,px,pz,nx,nz,tx,tz,W,s,n,near}){
+function pitPlan({N,ds,px,pz,nx,nz,tx,tz,W,s,n,nf,near,wv}){
  const ln=W/2+PBX.ln,bx=W/2+PBX.bx,fa=W/2+PBX.fa,mx=n*ds;
  // punto de la calle: b = metros sobre el eje de la pista desde la línea de largada; o = distancia al eje hacia los garages
  const at=(b,o)=>{const q=b/ds,f=Math.floor(q),w=q-f,i=((f%N)+N)%N,j=(i+1)%N,L=(a,k)=>a[i]+(a[j]-a[i])*w;let lx=L(nx)*s,lz=L(nz)*s,fx=L(tx),fz=L(tz);const l=Math.hypot(lx,lz),m=Math.hypot(fx,fz);lx/=l;lz/=l;fx/=m;fz/=m;return{x:L(px)+lx*o,z:L(pz)+lz*o,tx:fx,tz:fz,nx:lx,nz:lz}};
@@ -17,7 +17,10 @@ function pitPlan({N,ds,px,pz,nx,nz,tx,tz,W,s,n,near}){
  const box=(j,b1)=>{const D=pbxD(j,b1),b=bOf(D),p=at(b,bx),u=at(b+1,bx),v=at(b-1,bx),q=at(bOf(D+10),bx);return Object.assign(p,{j,b,D,g:Math.hypot(u.x-v.x,u.z-v.z)/2,cv:(q.x-p.x)*p.nx+(q.z-p.z)*p.nz})};
  // la fila entera va centrada en la largada; si ahí el edificio pisa otro tramo de la pista (Shanghái, Imola), se corre hacia la entrada
  const ok=b1=>{for(let j=0;j<PBX.n;j++){const c=box(j,b1);for(const f of[j?-9:-14,-2.5,4])for(const d of[0,6,12.4]){const l=fa-bx+d;if(near(c.x+c.tx*f+c.nx*l,c.z+c.tz*f+c.nz*l,fa+6)<fa-2.2+Math.min(d,1))return false}}return true};
- let b1=80,fit=false;for(const t of[80,74,68,62,56,50,44,40,36,32])if(ok(t)){b1=t;fit=true;break}
+ // donde otro tramo de la pista pasa por atrás (Mónaco: la vuelta por el puerto) alcanza con que el edificio quede entero de este lado de su muro
+ const ot=(x,z)=>{let a=1e9,b=1e9;for(let i=0;i<N;i+=2){const d=(x-px[i])**2+(z-pz[i])**2;if(i<n*1.6||i>N-n*1.6)a=Math.min(a,d);else b=Math.min(b,d)}return[Math.sqrt(a),Math.sqrt(b)]},
+  ok2=b1=>{for(let j=0;j<PBX.n;j++){const c=box(j,b1);for(const f of[j?-9:-14,-2.5,4])for(const d of[0,6,12.4]){const l=fa-bx+d,[a,b]=ot(c.x+c.tx*f+c.nx*l,c.z+c.tz*f+c.nz*l);if(a<fa-2.6+Math.min(d,1)||b<wv+1.2)return false}}return true};
+ let b1=80,fit=false;const L1=[80,74,68,62,56,50,44,40,36,32].filter(t=>t<=nf*ds-28);if(!L1.length)L1.push(32);b1=L1[0];for(const g of[ok,ok2])for(const t of L1)if(!fit&&g(t)){b1=t;fit=true}
  const B=[];for(let j=0;j<PBX.n;j++)B.push(box(j,b1));
  return{s,n,ln,bx,fa,at,bOf,dOf,box:B,bld:fit,b0:B[PBX.n-1].b-9/B[PBX.n-1].g,b1:B[0].b+PBX.nose/B[0].g}}
 
