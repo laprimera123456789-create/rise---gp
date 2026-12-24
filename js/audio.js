@@ -56,6 +56,8 @@ function audioInit(){
   AU.wind=L(noiseSrc(),AU.wf=filt('lowpass',500,.5));
   AU.grav=L(noiseSrc(),filt('bandpass',2400,.7));
   AU.grass=L(noiseSrc(),filt('lowpass',380,.6));
+  // lluvia sobre el casco y la carrocería, y siseo de la goma sobre el agua
+  AU.llu=L(noiseSrc(),filt('highpass',900,.4),filt('peaking',3400,.9),filt('lowpass',7800,.4));AU.sis=L(noiseSrc(),AU.sisf=filt('bandpass',3000,.55));
   const kb=ac.createOscillator();kb.type='square';kb.frequency.value=20;kb.start();AU.kbo=kb;AU.kerb=L(kb,filt('lowpass',190,1.2));
   const cr=gainN(0);chain(noiseSrc(),filt('bandpass',1100,.45),filt('peaking',380,1),cr,AU.amb);AU.crowd=cr;
   const bd=gainN(0);chain(noiseSrc(),filt('lowpass',900,.4),bd,AU.amb);AU.bed=bd;
@@ -83,7 +85,7 @@ function audioFrame(dt,pl,others,camPos,camRight,camFwd,crowdBoost){
  if(AU.wh){const g=CATS[pl.ci].en.gears;AU.who.frequency.setTargetAtTime(Math.max(60,v*(g?34:0)),t,.03);AU.wh.gain.setTargetAtTime(g&&v>3?.035*Math.min(1,v/30)*(pl.load>.3?1:.55):0,t,.06)}
  // superficie, derrape, viento
  const onA=!pl.off&&!pl.kerb,slip=pl.slip+(pl.lock?3:0);
- const sq=onA&&v>4?sstep(1.3,4.2,slip):0;AU.sq.gain.setTargetAtTime(sq*.3,t,.04);AU.sqt.gain.setTargetAtTime(sq*sq*.1*(pl.lock?1.3:1),t,.05);AU.sqa.frequency.setTargetAtTime(880+slip*40+v*2,t,.08);AU.sqb.frequency.setTargetAtTime(1340+slip*55+v*3,t,.08);AU.sql.frequency.setTargetAtTime(9+rnd()*9,t,.1);
+ const sq=onA&&v>4?sstep(1.3,4.2,slip):0;const mj=1-.85*Math.min(1,CLI.ag*1.6);AU.sq.gain.setTargetAtTime(sq*.3*mj,t,.04);AU.sqt.gain.setTargetAtTime(sq*sq*.1*(pl.lock?1.3:1)*mj,t,.05);AU.llu.gain.setTargetAtTime(.1*(CLI.vll||0)*(S.set.cam===2||S.set.cam===3?1.35:1),t,.4);AU.sis.gain.setTargetAtTime(.16*Math.min(1,CLI.ag*1.5)*Math.min(1,v/42)*(pl.off?.3:1),t,.12);AU.sisf.frequency.setTargetAtTime(2100+vr*2400,t,.15);AU.sqa.frequency.setTargetAtTime(880+slip*40+v*2,t,.08);AU.sqb.frequency.setTargetAtTime(1340+slip*55+v*3,t,.08);AU.sql.frequency.setTargetAtTime(9+rnd()*9,t,.1);
  // ecualizador de cámara
  {const ob=S.set.cam===2||S.set.cam===3;AU.eqLo.gain.setTargetAtTime(ob?-3:3.5,t,.2);AU.eqMid.gain.setTargetAtTime(ob?4:0,t,.2);AU.eqHi.gain.setTargetAtTime(ob?-5:-1.5,t,.2)}AU.sqf.frequency.setTargetAtTime(1050+slip*70+Math.sin(t*23)*40,t,.03);
  AU.wind.gain.setTargetAtTime(.2*vr*vr,t,.1);AU.wf.frequency.setTargetAtTime(300+vr*1500,t,.1);

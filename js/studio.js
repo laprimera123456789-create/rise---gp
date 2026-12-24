@@ -135,7 +135,7 @@ function msPrism(P,z0,z1,T){const pos=[],nor=[],uv=[],g=new THREE.BufferGeometry
  g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));return g}
 function msBuild(){const g=new THREE.Group();g.visible=false;STU.sc.add(g);MS.g=g;msLogo();MS.fog=new THREE.Fog(0x2c2129,70,520);
  // cielo: la foto se gira para que su sol quede en la dirección del sol de la escena
- const ph=2*Math.PI*SKYS.tarde.u,el=SKYS.tarde.el*Math.PI/180;MSU.uSunL.value.set(-Math.cos(ph)*Math.cos(el),Math.sin(el),Math.sin(ph)*Math.cos(el));
+ const ph=2*Math.PI*.5638,el=9.3*Math.PI/180;MSU.uSunL.value.set(-Math.cos(ph)*Math.cos(el),Math.sin(el),Math.sin(ph)*Math.cos(el));
  const sky=new THREE.Mesh(skyUV(new THREE.SphereGeometry(900,48,24),900),msSkyMat());sky.rotation.y=Math.atan2(MS_SUN.x,MS_SUN.z)-Math.atan2(-Math.cos(ph),Math.sin(ph));
  sky.renderOrder=-2;sky.frustumCulled=false;g.add(sky);MS.sky=sky;
  skyLoad('tarde',t=>{sky.material.map=t;sky.material.needsUpdate=true;MSU.uPh.value=1;MS.envH=null});

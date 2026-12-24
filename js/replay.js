@@ -10,7 +10,7 @@ const repOk=()=>RC&&['race','career','tt'].includes(RC.mode);
 function repClear(){REP.fr=[];REP.ts=[];REP.nx=0;REP.n=karts.length;REP.tv=null}
 function repRec(){if(SIM||!repOk()||(state!=='race'&&state!=='done')||raceT<REP.nx)return;if(REP.fr.length>=9000)return;// 15 min como máximo
  REP.nx=raceT+.1;const n=karts.length,f=new Float32Array(n*REPW);
- for(let i=0;i<n;i++){const k=karts[i],o=i*REPW;f[o]=k.x;f[o+1]=k.z;f[o+2]=k.h;f[o+3]=k.vf;f[o+4]=k.steer;f[o+5]=k.thr;f[o+6]=(k.dmg|0)+(k.pitPh?4:0);f[o+7]=k.prog}
+ for(let i=0;i<n;i++){const k=karts[i],o=i*REPW;f[o]=k.x;f[o+1]=k.z;f[o+2]=k.h+(k.yO||0);f[o+3]=k.vf;f[o+4]=k.steer;f[o+5]=k.thr;f[o+6]=(k.dmg|0)+(k.pitPh?4:0);f[o+7]=k.prog}
  REP.fr.push(f);REP.ts.push(raceT)}
 const repHas=()=>REP.fr.length>30&&REP.n===karts.length;
 const repEnd=()=>REP.ts[REP.ts.length-1];

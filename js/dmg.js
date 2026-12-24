@@ -14,7 +14,7 @@ function dmFx(k){const d=dmOf(k),isF=k.T.type!=='kart',fs=Math.max(d.fl,d.fr),rs
  k.dmV=(isF?1-.025*d.rw:1)*(1-.035*Math.max(fs,rs));
  k.dmP=clamp((d.fr+d.rr-d.fl-d.rl)*.05,-.09,.09);
  k.dmg=isF?(d.fw>=.6?2:d.fw>=.2?1:0):0}
-function dmReset(k){k.dm={fw:0,rw:0,fl:0,fr:0,rl:0,rr:0};k.dmG=k.dmV=1;k.dmP=0;k.dmg=0;k.ret=0;k.stk=0;k.ghost=0;k.dmBoxSaid=0;k.dmSusSaid=0}
+function dmReset(k){k.dm={fw:0,rw:0,fl:0,fr:0,rl:0,rr:0};k.dmG=k.dmV=1;k.dmP=0;k.dmg=0;k.ret=0;k.stk=0;k.ghost=0;k.dmBoxSaid=0;k.dmSusSaid=0;golpeCero(k)}
 // ¿vale la pena parar? solo si hay algo que boxes arregla (alerones)
 const dmBoxWorth=k=>{const d=dmOf(k);return k.T.type!=='kart'&&(d.fw>=.2||d.rw>=.3)};
 const dmBoxAI=k=>{const d=dmOf(k);return k.T.type!=='kart'&&(d.fw>=.4||d.rw>=.5)};
@@ -54,28 +54,66 @@ function dmRetire(k){if(k.dnf)return;k.dnf=true;k.ret=raceT;k.pitReq=false;
 function dmPark(k,dt){k.vf*=Math.exp(-dt*1.6);const s=Math.sign(k.d)||1,i=k.idx,P=trk.pit,pc=P&&s===P.s&&(i>=trk.N-P.n||i<P.n),tgt=s*(pc?P.wo-1.3:trk.W/2+Math.min(6,trk.wall-trk.W/2-1.5));
  const dd=(tgt-k.d)*Math.min(1,dt*.8);k.x+=trk.nx[i]*dd;k.z+=trk.nz[i]*dd;k.vx=Math.sin(k.h)*k.vf;k.vz=Math.cos(k.h)*k.vf;k.x+=k.vx*dt;k.z+=k.vz*dt;k.thr=0}
 
-/* ---------- contacto entre dos autos (cajas orientadas) ---------- */
-const _ax=[[0,0],[0,0],[0,0],[0,0]];
-function obbCorners(k,o){const hl=k.T.len/2,hw=k.T.width/2,fx=Math.sin(k.h),fz=Math.cos(k.h),rx=fz,rz=-fx;let n=0;
- for(const a of[1,-1])for(const b of[1,-1]){o[n][0]=k.x+fx*hl*a+rx*hw*b;o[n][1]=k.z+fz*hl*a+rz*hw*b;n++}return o}
-const _cA=[[0,0],[0,0],[0,0],[0,0]],_cB=[[0,0],[0,0],[0,0],[0,0]];
-function inBox(k,x,z){const dx=x-k.x,dz=z-k.z,fx=Math.sin(k.h),fz=Math.cos(k.h);return Math.abs(dx*fx+dz*fz)<=k.T.len/2&&Math.abs(dx*fz-dz*fx)<=k.T.width/2}
-function carContact(A,B){if(Math.abs((A.y||0)-(B.y||0))>2)return;
- const fA=[Math.sin(A.h),Math.cos(A.h)],fB=[Math.sin(B.h),Math.cos(B.h)];_ax[0]=fA;_ax[1]=[fA[1],-fA[0]];_ax[2]=fB;_ax[3]=[fB[1],-fB[0]];
- const dx=B.x-A.x,dz=B.z-A.z,hlA=A.T.len/2,hwA=A.T.width/2,hlB=B.T.len/2,hwB=B.T.width/2;let best=1e9,nx=0,nz=0;
- for(const u of _ax){const rA=hlA*Math.abs(fA[0]*u[0]+fA[1]*u[1])+hwA*Math.abs(fA[1]*u[0]-fA[0]*u[1]),rB=hlB*Math.abs(fB[0]*u[0]+fB[1]*u[1])+hwB*Math.abs(fB[1]*u[0]-fB[0]*u[1]),dd=dx*u[0]+dz*u[1],o=rA+rB-Math.abs(dd);
-  if(o<=0)return;if(o<best){best=o;const s=dd<0?-1:1;nx=u[0]*s;nz=u[1]*s}}
- // punto de contacto: esquinas de uno dentro del otro
- obbCorners(A,_cA);obbCorners(B,_cB);let cx=0,cz=0,c=0;for(const p of _cB)if(inBox(A,p[0],p[1])){cx+=p[0];cz+=p[1];c++}for(const p of _cA)if(inBox(B,p[0],p[1])){cx+=p[0];cz+=p[1];c++}
- if(c){cx/=c;cz/=c}else{cx=(A.x+B.x)/2;cz=(A.z+B.z)/2}
- const ov=best/2;A.x-=nx*ov;A.z-=nz*ov;B.x+=nx*ov;B.z+=nz*ov;
- const rv=(B.vx-A.vx)*nx+(B.vz-A.vz)*nz;if(rv>=0)return;
- const j=-rv*.6,tx=-nz,tz=nx,vt=(B.vx-A.vx)*tx+(B.vz-A.vz)*tz,jt=clamp(-vt*.12,-j*.5,j*.5);
- A.vx-=nx*j+tx*jt;A.vz-=nz*j+tz*jt;B.vx+=nx*j+tx*jt;B.vz+=nz*j+tz*jt;
- // giro por el golpe fuera del centro de masa (más liviano el kart)
- const kr=(k,sx,sz)=>{const rx=cx-k.x,rz=cz-k.z,Jx=sx*(nx*j+tx*jt),Jz=sz*(nz*j+tz*jt),g=k.T.type==='kart'?.03:.016;k.h+=clamp((rz*Jx-rx*Jz)*g,-.14,.14)};kr(A,-1,-1);kr(B,1,1);
- const hit=-rv;if((A===player||B===player)&&hit>1.5){if(hit>3)player.hits=(player.hits||0)+1;thud(Math.min(1,hit/10),'car');shake=Math.min(.35,hit/30);vib(25)}
- if(hit>3){const loc=(k)=>{const dx2=cx-k.x,dz2=cz-k.z,fx=Math.sin(k.h),fz=Math.cos(k.h);return[dx2*fz-dz2*fx,dx2*fx+dz2*fz]};const la=loc(A),lb=loc(B);dmHit(A,la[0],la[1],hit,1);dmHit(B,lb[0],lb[1],hit,1)}}
+/* ---------- contacto entre dos autos ----------
+   La huella de cada auto son varias cajas [atrás, adelante, medio ancho] medidas sobre el modelo: ruedas, pontones, alerones. Entre las ruedas
+   hay lugar de verdad, así que el toque pasa donde se ve que se tocan (antes, con un rectángulo entero, dos karts chocaban con 20 cm de aire).
+   El golpe es un impulso en el punto donde se superponen, con masa, inercia, rebote y roce. La superposición que quede se corrige de a poco,
+   no de un salto, y el auto responde con guiñada, rolido y suspensión que se apagan solos (golpeStep y golpeVis). */
+const CTB={cad:[[-.8,.66,.55],[.66,.92,.41],[-.86,-.8,.36]],jun:[[-.78,.72,.6],[.72,1,.44],[-.87,-.78,.45]]};CTB.sen=CTB.jun;
+const CTF={f4:[-2.03,1.95,2.53,.85,.72],freg:[-2.13,2.15,2.73,.885,.75],f3:[-2.25,2.25,2.83,.9,.75],f2:[-2.35,2.05,2.82,.91,.75],fm:[-2.42,2.08,2.84,.91,.74]};
+// cajas de una categoría; la cuarta cifra marca las ruedas. ct.r es el radio que las contiene; ct.i, el momento de inercia sobre la masa (m²)
+function ctOf(ci){const c=CATS[ci];if(c._ct)return c._ct;let q=CTB[c.id];if(!q){const g=c.car,f=CTF[c.id],w=g.Wd/2,h=g.wb/2,a=h-g.tf[0],b=g.tr[0]-h;q=[[a,h+g.tf[0],w,1],[-h-g.tr[0],b,w,1],[b,a,f[4]],[f[1],f[2],f[3]],[f[0],-h-g.tr[0],.61]]}
+ q=q.map(([a,b,w,r])=>({c:(a+b)/2,l:(b-a)/2,w,r}));q.r=Math.max(...q.map(o=>Math.hypot(Math.abs(o.c)+o.l,o.w)));const L=2*Math.max(...q.map(o=>Math.abs(o.c)+o.l));q.i=c.type==='kart'?.24:.05*L*L;return c._ct=q}
+const _cP=[],_cQ=[];
+// polígono común a dos cajas, en el sistema de la primera (recorte por los cuatro lados): su centro es el punto de contacto
+function ctCentro(dx,dz,s,c,o,q){let P=_cP,Q=_cQ;P.length=0;for(const[a,b]of[[1,1],[1,-1],[-1,-1],[-1,1]]){const z=q.c+q.l*a,x=q.w*b;P.push([dx+c*x+s*z,dz-s*x+c*z])}
+ for(let e=0;e<4;e++){const ax=e<2?0:1,sg=e%2?-1:1,lim=ax?o.l+sg*o.c:o.w,d=p=>sg*p[ax]-lim;Q.length=0;for(let i=0;i<P.length;i++){const u=P[i],v=P[(i+1)%P.length],du=d(u),dv=d(v);if(du<=0)Q.push(u);if(du*dv<0){const t=du/(du-dv);Q.push([u[0]+(v[0]-u[0])*t,u[1]+(v[1]-u[1])*t])}}
+  const t=P;P=Q;Q=t;if(!P.length)return null}
+ let x=0,z=0;for(const p of P){x+=p[0];z+=p[1]}return[x/P.length,z/P.length]}
+function carContact(A,B){if(Math.abs((A.y||0)-(B.y||0))>2)return;const SA=ctOf(A.ci),SB=ctOf(B.ci),dx=B.x-A.x,dz=B.z-A.z,R=SA.r+SB.r;if(dx*dx+dz*dz>R*R)return;
+ const ha=A.h+(A.yO||0),hb=B.h+(B.yO||0),sa=Math.sin(ha),ca=Math.cos(ha),s=Math.sin(hb-ha),c=Math.cos(hb-ha),as=Math.abs(s),ac=Math.abs(c),
+  X=dx*ca-dz*sa,Z=dx*sa+dz*ca;// B visto desde A: X a la derecha, Z adelante
+ // ejes separadores de cada par de cajas: el par que más se mete manda
+ let best=0,nx=0,nz=0,bi=null,bj=null;for(const o of SA)for(const q of SB){const x=X+s*q.c,z=Z+c*q.c-o.c;
+  const o1=o.w+q.w*ac+q.l*as-Math.abs(x);if(o1<=best)continue;const o2=o.l+q.w*as+q.l*ac-Math.abs(z);if(o2<=best)continue;
+  const u=x*c-z*s,v=x*s+z*c,o3=q.w+o.w*ac+o.l*as-Math.abs(u);if(o3<=best)continue;const o4=q.l+o.w*as+o.l*ac-Math.abs(v);if(o4<=best)continue;
+  const m=Math.min(o1,o2,o3,o4);best=m;bi=o;bj=q;if(m===o1){nx=Math.sign(x)||1;nz=0}else if(m===o2){nx=0;nz=Math.sign(z)||1}else if(m===o3){const g=Math.sign(u)||1;nx=c*g;nz=-s*g}else{const g=Math.sign(v)||1;nx=s*g;nz=c*g}}
+ if(!bi)return;const P=ctCentro(X,Z,s,c,bi,bj);if(!P)return;
+ // al sistema del mundo: normal de A hacia B y brazos desde cada centro
+ const Nx=nx*ca+nz*sa,Nz=-nx*sa+nz*ca,ax=P[0]*ca+P[1]*sa,az=-P[0]*sa+P[1]*ca,bx=ax-dx,bz=az-dz,k0=Math.max(0,best-.012),k1=k0>.5?.2:.11;
+ A.x-=Nx*k0*k1;A.z-=Nz*k0*k1;B.x+=Nx*k0*k1;B.z+=Nz*k0*k1;
+ const wa=(A.wz||0)+(A.wy||0),wb=(B.wz||0)+(B.wy||0),vx=B.vx+wb*bz-A.vx-wa*az,vz=B.vz-wb*bx-A.vz+wa*ax,vn=vx*Nx+vz*Nz;if(vn>=0)return;
+ const ia=1/SA.i,ib=1/SB.i,ra=az*Nx-ax*Nz,rb=bz*Nx-bx*Nz,rr=bi.r&&bj.r,hit=-vn,j=hit*(1+(rr?.28:.14)*Math.min(1,hit/2))/(2+ra*ra*ia+rb*rb*ib),
+  Tx=-Nz,Tz=Nx,vt=vx*Tx+vz*Tz,qa=az*Tx-ax*Tz,qb=bz*Tx-bx*Tz,jt=clamp(-vt/(2+qa*qa*ia+qb*qb*ib),-.2*j,.2*j),Jx=Nx*j+Tx*jt,Jz=Nz*j+Tz*jt;
+ golpe(A,-Jx,-Jz,ax,az,ia,rr);golpe(B,Jx,Jz,bx,bz,ib,rr);
+ if((A===player||B===player)&&hit>1.2){if(hit>3)player.hits=(player.hits||0)+1;thud(Math.min(1,hit/9),'car');shake=Math.max(shake,Math.min(.3,hit/34));vib(Math.round(clamp(hit*7,12,70)))}
+ if(!SIM&&hit>1.6)golpeFx(A.x+ax,A.z+az,(A.y||0),(A.vx+B.vx)/2,(A.vz+B.vz)/2,Nx,Nz,hit,A.T.type==='f',rr,A.color,B.color);
+ if(hit>3){dmHit(A,P[0],P[1],hit,1);dmHit(B,bx*Math.cos(hb)-bz*Math.sin(hb),bx*Math.sin(hb)+bz*Math.cos(hb),hit,1)}}
+// lo que recibe cada auto: velocidad, guiñada y un empujón a la suspensión. Mientras patina, las gomas frenan el deslizamiento con el agarre que hay
+function golpe(k,Jx,Jz,rx,rz,ii,rr){const J=Math.hypot(Jx,Jz);k.vx+=Jx;k.vz+=Jz;k.wz=clamp((k.wz||0)+(rz*Jx-rx*Jz)*ii,-2.6,2.6);k.slT=Math.max(k.slT||0,Math.min(.75,.1+J*.12));
+ if(SIM)return;const s=Math.sin(k.h),c=Math.cos(k.h),l=Jx*c-Jz*s,f=Jx*s+Jz*c;k.sR=clamp((k.sR||0)-l*.42,-1.1,1.1);k.sP=clamp((k.sP||0)-f*.1,-.5,.5);if(rr&&J>1)k.sY=Math.min(.7,(k.sY||0)+J*.16)}
+// guiñada del golpe, un paso de física: la goma y la carga enderezan el auto como un resorte (más rápido cuanto más rápido va); una parte queda como rumbo nuevo
+function golpeStep(k,dt){const w=k.wz||0,o=k.yO||0;if(!w&&!o)return;const s=clamp(Math.abs(k.vf)/22,0,1);k.wz=w+(-(3+43*s)*o-(3.2+4.4*s)*w)*dt;let y=clamp(o+k.wz*dt,-.6,.6);const q=y*Math.min(1,dt*(8-6.3*s));k.h+=q;y-=q;
+ if(Math.abs(y)<4e-4&&Math.abs(k.wz)<.004){k.h+=y;y=0;k.wz=0}k.yO=y}
+// lo visible, una vez por cuadro: rolido, cabeceo y salto de la carrocería como masa sobre resortes
+function golpeVis(k,dt){if(k.sR===undefined&&k.sP===undefined&&k.sY===undefined)return false;if(!(k.bR||k.bP||k.bY||k.sR||k.sP||k.sY))return false;const h=Math.min(dt,.05)/2;for(let i=0;i<2;i++){k.sR=(k.sR||0)-(210*(k.bR||0)+9*(k.sR||0))*h;k.bR=clamp((k.bR||0)+k.sR*h,-.075,.075);k.sP=(k.sP||0)-(260*(k.bP||0)+11*(k.sP||0))*h;k.bP=clamp((k.bP||0)+k.sP*h,-.03,.03);
+  k.sY=(k.sY||0)-(190*(k.bY||0)+10*(k.sY||0))*h;k.bY=(k.bY||0)+k.sY*h;if(k.bY<0){k.bY=0;k.sY=Math.max(0,-k.sY*.2)}k.bY=Math.min(k.bY,.07)}
+ if(Math.abs(k.bR)+Math.abs(k.bP)+k.bY<5e-4&&Math.abs(k.sR)+Math.abs(k.sP)+Math.abs(k.sY)<.01)k.bR=k.bP=k.bY=k.sR=k.sP=k.sY=0;return true}
+const golpeCero=k=>{k.wz=k.yO=k.slT=k.sR=k.sP=k.sY=k.bR=k.bP=k.bY=0};
+/* chispas donde rozan dos fórmulas y astillas si el golpe es fuerte: un solo lote de placas que caen y quedan un rato en el piso. En las fórmulas son casi todas
+   de carbono y alguna pintada; en karting, plástico del color de la carrocería. Las que pasan pegadas a la cámara se achican: a esa distancia tapaban la vista */
+const ESQ={m:null,p:[],i:0,on:0};const _esM=new THREE.Matrix4(),_esQ=new THREE.Quaternion(),_esE=new THREE.Euler(),_esS=new THREE.Vector3(),_esP=new THREE.Vector3(),_esC=new THREE.Color();
+// las placas de las esquirlas: se arman en la carga (prewarm) y quedan guardadas
+function esqArma(){if(!ESQ.m){const g=new THREE.BufferGeometry(),V=[[-.5,0,-.3],[-.08,.09,-.5],[.5,-.03,-.12],[.3,.05,.34],[-.2,-.07,.5]],P=[];for(let i=1;i<4;i++)P.push(...V[0],...V[i+1],...V[i]);g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.computeVertexNormals();
+  ESQ.m=new THREE.InstancedMesh(g,new THREE.MeshLambertMaterial({color:0xffffff,side:THREE.DoubleSide}),36);ESQ.m.instanceColor=new THREE.BufferAttribute(new Float32Array(108).fill(1),3);ESQ.m.frustumCulled=false;ESQ.m.userData.keep=true;ESQ.m.count=0;scene.add(ESQ.m)}}
+function golpeFx(x,z,y,vx,vz,nx,nz,hit,F,rr,c1,c2){const d2=(cam.position.x-x)**2+(cam.position.z-z)**2;if(d2>14400)return;const sp=Math.hypot(vx,vz);
+ if(F&&sp>12&&!rr)for(let j=0,n=Math.min(9,2+hit*1.5|0);j<n;j++){const p=VFX.sp[VFX.si=(VFX.si+1)%VFX.sp.length];p.s.position.set(x,y+.12+rnd()*.25,z);p.v.set(vx*(.6+rnd()*.35)+(rnd()-.5)*4,.6+rnd()*2.4,vz*(.6+rnd()*.35)+(rnd()-.5)*4);p.l0=p.life=.18+rnd()*.28;p.sz=.09+rnd()*.1;p.s.visible=true}
+ if(rr&&sp>10&&hit>2)for(let j=0;j<2;j++)emit(x+(rnd()-.5)*.4,z+(rnd()-.5)*.4,0x9e9e9e,.5+rnd()*.4);
+ if(hit<3.6||S.set.q>=3)return;esqArma();
+ for(let j=0,n=Math.min(12,2+(hit-3)*1.6|0);j<n;j++){const p={x:x+(rnd()-.5)*.5,y:y+.15+rnd()*.35,z:z+(rnd()-.5)*.5,vx:vx*(.55+rnd()*.35)+(rnd()-.5)*5+nx*(rnd()-.5)*5,vy:1.2+rnd()*3.2,vz:vz*(.55+rnd()*.35)+(rnd()-.5)*5+nz*(rnd()-.5)*5,a:rnd()*6,b:rnd()*6,wa:(rnd()-.5)*26,wb:(rnd()-.5)*26,s:(F?.04:.03)+rnd()*rnd()*(F?.13:.07),kx:.45+rnd()*.75,kz:.4+rnd()*.6,c:F&&rnd()<.7?0x17181b:rnd()<.5?c1:c2,g:y+.035,t:3.5+rnd()*2};if(ESQ.p.length<36)ESQ.p.push(p);else ESQ.p[ESQ.i=(ESQ.i+1)%36]=p}}
+function esqTick(dt){const m=ESQ.m;if(!m||!ESQ.p.length&&!m.count)return;let n=0;const P=ESQ.p,cp=cam.position;for(let i=0;i<P.length;i++){const p=P[i];p.t-=dt;if(p.t<=0)continue;if(p.y>p.g||p.vy>0){p.vy-=9.8*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.a+=p.wa*dt;p.b+=p.wb*dt;const r=Math.exp(-dt*.9);p.vx*=r;p.vz*=r;if(p.y<=p.g){p.y=p.g;p.vy=p.vy<-1.4?-p.vy*.28:0;p.vx*=.55;p.vz*=.55;p.wa*=.5;p.wb*=.5}}
+   else{const r=Math.exp(-dt*7);p.vx*=r;p.vz*=r;p.x+=p.vx*dt;p.z+=p.vz*dt;p.a+=(Math.round(p.a/Math.PI)*Math.PI-p.a)*Math.min(1,dt*14)}
+  P[n]=p;_esP.set(p.x,p.y,p.z);const e=p.s*Math.min(1,p.t*2)*clamp((_esP.distanceTo(cp)-1)/1.6,0,1);_esM.compose(_esP,_esQ.setFromEuler(_esE.set(p.a,p.b,0)),_esS.set(e*p.kx,e,e*p.kz));m.setColorAt(n,_esC.set(p.c));m.setMatrixAt(n++,_esM)}P.length=n;m.count=n;m.visible=n>0;m.instanceMatrix.needsUpdate=m.instanceColor.needsUpdate=true}
 
 /* ---------- muro: la esquina del auto que más se pasa define el choque ---------- */
 let pitHint=-1;
@@ -111,7 +149,7 @@ function stuckTick(k,dt){if(state!=='race'||k.fin||k.dnf||k.pitPh)return;if(k.gh
  if(k===player&&!SIM&&slow&&k.stk>1.6&&k.stk-dt<=1.6)flash(L({es:'Mantené el freno para ir marcha atrás',en:'Hold brake to reverse'}),1800,true);
  if(k.stk>(k===player?6:2.5))rescue(k)}
 function rescue(k){const i=k.idx,N=trk.N,j=(i+2)%N,s=Math.sign(k.d)||1,d=s*Math.min(Math.abs(k.d),trk.W/2-1.4);
- k.x=trk.px[i]+trk.nx[i]*d;k.z=trk.pz[i]+trk.nz[i]*d;k.h=Math.atan2(trk.px[j]-trk.px[i],trk.pz[j]-trk.pz[i]);k.vx=k.vz=k.vf=0;k.d=d;k.stk=0;k.ghost=2.5;k.steer=0;
+ k.x=trk.px[i]+trk.nx[i]*d;k.z=trk.pz[i]+trk.nz[i]*d;k.h=Math.atan2(trk.px[j]-trk.px[i],trk.pz[j]-trk.pz[i]);k.vx=k.vz=k.vf=0;k.d=d;k.stk=0;k.ghost=2.5;k.steer=0;golpeCero(k);
  if(k===player&&!SIM){flash(L({es:'Los comisarios te devolvieron a la pista',en:'Marshals put you back on track'}),1800,true);snd('ok')}}
 
 /* ---------- diagrama del auto en la HUD ---------- */

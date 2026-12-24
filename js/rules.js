@@ -14,8 +14,8 @@ function vscDebris(k){if(!vscOk()||VSC.on||raceT<6)return;const lead=ranking()[0
 function vscStart(){VSC.on=true;VSC.n++;VSC.t=16+rnd()*7;VSC.warn=false;
  flash(L({es:'Auto de seguridad virtual: bajá el ritmo',en:'Virtual safety car: slow down'}),2400,true);snd('deny');vscHud();
  // con la carrera neutralizada, la parada cuesta menos: la IA con desgaste entra en esta vuelta
- if(RC.pit)for(const k of karts){if(k.ai&&k!==player&&!k.pitDone&&!k.pitReq&&!k.fin&&k.tw>.45&&k.lap<laps)k.pitReq=true}
- if(RC.pit&&player&&!player.pitDone&&!player.pitReq&&player.lap<laps)setTimeout(()=>{if(VSC.on&&state==='race'&&!player.pitReq&&!player.pitPh)radSay(L({es:'VSC en pista: parada barata. ¡Box, box!',en:'VSC deployed: cheap stop. Box, box!'})+radBoxHint(),3,'vscb',30)||flash(L({es:'Parada barata: tocá Boxes',en:'Cheap stop: tap Pits'}),2000,true)},2600)}
+ if(RC.pit)for(const k of karts){if(k.ai&&k!==player&&!k.pitDone&&!k.pitReq&&!k.fin&&k.tw>.45&&k.lap<laps&&!cliEspera(k))k.pitReq=true}
+ if(RC.pit&&player&&tyDebe(player)&&!player.pitReq&&player.lap<laps)setTimeout(()=>{if(VSC.on&&state==='race'&&!player.pitReq&&!player.pitPh)radSay(L({es:'VSC en pista: parada barata. ¡Box, box!',en:'VSC deployed: cheap stop. Box, box!'})+radBoxHint(),3,'vscb',30)||flash(L({es:'Parada barata: tocá Boxes',en:'Cheap stop: tap Pits'}),2000,true)},2600)}
 function vscTick(dt){if(!VSC.on)return;if(state!=='race'&&state!=='done'){return}VSC.t-=dt;
  if(VSC.t<3.2&&!VSC.warn){VSC.warn=true;if(!SIM)flash(L({es:'El VSC termina',en:'VSC ending'}),1600,true)}
  if(VSC.t<=0){VSC.on=false;debClear();if(!SIM){flash(L({es:'Bandera verde',en:'Green flag'}),1500,true);snd('go')}vscHud()}}

@@ -4,6 +4,7 @@
    mensajes para no saturar; los urgentes (boxes, bandera azul, final) pasan antes. */
 const RAD={p:null,on:false,acc:0};
 function radOn(){return !!(RC&&player&&karts.length>1&&CATS[RC.ci]&&['f3','f2','fm'].includes(CATS[RC.ci].id)&&!['tt','quali','prac','preview'].includes(RC.mode))}
+const rDrs=k=>k.st.drs&&!CLI.sd;// con lluvia no hay DRS
 const radBoxHint=()=>L({es:isTouch?' Tocá Boxes.':' Apretá B.',en:isTouch?' Tap Pits.':' Press B.'});
 function radReset(){clearTimeout(RAD.h1);clearTimeout(RAD.h2);
  Object.assign(RAD,{p:player,on:radOn(),acc:0,t:-99,q:null,cd:{},ls:new Map(),lt:new Map(),lap:player?player.lap:0,grid:0,pos:0,ah:null,bh:null,tl:0,fl:Infinity,vsc:false,fin:false,dnf:false,pit:false,pe:-99,ll:0,rep:0,pw:0,cw:0,box:0,pre:0,aArm:1,bArm:1});
@@ -35,7 +36,7 @@ function radTick(dt){if(SIM||!player)return;if(RAD.p!==player)radReset();if(!RAD
  if((RAD.acc+=dt)<.25)return;RAD.acc=0;
  const k=player,rk=ranking(),pi=rk.indexOf(k),pos=pi+1;
  if(state==='countdown'){if(!RAD.grid)RAD.grid=pos;
-  if(!RAD.pre&&(typeof cdT!=='number'||cdT<3.6)){RAD.pre=1;radSay(pos===1?L({es:'Largás desde la pole. Buena salida y cubrí la interna en la primera curva.',en:'Starting from pole. Good launch and cover the inside into turn one.'}):L({es:`Largás ${pos}º. Cuidado en la primera curva: evitá el contacto.`,en:`Starting P${pos}. Careful into turn one: avoid contact.`}),2,'pre',999)}
+  if(!RAD.pre&&(typeof cdT!=='number'||cdT<3.6)){RAD.pre=1;radSay(pos===1?L({es:'Largás desde la pole. Buena salida y cubrí la interna en la primera curva.',en:'Starting from pole. Good launch and cover the inside into turn one.'})+cliPre():L({es:`Largás ${pos}º. Cuidado en la primera curva: evitá el contacto.`,en:`Starting P${pos}. Careful into turn one: avoid contact.`})+cliPre(),2,'pre',999)}
   return}
  if(state!=='race'&&state!=='done')return;if(!RAD.grid)RAD.grid=pos;
  if(RAD.q){if(raceT-RAD.q.at>6)RAD.q=null;else if(raceT-RAD.t>=(RAD.q.pr>=3?3.5:8)){const q=RAD.q;RAD.q=null;radShow(q.txt)}}
@@ -61,7 +62,7 @@ function radTick(dt){if(SIM||!player)return;if(RAD.p!==player)radReset();if(!RAD
    if(g>=2)radSay(L({es:`¡Gran largada! Ganaste ${g} lugares: vas ${pos}º.`,en:`Great start! ${g} places gained, P${pos}.`}),2,'st',999);
    else if(g<=-2)radSay(L({es:`Perdiste ${-g} lugares en la largada. Paciencia: hay ritmo para recuperar.`,en:`Lost ${-g} places at the start. Stay patient, the pace is there.`}),2,'st',999)}
   if(k.lap===laps&&laps>1)RAD.ll=raceT+2.4;else if(k.lap>3&&k.lap%3===1)RAD.rep=raceT+4;
-  if(RC.pit&&!k.pitDone&&!k.pitReq&&!k.pitPh&&k.lap===laps-1&&laps>2)radSay(L({es:'Box, box: quedan dos vueltas y falta la parada obligatoria.',en:'Box, box: two laps to go and the mandatory stop is still pending.'})+radBoxHint(),3,'pl',999)}
+  if(tyDebe(k)&&!k.pitReq&&!k.pitPh&&k.lap===laps-1&&laps>2)radSay(L({es:'Box, box: quedan dos vueltas y falta la parada obligatoria.',en:'Box, box: two laps to go and the mandatory stop is still pending.'})+radBoxHint(),3,'pl',999)}
  // vuelta más rápida de la carrera
  if(fastLap.k===k&&fastLap.t<RAD.fl){RAD.fl=fastLap.t;if(k.lap>2)radSay(L({es:`Vuelta más rápida de la carrera: ${fmt(fastLap.t)}. ¡Excelente!`,en:`Fastest lap of the race: ${fmt(fastLap.t)}. Mega!`}),1,'fl',20)}
  // límites de pista (el cartel avisa la advertencia; la radio aconseja)
@@ -70,11 +71,11 @@ function radTick(dt){if(SIM||!player)return;if(RAD.p!==player)radReset();if(!RAD
   else if(tl===3)radSay(L({es:'Bandera blanca y negra: la próxima son 5 s de penalización.',en:'Black and white flag: the next one is a 5 s penalty.'}),3,'tl3',99);
   else if(tl>=4)radSay(L({es:'Nos dieron 5 s de penalización. Tranquilo: recuperalos en pista.',en:'We got a 5 s penalty. Stay calm and make it up on track.'}),3,'tl4',30)}
  // VSC (si conviene parar, el aviso de parada barata sale por la radio desde las reglas)
- if(VSC.on!==RAD.vsc){RAD.vsc=VSC.on;if(VSC.on&&!(RC.pit&&!k.pitDone&&!k.pitReq&&k.lap<laps))radSay(L({es:'VSC: bajá el ritmo, respetá el delta y no adelantes.',en:'VSC: slow down, keep to the delta and no overtaking.'}),2,'vsc',30)}
+ if(VSC.on!==RAD.vsc){RAD.vsc=VSC.on;if(VSC.on&&!(tyDebe(k)&&!k.pitReq&&k.lap<laps))radSay(L({es:'VSC: bajá el ritmo, respetá el delta y no adelantes.',en:'VSC: slow down, keep to the delta and no overtaking.'}),2,'vsc',30)}
  // adelantamientos: el de adelante quedó atrás (o el de atrás pasó) sin boxes de por medio
  if(RAD.pos&&k.lap>=2&&!k.pitPh&&raceT-RAD.pe>8){
   if(pos<RAD.pos&&RAD.ah&&rk.indexOf(RAD.ah)>pi&&!RAD.ah.pitPh&&!RAD.ah.dnf)radSay(L({es:`¡Bien ahí! Pasaste a ${nm(RAD.ah)}.`,en:`Nice move on ${nm(RAD.ah)}!`})+(a&&ga>=.3&&ga<3?L({es:` ${nm(a)} está a ${dec(ga)} s.`,en:` ${nm(a)} is ${dec(ga)} s ahead.`}):''),2,'ov',20);
-  else if(pos>RAD.pos&&RAD.bh&&rk.indexOf(RAD.bh)<pi&&!RAD.bh.pitPh)radSay(L({es:`Te pasó ${nm(RAD.bh)}. Quedate cerca: ${k.st.drs?'con el DRS':'con el rebufo'} se la devolvés.`,en:`${nm(RAD.bh)} got past. Stay close: ${k.st.drs?'use DRS':'use the slipstream'} to get it back.`}),2,'lo',25)}
+  else if(pos>RAD.pos&&RAD.bh&&rk.indexOf(RAD.bh)<pi&&!RAD.bh.pitPh)radSay(L({es:`Te pasó ${nm(RAD.bh)}. Quedate cerca: ${rDrs(k)?'con el DRS':'con el rebufo'} se la devolvés.`,en:`${nm(RAD.bh)} got past. Stay close: ${rDrs(k)?'use DRS':'use the slipstream'} to get it back.`}),2,'lo',25)}
  RAD.pos=pos;RAD.ah=a;RAD.bh=b;
  // banderas azules: te saca una vuelta el de atrás / el de adelante está una vuelta abajo
  if(!k.pitPh)for(const o of karts){if(o===k||o.fin||o.dnf||o.pitPh)continue;const d=o.prog-k.prog,rel=((d%N)+N)%N,id=karts.indexOf(o);
@@ -84,18 +85,18 @@ function radTick(dt){if(SIM||!player)return;if(RAD.p!==player)radReset();if(!RAD
  if(ga>1.4)RAD.aArm=1;if(gb>1.2)RAD.bArm=1;
  if(!VSC.on&&k.lap>=2&&!k.pitPh){
   if(ga<1&&RAD.aArm){RAD.aArm=0;const lk=RAD.lt.get(k),la=RAD.lt.get(a),f=lk&&la&&la-lk>.15?la-lk:0;
-   radSay(L({es:`${nm(a)} a ${dec(ga)} s`+(f?`, y vas ${dec(f)} s más rápido por vuelta`:'')+(k.st.drs?'. Tenés DRS: atacalo en la recta.':'. Atacalo en la frenada.'),en:`${nm(a)} is ${dec(ga)} s ahead`+(f?`, you are ${dec(f)} s a lap quicker`:'')+(k.st.drs?'. You have DRS: attack on the straight.':'. Attack under braking.')}),2,'atk',20)}
+   radSay(L({es:`${nm(a)} a ${dec(ga)} s`+(f?`, y vas ${dec(f)} s más rápido por vuelta`:'')+(rDrs(k)?'. Tenés DRS: atacalo en la recta.':'. Atacalo en la frenada.'),en:`${nm(a)} is ${dec(ga)} s ahead`+(f?`, you are ${dec(f)} s a lap quicker`:'')+(rDrs(k)?'. You have DRS: attack on the straight.':'. Attack under braking.')}),2,'atk',20)}
   else if(gb<.7&&RAD.bArm){RAD.bArm=0;
    if(RC.pit&&b.pitDone&&!k.pitDone&&b.tw<k.tw-.3)radSay(L({es:`${nm(b)} viene con gomas nuevas y es más rápido: no lo pelees, cuidá las tuyas.`,en:`${nm(b)} is on fresh tyres and quicker: don't fight, look after yours.`}),2,'nf',40);
-   else radSay(L({es:`${nm(b)} a ${dec(gb)} s atrás`+(b.st.drs?', con DRS':'')+'. Defendé la interna antes de la frenada.',en:`${nm(b)} is ${dec(gb)} s behind`+(b.st.drs?' with DRS':'')+'. Defend the inside before braking.'}),2,'def',20)}}
+   else radSay(L({es:`${nm(b)} a ${dec(gb)} s atrás`+(rDrs(b)?', con DRS':'')+'. Defendé la interna antes de la frenada.',en:`${nm(b)} is ${dec(gb)} s behind`+(rDrs(b)?' with DRS':'')+'. Defend the inside before braking.'}),2,'def',20)}}
  // estrategia de boxes (parada obligatoria con dos compuestos)
- if(RC.pit&&!k.pitDone&&!k.pitReq&&!k.pitPh&&!VSC.on){
+ if(RC.pit&&!k.pitDone&&!k.pitReq&&!k.pitPh&&!VSC.on&&!cliEspera(k)){
   if(k.tw>=.92)radSay(L({es:'Las gomas están terminadas: ¡box, box!',en:'The tyres are finished: box, box!'})+radBoxHint(),3,'tw',45);
   else if(RAD.pw&&raceT>=RAD.pw&&k.lap>=Math.max(2,Math.ceil(laps*.35))&&k.lap<laps-1&&k.tw>=.4&&RAD.box<2){RAD.pw=0;const r=radRejoin(k,v);
    if(r.clean){RAD.box++;radSay(L({es:`Box, box esta vuelta: salís ${r.pos}º con pista libre.`,en:`Box, box this lap: you rejoin P${r.pos} in clean air.`})+radBoxHint(),3,'pw',40)}}}
  else if(RC.pit&&k.pitDone&&k.tw>=1)radSay(L({es:'Gomas al límite: cuidá la tracción a la salida de las curvas.',en:'Tyres on the limit: careful with traction out of the corners.'}),1,'tw2',90);
  // última vuelta y parte de distancias
- if(RAD.ll&&raceT>=RAD.ll){RAD.ll=0;if(!(RC.pit&&!k.pitDone)){
+ if(RAD.ll&&raceT>=RAD.ll){RAD.ll=0;if(!tyDebe(k)){
   if(a&&ga<1.2)radSay(L({es:`Última vuelta. ${nm(a)} a ${dec(ga)} s: ¡es ahora!`,en:`Last lap. ${nm(a)} is ${dec(ga)} s ahead: now or never!`}),3,'ll',99);
   else if(b&&gb<1)radSay(L({es:`Última vuelta. ${nm(b)} a ${dec(gb)} s atrás: sin errores y la traemos.`,en:`Last lap. ${nm(b)} is ${dec(gb)} s behind: no mistakes and we bring it home.`}),3,'ll',99);
   else radSay(pos===1?L({es:'Última vuelta. Vas primero: traela a casa.',en:'Last lap. Leading: bring it home.'}):L({es:`Última vuelta, vas ${pos}º. Traela a casa.`,en:`Last lap, P${pos}. Bring it home.`}),2,'ll',99)}}

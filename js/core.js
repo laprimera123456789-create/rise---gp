@@ -69,22 +69,22 @@ const TRACKS=[
  {id:'melbourne',n:'Melbourne',cc:'au',type:'f',env:'lagoP',d:'Alrededor de un lago en un parque de la ciudad. Rápido, con muros cerca y curvas de media velocidad.'},
  {id:'montreal',n:'Montreal',cc:'ca',type:'f',env:'isla',d:'En una isla del río. Rectas, chicanas y una horquilla: frenos al límite y muros sin margen.'},
  {id:'austin',n:'Austin',cc:'us',type:'f',env:'texas',dusk:1,d:'Antihorario y al atardecer. Subida brusca a la primera curva y una secuencia rápida copiada de los clásicos.'},
- {id:'monaco',n:'Mónaco',cc:'mc',type:'f',env:'riviera',urb:1,w:11,run:2.5,grav:0,wd:135,cd:330,lm:[['yate',.62,-1,0],['yate',.95,-1,0]],d:'Entre edificios y el puerto, sin escapatorias. Una sola recta de verdad, el túnel y la horquilla más lenta del año: adelantar es casi imposible.'},
+ {id:'monaco',n:'Mónaco',cc:'mc',type:'f',env:'riviera',urb:1,w:11,run:2.5,grav:0,lm:[['yate',.62,-1,0],['yate',.95,-1,0]],d:'Entre edificios y el puerto, sin escapatorias. Una sola recta de verdad, el túnel y la horquilla más lenta del año: adelantar es casi imposible.'},
  {id:'suzuka',n:'Suzuka',cc:'jp',type:'f',env:'mie',br:1,run:11,lm:[['rueda',.985,-1,140]],d:'El único ocho del calendario: el trazado pasa por debajo de sí mismo. Las eses del primer sector exigen ritmo y la 130R se toma casi a fondo.'},
- {id:'shanghai',n:'Shanghái',cc:'cn',type:'f',env:'shanghai',cd:100,d:'La primera curva se cierra sobre sí misma como un caracol y la contrarrecta es de más de un kilómetro, con una horquilla al final.'},
+ {id:'shanghai',n:'Shanghái',cc:'cn',type:'f',env:'shanghai',d:'La primera curva se cierra sobre sí misma como un caracol y la contrarrecta es de más de un kilómetro, con una horquilla al final.'},
  {id:'miami',n:'Miami',cc:'us',type:'f',env:'miami',lm:[['estadio',0,0,0]],run:9,d:'Alrededor del estadio de fútbol americano, entre palmeras. Rectas largas, un sector lento con muros y mucho calor.'},
- {id:'madrid',n:'Madrid',cc:'es',type:'f',env:'meseta',cd:225,run:10,d:'Circuito nuevo entre la feria y el barrio de Valdebebas, con una curva peraltada larga y tramos semiurbanos.'},
- {id:'baku',n:'Bakú',cc:'az',type:'f',env:'caspio',urb:1,w:12,run:4,grav:0,wd:150,cd:300,lm:[['llamas',.38,1,420]],d:'Callejero junto al Caspio: la recta más larga del año y un paso de siete metros entre las murallas de la ciudad vieja.'},
+ {id:'madrid',n:'Madrid',cc:'es',type:'f',env:'meseta',run:10,d:'Circuito nuevo entre la feria y el barrio de Valdebebas, con una curva peraltada larga y tramos semiurbanos.'},
+ {id:'baku',n:'Bakú',cc:'az',type:'f',env:'caspio',urb:1,w:12,run:4,grav:0,lm:[['llamas',.38,1,420]],d:'Callejero junto al Caspio: la recta más larga del año y un paso de siete metros entre las murallas de la ciudad vieja.'},
  {id:'sepang',n:'Sepang',cc:'my',type:'f',env:'selva',d:'Ancho, caluroso y húmedo, rodeado de palmeras. Dos rectas largas unidas por una horquilla y curvas rápidas en subida.'},
- {id:'singapur',n:'Singapur',cc:'sg',type:'f',env:'marina',night:1,urb:1,w:12,run:5,grav:0,wd:190,lm:[['rueda',.12,1,180]],d:'De noche entre rascacielos, junto a la bahía. Diecinueve curvas, muros en todas y un calor que agota al piloto.'},
- {id:'vegas',n:'Las Vegas',cc:'us',type:'f',env:'vegas',night:1,urb:1,run:6,grav:0,cd:270,lm:[['esfera',0,0,0]],d:'Callejero de noche sobre el bulevar de los casinos. Recta de casi dos kilómetros y frenadas fuertes con el asfalto frío.'},
- {id:'lusail',n:'Lusail',cc:'qa',type:'f',env:'lusail',night:1,cd:190,d:'En el desierto, bajo los focos. Curvas rápidas enlazadas de media y alta velocidad, pianos altos y mucha carga en el cuello.'},
- {id:'abudhabi',n:'Abu Dabi',cc:'ae',type:'f',env:'yas',night:1,wd:100,lm:[['hotel',.9,1,0],['yate',.82,1,0]],d:'Cierra el año: empieza al atardecer y termina de noche. Pasa junto a la marina y por debajo del hotel.'},
- {id:'imola',n:'Imola',cc:'it',type:'f',env:'romana',wd:30,cd:350,run:10,d:'Antihorario y a la antigua, junto al río. Subidas y bajadas, chicanas y pianos que hay que saber usar.'},
+ {id:'singapur',n:'Singapur',cc:'sg',type:'f',env:'marina',night:1,urb:1,w:12,run:5,grav:0,lm:[['rueda',.12,1,180]],d:'De noche entre rascacielos, junto a la bahía. Diecinueve curvas, muros en todas y un calor que agota al piloto.'},
+ {id:'vegas',n:'Las Vegas',cc:'us',type:'f',env:'vegas',night:1,urb:1,run:6,grav:0,lm:[['esfera',0,0,0]],d:'Callejero de noche sobre el bulevar de los casinos. Recta de casi dos kilómetros y frenadas fuertes con el asfalto frío.'},
+ {id:'lusail',n:'Lusail',cc:'qa',type:'f',env:'lusail',night:1,d:'En el desierto, bajo los focos. Curvas rápidas enlazadas de media y alta velocidad, pianos altos y mucha carga en el cuello.'},
+ {id:'abudhabi',n:'Abu Dabi',cc:'ae',type:'f',env:'yas',night:1,lm:[['hotel',.9,1,0],['yate',.82,1,0]],d:'Cierra el año: empieza al atardecer y termina de noche. Pasa junto a la marina y por debajo del hotel.'},
+ {id:'imola',n:'Imola',cc:'it',type:'f',env:'romana',run:10,d:'Antihorario y a la antigua, junto al río. Subidas y bajadas, chicanas y pianos que hay que saber usar.'},
  {id:'mugello',n:'Mugello',cc:'it',type:'f',env:'toscana',d:'Entre las colinas de la Toscana. Recta larga en bajada y una cadena de curvas rápidas que no perdonan.'},
  {id:'ricard',n:'Le Castellet',cc:'fr',type:'f',env:'provenza',pal:0,run:18,d:'Meseta de Provenza con escapatorias pintadas de azul y rojo. La recta del Mistral desemboca en una curva rápida a fondo.'},
  {id:'hockenheim',n:'Hockenheim',cc:'de',type:'f',env:'hardt',d:'Recta larga entre los pinos del bosque y vuelta al estadio, rodeado de tribunas, para el sector lento final.'},
- {id:'misano',n:'Misano',cc:'it',type:'f',env:'adriatico',wd:65,cd:20,d:'A un kilómetro del Adriático. Plano, con curvas lentas en serie y una curva rápida a la izquierda antes de la recta.'},
+ {id:'misano',n:'Misano',cc:'it',type:'f',env:'adriatico',d:'A un kilómetro del Adriático. Plano, con curvas lentas en serie y una curva rápida a la izquierda antes de la recta.'},
  {id:'vallelunga',n:'Vallelunga',cc:'it',type:'f',env:'lazio',d:'En el campo al norte de Roma. Curvón rápido después de la recta, una horquilla y un sector mixto en el valle.'},
  {id:'laconca',n:'La Conca',cc:'it',type:'kart',env:'salento',d:'En el sur de Italia, entre olivares. Plano y técnico, con una horquilla al final de la recta y curvas en S.'},
  {id:'sarno',n:'Sarno',cc:'it',type:'kart',env:'campania',d:'Uno de los kartódromos más largos de Italia, al pie de las montañas. Ancho, rápido y con frenadas fuertes.'},
@@ -101,45 +101,45 @@ const CAL={cad:['lonato','adria','genk','zuera'],jun:['adria','genk','zuerac','l
  f2:['interlagos','melbourne','spa','montreal'],fm:['austin','interlagos','silverstone','spa']};
 // ambientes: cielo, pasto, cerros, sol y vegetación
 const ENV={
- lago:{top:0x3f86d8,hor:0xd3e8f4,bot:0x9cb98a,grass:0x66a64c,hill:0x7f9a78,sun:[.42,1,.28],sunC:0xfff2dc,tall:1,tr:[['cypress',.45],['broad',.55]],water:1},
- llanura:{top:0x4a8fdb,hor:0xdcecf5,bot:0xa3b98a,grass:0x78aa4e,hill:0x93a874,sun:[.5,1,.22],sunC:0xfff4e0,tr:[['broad',.7],['poplar',.3]]},
- bosque:{top:0x6b8fb8,hor:0xdfe5ea,bot:0x8f9e84,grass:0x5b9446,hill:0x5f7a5a,sun:[.32,1,.4],sunC:0xf2f0ea,oc:1,tr:[['pine',.8],['broad',.2]],dense:1.6},
- arido:{top:0x3e88d6,hor:0xe6eef0,bot:0xb9a37e,grass:0xb3a46a,hill:0xb39573,sun:[.5,1,.25],sunC:0xfff1d6,rocks:1,dry:1,tr:[['shrub',.85],['pine',.15]],dense:.5},
- aridoN:{top:0x050a1a,hor:0x1b2a48,bot:0x0b0f18,grass:0xa39560,hill:0x161b26,sun:[.3,1,.4],sunC:0xa8bce8,rocks:1,dry:1,tr:[['shrub',.9],['pine',.1]],dense:.5},
- pampa:{top:0x3f86d8,hor:0xcfe6f6,bot:0x9cb98a,grass:0x6fae52,hill:0x86a36c,sun:[.42,1,.28],sunC:0xfff2dc,water:1,tr:[['broad',.6],['poplar',.25],['palm',.15]],city:1},
- dunas:{top:0x5f93c9,hor:0xe4ecef,bot:0xc9bd98,grass:0x8fa560,hill:0xd8c9a0,sun:[.4,1,.35],sunC:0xfff4e6,sea:1,dunes:1,tr:[['shrub',.8],['pine',.2]],dense:.6},
- alpes:{top:0x4486d0,hor:0xe2ecf2,bot:0x9db28a,grass:0x5f9c47,hill:0x6f8a66,sun:[.45,1,.3],sunC:0xfff2dc,tall:2,snow:1,tr:[['pine',.85],['broad',.15]]},
- parque:{top:0x4a8ad3,hor:0xd9e8ef,bot:0x9cb98a,grass:0x5f9f45,hill:0x7a9670,sun:[.42,1,.3],sunC:0xfff0d6,tr:[['broad',.85],['poplar',.15]],dense:1.5},
- seco:{top:0x3d86d6,hor:0xe3edf2,bot:0xb5a988,grass:0x9fa65c,hill:0xa89a7a,sun:[.5,1,.22],sunC:0xfff3dc,tall:1,dry:1,tr:[['pine',.45],['shrub',.55]],city:1},
- altura:{top:0x3a7fcc,hor:0xdde6ea,bot:0xa79f88,grass:0x7f9c4c,hill:0x8e8676,sun:[.45,1,.3],sunC:0xfff1dc,tall:1,tr:[['broad',.6],['palm',.4]],city:2},
- campo:{top:0x7d96b4,hor:0xe2e6ea,bot:0x9aa88c,grass:0x6aa24f,hill:0x8aa07c,sun:[.35,1,.42],sunC:0xeef0f2,oc:1,tr:[['broad',.9],['pine',.1]],dense:.7},
- ardenas:{top:0x6d8fb3,hor:0xdde3e8,bot:0x8c9c84,grass:0x4f8d3f,hill:0x4f6b4a,sun:[.38,1,.36],sunC:0xf0efe9,oc:1,tall:2,tr:[['pine',.75],['broad',.25]],dense:1.8},
- tropico:{top:0x3d88d4,hor:0xdfeaf0,bot:0x9cb08a,grass:0x5fa344,hill:0x6f8f62,sun:[.42,1,.3],sunC:0xfff0d8,tall:1,tr:[['palm',.35],['broad',.65]],city:2},
- lagoP:{top:0x3c8ad8,hor:0xd6eaf5,bot:0x9cb98a,grass:0x67a64f,hill:0x7f9f8a,sun:[.42,1,.28],sunC:0xfff2dc,lake:1,tr:[['broad',.7],['palm',.3]],city:2},
- isla:{top:0x4489d4,hor:0xdaeaf3,bot:0x8fb6a8,grass:0x5e9e48,hill:0x7f9fb3,sun:[.42,1,.32],sunC:0xfff2dc,river:1,tr:[['broad',.8],['pine',.2]],city:2,dense:1.3},
- riviera:{top:0x3d8ad8,hor:0xdaeaf4,bot:0xa9b4a0,grass:0x6f9a52,hill:0x8c9a7e,sun:[.4,1,.4],sunC:0xfff2dc,sea:1,tall:2,tr:[['palm',.5],['cypress',.25],['broad',.25]],dense:.5,city:3},
- mie:{top:0x4b8bd0,hor:0xdfe8ee,bot:0x9db28a,grass:0x5c9a44,hill:0x5f7d58,sun:[.42,1,.32],sunC:0xfff2dc,tall:1,tr:[['broad',.55],['pine',.45]],dense:1.3},
- shanghai:{top:0x8fa6bf,hor:0xe3e5e6,bot:0xa3a796,grass:0x6c9c4e,hill:0x9aa39a,sun:[.38,1,.4],sunC:0xf0eee6,oc:1,lake:1,tr:[['poplar',.5],['broad',.5]],dense:.6,city:2},
- miami:{top:0x3a8ce0,hor:0xd8ecf6,bot:0xa8b896,grass:0x6aa64c,hill:0x9ab09a,sun:[.45,1,.3],sunC:0xfff4e0,tr:[['palm',.75],['broad',.25]],dense:.7,city:1},
- meseta:{top:0x3d86d6,hor:0xe5edf1,bot:0xbcae8c,grass:0xa6a35e,hill:0xb0a07e,sun:[.5,1,.22],sunC:0xfff3dc,dry:1,tr:[['pine',.4],['shrub',.6]],dense:.5,city:2},
- caspio:{top:0x4b8fd8,hor:0xe6ecee,bot:0xbfb08a,grass:0xa6a066,hill:0xb39c7a,sun:[.5,1,.25],sunC:0xfff1d6,sea:1,dry:1,tr:[['shrub',.5],['palm',.3],['cypress',.2]],dense:.4,city:3},
- selva:{top:0x6f95c0,hor:0xe0e8ea,bot:0x8fa684,grass:0x4f9a3c,hill:0x3f6e3e,sun:[.4,1,.35],sunC:0xfff0d8,oc:1,tall:1,tr:[['palm',.55],['broad',.45]],dense:1.6},
- marina:{dg:0x5e9e48,dh:0x7f9070,top:0x070d22,hor:0x2a3256,bot:0x0d1018,grass:0x3c6a34,hill:0x161b26,sun:[.3,1,.4],sunC:0xa8bce8,sea:1,tr:[['palm',.4],['broad',.6]],dense:.6,city:3},
- vegas:{dg:0xb3a46a,dh:0xa08868,top:0x090a1e,hor:0x3a2a4a,bot:0x15110f,grass:0xa39567,hill:0x231c22,sun:[.3,1,.4],sunC:0xa8bce8,dry:1,rocks:1,tall:2,tr:[['palm',.6],['shrub',.4]],dense:.3,city:3},
- lusail:{dg:0xc9b98a,dh:0xb8a27e,top:0x060b1c,hor:0x243050,bot:0x14120e,grass:0xb4a678,hill:0x1d1c20,sun:[.3,1,.4],sunC:0xa8bce8,dry:1,dunes:1,tr:[['palm',.5],['shrub',.5]],dense:.25,city:1},
- yas:{dg:0xa0a468,dh:0xa89270,top:0x0b1430,hor:0x6a4a5a,bot:0x1a1512,grass:0x8f9a5a,hill:0x2a2228,sun:[.3,1,.4],sunC:0xa8bce8,sea:1,dry:1,tr:[['palm',.8],['shrub',.2]],dense:.4,city:1},
- romana:{top:0x4489d2,hor:0xdee9ef,bot:0x9cb08a,grass:0x5f9c46,hill:0x6f8f62,sun:[.42,1,.3],sunC:0xfff0d6,river:1,tall:1,tr:[['broad',.6],['poplar',.25],['cypress',.15]],dense:1.3,city:1},
- toscana:{top:0x4488d4,hor:0xe0eaf0,bot:0xa5b08a,grass:0x6c9a46,hill:0x6d8558,sun:[.45,1,.3],sunC:0xfff0d6,tall:2,tr:[['cypress',.55],['broad',.45]],dense:1.1},
- provenza:{top:0x3a85d8,hor:0xe2ecf2,bot:0xb9ad8c,grass:0x9aa05a,hill:0x9c9a80,sun:[.5,1,.25],sunC:0xfff2dc,dry:1,rocks:1,tall:1,tr:[['pine',.6],['shrub',.4]],dense:.8},
- hardt:{top:0x6a90bb,hor:0xdee4e9,bot:0x8f9c80,grass:0x5a9244,hill:0x56704f,sun:[.36,1,.38],sunC:0xf2f0ea,tr:[['pine',.85],['broad',.15]],dense:2},
- adriatico:{top:0x4b8dd6,hor:0xdfeaf2,bot:0xb3b59a,grass:0x6aa24c,hill:0x8aa07a,sun:[.45,1,.3],sunC:0xfff2dc,sea:1,tr:[['broad',.5],['poplar',.3],['pine',.2]],dense:.7,city:1},
- lazio:{top:0x468ad4,hor:0xdee9ef,bot:0xa4b08a,grass:0x6a9c48,hill:0x748e5e,sun:[.45,1,.3],sunC:0xfff0d6,tall:1,tr:[['broad',.6],['cypress',.25],['pine',.15]]},
- salento:{top:0x3c88d8,hor:0xe4edf2,bot:0xc2b48e,grass:0xa8a462,hill:0xb4a882,sun:[.5,1,.22],sunC:0xfff3dc,dry:1,rocks:1,tr:[['broad',.7],['shrub',.3]],dense:.8},
- campania:{top:0x4589d4,hor:0xdfe9ef,bot:0x9fae88,grass:0x67a04a,hill:0x627c56,sun:[.45,1,.3],sunC:0xfff0d6,tall:2,tr:[['broad',.6],['cypress',.2],['pine',.2]]},
- vinas:{top:0x4a8ed6,hor:0xdeeaf2,bot:0x9db48a,grass:0x6aa24c,hill:0x7a9476,sun:[.45,1,.3],sunC:0xfff2dc,tall:2,snow:1,tr:[['poplar',.45],['broad',.55]]},
- levante:{top:0x3b86d8,hor:0xe5edf1,bot:0xbcae8c,grass:0xa8a25e,hill:0xab9a76,sun:[.5,1,.22],sunC:0xfff3dc,dry:1,rocks:1,tall:1,tr:[['pine',.55],['shrub',.45]],dense:.7},
- escania:{top:0x7a98bc,hor:0xe2e7ec,bot:0x98a68a,grass:0x67a04e,hill:0x82987c,sun:[.32,1,.42],sunC:0xeef0f2,oc:1,tr:[['pine',.5],['broad',.5]],dense:.8},
- texas:{top:0x27427a,hor:0xf0a560,bot:0x8a6a4a,grass:0xa49a58,hill:0x8f6a52,sun:[.92,.2,.32],sunC:0xffb26a,dusk:1,dry:1,tr:[['shrub',.6],['broad',.4]],dense:.6}};
+ lago:{top:0x3f86d8,hor:0xd3e8f4,bot:0x9cb98a,grass:0x66a64c,sun:[.42,1,.28],sunC:0xfff2dc,tr:[['cypress',.45],['broad',.55]]},
+ llanura:{top:0x4a8fdb,hor:0xdcecf5,bot:0xa3b98a,grass:0x78aa4e,sun:[.5,1,.22],sunC:0xfff4e0,tr:[['broad',.7],['poplar',.3]]},
+ bosque:{top:0x6b8fb8,hor:0xdfe5ea,bot:0x8f9e84,grass:0x5b9446,sun:[.32,1,.4],sunC:0xf2f0ea,oc:1,tr:[['pine',.8],['broad',.2]],dense:1.6},
+ arido:{top:0x3e88d6,hor:0xe6eef0,bot:0xb9a37e,grass:0xb3a46a,sun:[.5,1,.25],sunC:0xfff1d6,dry:1,tr:[['shrub',.85],['pine',.15]],dense:.5},
+ aridoN:{top:0x050a1a,hor:0x1b2a48,bot:0x0b0f18,grass:0xa39560,sun:[.3,1,.4],sunC:0xa8bce8,dry:1,tr:[['shrub',.9],['pine',.1]],dense:.5},
+ pampa:{top:0x3f86d8,hor:0xcfe6f6,bot:0x9cb98a,grass:0x6fae52,sun:[.42,1,.28],sunC:0xfff2dc,tr:[['broad',.6],['poplar',.25],['palm',.15]]},
+ dunas:{top:0x5f93c9,hor:0xe4ecef,bot:0xc9bd98,grass:0x8fa560,sun:[.4,1,.35],sunC:0xfff4e6,tr:[['shrub',.8],['pine',.2]],dense:.6},
+ alpes:{top:0x4486d0,hor:0xe2ecf2,bot:0x9db28a,grass:0x5f9c47,sun:[.45,1,.3],sunC:0xfff2dc,tr:[['pine',.85],['broad',.15]]},
+ parque:{top:0x4a8ad3,hor:0xd9e8ef,bot:0x9cb98a,grass:0x5f9f45,sun:[.42,1,.3],sunC:0xfff0d6,tr:[['broad',.85],['poplar',.15]],dense:1.5},
+ seco:{top:0x3d86d6,hor:0xe3edf2,bot:0xb5a988,grass:0x9fa65c,sun:[.5,1,.22],sunC:0xfff3dc,dry:1,tr:[['pine',.45],['shrub',.55]]},
+ altura:{top:0x3a7fcc,hor:0xdde6ea,bot:0xa79f88,grass:0x7f9c4c,sun:[.45,1,.3],sunC:0xfff1dc,tr:[['broad',.6],['palm',.4]]},
+ campo:{top:0x7d96b4,hor:0xe2e6ea,bot:0x9aa88c,grass:0x6aa24f,sun:[.35,1,.42],sunC:0xeef0f2,oc:1,tr:[['broad',.9],['pine',.1]],dense:.7},
+ ardenas:{top:0x6d8fb3,hor:0xdde3e8,bot:0x8c9c84,grass:0x4f8d3f,sun:[.38,1,.36],sunC:0xf0efe9,oc:1,tr:[['pine',.75],['broad',.25]],dense:1.8},
+ tropico:{top:0x3d88d4,hor:0xdfeaf0,bot:0x9cb08a,grass:0x5fa344,sun:[.42,1,.3],sunC:0xfff0d8,tr:[['palm',.35],['broad',.65]]},
+ lagoP:{top:0x3c8ad8,hor:0xd6eaf5,bot:0x9cb98a,grass:0x67a64f,sun:[.42,1,.28],sunC:0xfff2dc,tr:[['broad',.7],['palm',.3]]},
+ isla:{top:0x4489d4,hor:0xdaeaf3,bot:0x8fb6a8,grass:0x5e9e48,sun:[.42,1,.32],sunC:0xfff2dc,tr:[['broad',.8],['pine',.2]],dense:1.3},
+ riviera:{top:0x3d8ad8,hor:0xdaeaf4,bot:0xa9b4a0,grass:0x6f9a52,sun:[.4,1,.4],sunC:0xfff2dc,tr:[['palm',.5],['cypress',.25],['broad',.25]],dense:.5},
+ mie:{top:0x4b8bd0,hor:0xdfe8ee,bot:0x9db28a,grass:0x5c9a44,sun:[.42,1,.32],sunC:0xfff2dc,tr:[['broad',.55],['pine',.45]],dense:1.3},
+ shanghai:{top:0x8fa6bf,hor:0xe3e5e6,bot:0xa3a796,grass:0x6c9c4e,sun:[.38,1,.4],sunC:0xf0eee6,oc:1,tr:[['poplar',.5],['broad',.5]],dense:.6},
+ miami:{top:0x3a8ce0,hor:0xd8ecf6,bot:0xa8b896,grass:0x6aa64c,sun:[.45,1,.3],sunC:0xfff4e0,tr:[['palm',.75],['broad',.25]],dense:.7},
+ meseta:{top:0x3d86d6,hor:0xe5edf1,bot:0xbcae8c,grass:0xa6a35e,sun:[.5,1,.22],sunC:0xfff3dc,dry:1,tr:[['pine',.4],['shrub',.6]],dense:.5},
+ caspio:{top:0x4b8fd8,hor:0xe6ecee,bot:0xbfb08a,grass:0xa6a066,sun:[.5,1,.25],sunC:0xfff1d6,dry:1,tr:[['shrub',.5],['palm',.3],['cypress',.2]],dense:.4},
+ selva:{top:0x6f95c0,hor:0xe0e8ea,bot:0x8fa684,grass:0x4f9a3c,sun:[.4,1,.35],sunC:0xfff0d8,oc:1,tr:[['palm',.55],['broad',.45]],dense:1.6},
+ marina:{dg:0x5e9e48,top:0x070d22,hor:0x2a3256,bot:0x0d1018,grass:0x3c6a34,sun:[.3,1,.4],sunC:0xa8bce8,tr:[['palm',.4],['broad',.6]],dense:.6},
+ vegas:{dg:0xb3a46a,top:0x090a1e,hor:0x3a2a4a,bot:0x15110f,grass:0xa39567,sun:[.3,1,.4],sunC:0xa8bce8,dry:1,tr:[['palm',.6],['shrub',.4]],dense:.3},
+ lusail:{dg:0xc9b98a,top:0x060b1c,hor:0x243050,bot:0x14120e,grass:0xb4a678,sun:[.3,1,.4],sunC:0xa8bce8,dry:1,tr:[['palm',.5],['shrub',.5]],dense:.25},
+ yas:{dg:0xa0a468,top:0x0b1430,hor:0x6a4a5a,bot:0x1a1512,grass:0x8f9a5a,sun:[.3,1,.4],sunC:0xa8bce8,dry:1,tr:[['palm',.8],['shrub',.2]],dense:.4},
+ romana:{top:0x4489d2,hor:0xdee9ef,bot:0x9cb08a,grass:0x5f9c46,sun:[.42,1,.3],sunC:0xfff0d6,tr:[['broad',.6],['poplar',.25],['cypress',.15]],dense:1.3},
+ toscana:{top:0x4488d4,hor:0xe0eaf0,bot:0xa5b08a,grass:0x6c9a46,sun:[.45,1,.3],sunC:0xfff0d6,tr:[['cypress',.55],['broad',.45]],dense:1.1},
+ provenza:{top:0x3a85d8,hor:0xe2ecf2,bot:0xb9ad8c,grass:0x9aa05a,sun:[.5,1,.25],sunC:0xfff2dc,dry:1,tr:[['pine',.6],['shrub',.4]],dense:.8},
+ hardt:{top:0x6a90bb,hor:0xdee4e9,bot:0x8f9c80,grass:0x5a9244,sun:[.36,1,.38],sunC:0xf2f0ea,tr:[['pine',.85],['broad',.15]],dense:2},
+ adriatico:{top:0x4b8dd6,hor:0xdfeaf2,bot:0xb3b59a,grass:0x6aa24c,sun:[.45,1,.3],sunC:0xfff2dc,tr:[['broad',.5],['poplar',.3],['pine',.2]],dense:.7},
+ lazio:{top:0x468ad4,hor:0xdee9ef,bot:0xa4b08a,grass:0x6a9c48,sun:[.45,1,.3],sunC:0xfff0d6,tr:[['broad',.6],['cypress',.25],['pine',.15]]},
+ salento:{top:0x3c88d8,hor:0xe4edf2,bot:0xc2b48e,grass:0xa8a462,sun:[.5,1,.22],sunC:0xfff3dc,dry:1,tr:[['broad',.7],['shrub',.3]],dense:.8},
+ campania:{top:0x4589d4,hor:0xdfe9ef,bot:0x9fae88,grass:0x67a04a,sun:[.45,1,.3],sunC:0xfff0d6,tr:[['broad',.6],['cypress',.2],['pine',.2]]},
+ vinas:{top:0x4a8ed6,hor:0xdeeaf2,bot:0x9db48a,grass:0x6aa24c,sun:[.45,1,.3],sunC:0xfff2dc,tr:[['poplar',.45],['broad',.55]]},
+ levante:{top:0x3b86d8,hor:0xe5edf1,bot:0xbcae8c,grass:0xa8a25e,sun:[.5,1,.22],sunC:0xfff3dc,dry:1,tr:[['pine',.55],['shrub',.45]],dense:.7},
+ escania:{top:0x7a98bc,hor:0xe2e7ec,bot:0x98a68a,grass:0x67a04e,sun:[.32,1,.42],sunC:0xeef0f2,oc:1,tr:[['pine',.5],['broad',.5]],dense:.8},
+ texas:{top:0x27427a,hor:0xf0a560,bot:0x8a6a4a,grass:0x959860,sun:[.92,.2,.32],sunC:0xffb26a,dusk:1,dry:1,tr:[['shrub',.6],['broad',.4]],dense:.6}};
 // hora del día: cada circuito tiene la suya por defecto y se puede correr en cualquiera de las cuatro
 const TOD=['Mañana','Mediodía','Atardecer','Noche'];
 const todOf=T=>T.night?3:ENV[T.env].dusk?2:1;
@@ -148,11 +148,11 @@ const mulH=(a,k)=>mixH(a,0,1-k);
 const DAYSKY={top:0x3e88d6,hor:0xe2ecf1,bot:0xb5a988,sun:[.45,1,.3],sunC:0xfff2dc};
 function envFor(T,tod){const E0=ENV[T.env],b=todOf(T);if(tod===b)return Object.assign({},E0,{night:tod===3});
  const D=Object.assign({},E0,b!==1?DAYSKY:{},{dusk:0,night:false});
- if(b===3){D.grass=E0.dg??mulH(E0.grass,2.6);D.hill=E0.dh??0x9a8c74}
+ if(b===3){D.grass=E0.dg??mulH(E0.grass,2.6)}
  if(tod===1)return D;
  if(tod===0)return Object.assign(D,{top:mixH(D.top,0x7fa8d6,.3),hor:mixH(D.hor,0xf3dcc4,.45),bot:mixH(D.bot,0xc9b49a,.2),sun:[-.75,.42,.5],sunC:0xffdcb4,morn:1,oc:0});
- if(tod===2)return Object.assign(D,{top:0x27427a,hor:0xf0a560,bot:mixH(D.bot,0x8a6a4a,.6),hill:mixH(D.hill,0x8f6a52,.35),sun:[.92,.2,.32],sunC:0xffb26a,dusk:1,oc:0});
- return Object.assign(D,{top:0x050a1a,hor:0x1b2a48,bot:0x0b0f18,grass:mulH(D.grass,.62),hill:0x161b26,sun:[.3,1,.4],sunC:0xa8bce8,night:true,oc:0,snow:0})}
+ if(tod===2)return Object.assign(D,{top:0x27427a,hor:0xf0a560,bot:mixH(D.bot,0x8a6a4a,.6),sun:[.92,.2,.32],sunC:0xffb26a,dusk:1,oc:0});
+ return Object.assign(D,{top:0x050a1a,hor:0x1b2a48,bot:0x0b0f18,grass:mulH(D.grass,.62),sun:[.3,1,.4],sunC:0xa8bce8,night:true,oc:0})}
 const PAINT=[[0xd41c1c,'Rojo'],[0x1f4fd6,'Azul'],[0xf2c230,'Amarillo'],[0x16935a,'Verde'],[0xf07a1a,'Naranja'],[0x0d7f8c,'Petróleo'],[0xf1f2f4,'Blanco'],[0x2b2e34,'Grafito'],[0x5bb6e8,'Celeste'],[0x8c1c3a,'Bordó']];
 const DETC=[[0xf4f5f7,'Blanco'],[0x16171a,'Negro'],[0xf2c230,'Amarillo'],[0xb9bdc4,'Plata'],[0xd41c1c,'Rojo'],[0x1f4fd6,'Azul'],[0x5bb6e8,'Celeste'],[0xf07a1a,'Naranja']];
 const UPG=[
@@ -263,7 +263,7 @@ function formOf(cfg,r){const c=S.car;let s;if(cfg&&cfg.mode==='career'&&c)s=hash
  const g=rng((hashS(r.n)^s)>>>0),z=(g()+g()+g()+g()-2)*1.7320508;return clamp(z,-FORM.cap,FORM.cap)*FORM.sd*(r.nem?FORM.nem:1)}
 // ritmo de un rival en la dificultad elegida (carrera, clasificación y clasificación simulada usan la misma cuenta)
 function aiLvl(r,cfg){const d=DIF();return{sk:clamp(NEM.sk+(r.sk-NEM.sk)*d.cf+formOf(cfg,r)+d.sk,.8,d.cap),lv:clamp(NEM.lv+(r.lv-NEM.lv)*d.cf+d.lv,0,5)}}
-const DEF={tut:0,coins:600,ups:{},color:0,det:0,best:{},bs:{},qs:{cat:0,tr:0,mode:'race',tod:-1,quali:1,pd:1},qups:{},gcat:0,maxCat:0,car:null,set:DSET,pilot:DPIL};
+const DEF={tut:0,coins:600,ups:{},color:0,det:0,best:{},bs:{},qs:{cat:0,tr:0,mode:'race',tod:-1,quali:1,pd:1,clima:-1},qups:{},gcat:0,maxCat:0,car:null,set:DSET,pilot:DPIL};
 let S;
 try{let o=JSON.parse(localStorage.getItem(KEY)||'null');
  if(!o){const v3=JSON.parse(localStorage.getItem('risegp.v3')||'{}');o={coins:v3.coins,ups:v3.ups,color:v3.color,det:v3.det,gcat:v3.gcat,maxCat:v3.maxCat,set:v3.set};for(const k in o)if(o[k]===undefined)delete o[k]}
@@ -321,7 +321,7 @@ const SHK=.75,SHC=THREE.ShaderChunk,SHF='float getShadow( sampler2D shadowMap, v
 if(SHC.shadowmap_pars_fragment.includes(SHF))SHC.shadowmap_pars_fragment=SHC.shadowmap_pars_fragment.replace(SHF,SHF.replace('getShadow(','getShadowRaw('))+
  '\n#ifdef USE_SHADOWMAP\n'+SHF+' return 1.0 - '+SHK.toFixed(2)+' * ( 1.0 - getShadowRaw( shadowMap, shadowMapSize, shadowBias, shadowRadius, shadowCoord ) ); }\n#endif\n';
 const scene=new THREE.Scene();
-const cam=new THREE.PerspectiveCamera(50,1,0.15,2600);
+const cam=new THREE.PerspectiveCamera(50,1,0.15,2600);cam.layers.enable(2);// capa 2: detalles que solo ve la cámara principal (los espejos no)
 const hemi=new THREE.HemisphereLight(0xffffff,0xffffff,0.6);
 const sun=new THREE.DirectionalLight(0xffffff,2);sun.castShadow=true;
 const sc=sun.shadow.camera;sc.near=1;sc.far=600;sun.shadow.bias=-0.0003;sun.shadow.normalBias=0.025;
@@ -374,6 +374,8 @@ const texBlob=ctex(64,64,g=>{const r=g.createRadialGradient(32,32,2,32,32,32);r.
 const texFlame=ctex(64,64,g=>{const r=g.createRadialGradient(32,32,1,32,32,31);r.addColorStop(0,'rgba(235,245,255,1)');r.addColorStop(.22,'rgba(150,190,255,.95)');r.addColorStop(.45,'rgba(255,150,60,.75)');r.addColorStop(1,'rgba(255,80,20,0)');g.fillStyle=r;g.fillRect(0,0,64,64)},false,false);
 const texSpark=ctex(32,32,g=>{const r=g.createRadialGradient(16,16,0,16,16,15);r.addColorStop(0,'rgba(255,250,225,1)');r.addColorStop(.35,'rgba(255,196,90,.9)');r.addColorStop(1,'rgba(255,110,20,0)');g.fillStyle=r;g.fillRect(0,0,32,32)},false,false);
 const texPuff=ctex(64,64,g=>{const r=g.createRadialGradient(32,32,2,32,32,32);r.addColorStop(0,'rgba(255,255,255,.9)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64)},false,false);
+// el sol en una cámara: núcleo chico saturado y un halo que cae rápido (con un degradé parejo quedaba un globo blanco de 9 grados; el sol real mide medio)
+const texSol=ctex(128,128,g=>{const r=g.createRadialGradient(64,64,0,64,64,64);[[0,1],[.03,1],[.055,.6],[.09,.34],[.15,.18],[.26,.08],[.45,.03],[.7,.009],[1,0]].forEach(s=>r.addColorStop(s[0],`rgba(255,240,215,${s[1]})`));g.fillStyle=r;g.fillRect(0,0,128,128)},false,false);
 const texGlow=ctex(64,64,g=>{const r=g.createRadialGradient(32,32,1,32,32,32);r.addColorStop(0,'rgba(255,214,150,.8)');r.addColorStop(.5,'rgba(255,200,130,.25)');r.addColorStop(1,'rgba(255,200,130,0)');g.fillStyle=r;g.fillRect(0,0,64,64)},false,false);
 const texCont=ctex(64,64,(g,w,h)=>{g.fillStyle='#fff';g.fillRect(0,0,w,h);for(let x=0;x<w;x+=4){g.fillStyle='rgba(0,0,0,.16)';g.fillRect(x,0,1.5,h)}g.fillStyle='rgba(0,0,0,.25)';g.fillRect(0,0,w,3);g.fillRect(0,h-3,w,3)},true);
 // cartel: marca a la izquierda y bajada a la derecha; la bajada se achica hasta entrar en el lugar que deja la marca (nunca se pisan)
@@ -424,7 +426,7 @@ const TREEA={"broad":[0.0,0.166,0.0,0.6074,5.456,6.63],"pine":[0.1667,0.3333,0.0
 let treeTex=null,treeImpM=null,treeImpD=null;
 function treeMats(){if(treeImpM)return[treeImpM,treeImpD];treeTex=new THREE.TextureLoader().load('tex/trees.webp',()=>{treeImpM.visible=true},undefined,()=>{treeImpM.map=null;treeImpM.alphaTest=0;treeImpM.color.set(0x3d6b35);treeImpM.visible=true;treeImpM.needsUpdate=true});
  treeTex.encoding=THREE.sRGBEncoding;treeTex.anisotropy=4;
- treeImpM=new THREE.MeshLambertMaterial({map:treeTex,alphaTest:.42,side:THREE.DoubleSide,color:new THREE.Color(1.2,1.2,1.2)});treeImpM.alphaToCoverage=true;treeImpM.visible=false;
+ treeImpM=new THREE.MeshLambertMaterial({map:treeTex,alphaTest:.42,side:THREE.DoubleSide,color:new THREE.Color(1.2,1.2,1.2)});treeImpM.alphaToCoverage=true;treeImpM.visible=false;treeImpM.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace(/\( gl_FrontFacing \) \?/g,'true ?')};
  treeImpD=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map:treeTex,alphaTest:.42});return[treeImpM,treeImpD]}
 function treeImpGeo(k){return G('imp_'+k,()=>{const[u0,u1,v0,v1,w,h]=TREEA[k],pos=[],uv=[],nrm=[],idx=[];
  for(let p=0;p<3;p++){const a=p*Math.PI/3,cx=Math.cos(a)*w/2,cz=Math.sin(a)*w/2,b=pos.length/3;
@@ -433,21 +435,24 @@ function treeImpGeo(k){return G('imp_'+k,()=>{const[u0,u1,v0,v1,w,h]=TREEA[k],po
 
 /* cielo */
 const skyGeo=new THREE.SphereGeometry(1100,32,18);
-const sky=new THREE.Mesh(skyGeo,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.BackSide,fog:false,depthWrite:false,toneMapped:false}));sky.renderOrder=-2;scene.add(sky);
-const sunSpr=new THREE.Sprite(new THREE.SpriteMaterial({map:texGlow,color:0xffffff,fog:false,depthWrite:false,toneMapped:false,blending:THREE.AdditiveBlending}));sunSpr.scale.set(260,260,1);sunSpr.renderOrder=-1;scene.add(sunSpr);
+const sky=new THREE.Mesh(skyGeo,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.BackSide,fog:false,depthWrite:false,toneMapped:false}));
+// el cielo se dibuja al final y a la distancia máxima: solo se calcula lo que no tapa nada (antes se pintaba entero y después se cubría)
+const alFondo=(m,z='.999995',inf)=>{/* inf: solo importa la dirección, como las estrellas */m.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace(/(#include <project_vertex>|gl_Position = projectionMatrix \* mvPosition;)/,'$1\n'+(inf?' gl_Position=projectionMatrix*vec4(mat3(modelViewMatrix)*transformed,1.);':'')+' gl_Position.z=gl_Position.w*'+z+';')};m.customProgramCacheKey=()=>'fondo'+z+(inf?'i':'');return m};
+alFondo(sky.material);sky.renderOrder=4;scene.add(sky);
+const sunSpr=new THREE.Sprite(new THREE.SpriteMaterial({map:texSol,color:0xffffff,fog:false,depthWrite:false,toneMapped:false,blending:THREE.AdditiveBlending}));alFondo(sunSpr.material,'.99999');sunSpr.scale.set(260,260,1);sunSpr.renderOrder=-1;scene.add(sunSpr);
 function skyCol(E,y,t){const a=C(E.top),b=C(E.hor),g=C(E.bot);if(y>=0)t.copy(b).lerp(a,Math.pow(y,E.dusk?.4:.55));else t.copy(b).lerp(g,Math.min(1,-y*5));return t}
 function paintSky(E){const p=skyGeo.attributes.position,col=new Float32Array(p.count*3),t=new THREE.Color();for(let i=0;i<p.count;i++){skyCol(E,p.getY(i)/1100,t);if(E.dusk){const x=p.getX(i)/1100,z=p.getZ(i)/1100,y=p.getY(i)/1100,d=Math.max(0,x*SUND.x+y*SUND.y+z*SUND.z);t.lerp(C(0xffc98a),Math.pow(d,6)*.6)}col[i*3]=t.r;col[i*3+1]=t.g;col[i*3+2]=t.b}skyGeo.setAttribute('color',new THREE.BufferAttribute(col,3))}
 
 /* cielos fotográficos (Poly Haven, CC0): solo el hemisferio de arriba, de -8,4° a 90°. u y el: dónde está el sol en la foto;
    hor: color medio del horizonte (la niebla toma ese color para que el fondo empalme con el cielo). De noche, el degradé de siempre */
-const SKYS={nubes:{u:.5983,el:52.4,hor:0x999eac},claro:{u:.5998,el:50,hor:0xbdc4cc},nublado:{u:.5867,el:22.5,hor:0x7b7e86},tarde:{u:.5638,el:9.3,hor:0xbeb2a3},manana:{u:.6016,el:19.8,hor:0xb9b9b7}};
+const SKYS={nubes:{u:.5983,el:52.4,hor:0x999eac},claro:{u:.5998,el:50,hor:0xbdc4cc},nublado:{u:.5867,el:22.5,hor:0x7b7e86},tarde:{u:.5998,el:6.2,hor:0xbeb2a3},manana:{u:.6016,el:19.8,hor:0xb9b9b7}};
 const SKYE=-8.4,SKY={k:null,t:{},a:0},SUNV=new THREE.Vector3().copy(SUND);
 const skyKey=E=>E.night?null:E.dusk?'tarde':E.morn?'manana':E.oc?'nublado':E.dry?'claro':'nubes';
 const skyUV=(g,r)=>{const p=g.attributes.position,uv=g.attributes.uv;for(let i=0;i<p.count;i++){const el=Math.asin(Math.max(-1,Math.min(1,p.getY(i)/r)))*57.29578;uv.setY(i,Math.max(0,Math.min(1,(el-SKYE)/(90-SKYE))))}return g};
 const skyGeoP=skyUV(new THREE.SphereGeometry(1100,64,32),1100);
-const skyMatV=sky.material,skyMatP=new THREE.MeshBasicMaterial({side:THREE.BackSide,fog:false,depthWrite:false,toneMapped:false});
+const skyMatV=sky.material,skyMatP=alFondo(new THREE.MeshBasicMaterial({side:THREE.BackSide,fog:false,depthWrite:false,toneMapped:false}));
 function skyLoad(k,cb){const o=SKY.t[k];if(o&&o.tex){if(cb)cb(o.tex);return}if(o){if(cb)o.cb.push(cb);return}
- const n=SKY.t[k]={tex:null,cb:cb?[cb]:[]};new THREE.TextureLoader().load('tex/sky_'+k+'.jpg',t=>{t.encoding=THREE.sRGBEncoding;t.minFilter=THREE.LinearFilter;t.generateMipmaps=false;t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;n.tex=t;const f=n.cb.splice(0);f.forEach(x=>x(t))},undefined,()=>{n.cb.length=0;delete SKY.t[k]})}
+ const n=SKY.t[k]={tex:null,cb:cb?[cb]:[]};new THREE.TextureLoader().load('tex/sky_'+k+'.jpg',t=>{t.encoding=THREE.sRGBEncoding;t.minFilter=THREE.LinearMipmapLinearFilter;t.wrapS=THREE.RepeatWrapping;t.wrapT=THREE.ClampToEdgeWrapping;n.tex=t;const f=n.cb.splice(0);f.forEach(x=>x(t))},undefined,()=>{n.cb.length=0;delete SKY.t[k]})}
 // giro del cielo para que el sol de la foto quede del lado de donde viene la luz del juego
 function skyYaw(k){const ph=2*Math.PI*SKYS[k].u;return Math.atan2(Math.sin(ph),-Math.cos(ph))-Math.atan2(SUND.z,SUND.x)}
 function skyPlain(){SKY.k=null;sky.geometry=skyGeo;sky.material=skyMatV;sky.rotation.y=0;SUNV.copy(SUND)}

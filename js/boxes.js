@@ -144,7 +144,7 @@ const pitTapa=k=>{const b=pitL(k),p=trk.pit;return karts.some(o=>{if(o===k||o.dn
 const pitWait=k=>pitTaken(k)||pitTapa(k)||pitVe(k)&&(pitCruza(k)||k!==player&&(/* su gente todavía no pudo salir */pitPass(k.bx,k)||pitBarre(k.bx+1)||karts.some(o=>o.bx===k.bx+1&&!o.dnf&&(o.pitPh===3||o.pitPh===4&&!o.px&&boxD(o)>-9||o.pitPh===2&&pitB(o)>pitB(k)&&boxD(k)<75))));
 /* ¿puede entrar un rival en esta vuelta? No, si su box está en uso, si los del anterior van a estar afuera, o si va pegado atrás del auto que
    entra en el siguiente (sus mecánicos no llegarían a salir). Sigue una vuelta más; en la última oportunidad entra igual y, si hace falta, espera. */
-function pitFree(k){if(k===player||RC.pit&&!k.pitDone&&k.lap>=laps-1)return true;for(const o of karts){if(o===k||!pitIn(o))continue;const d=o.bx-k.bx;if(d===0||(laps>3||player.pitReq||player.pitPh)&&(d===1||d===-1&&o.pitPh<3&&pitB(o)-pitB(k)<80))return false}return true}
+function pitFree(k){if(k===player||RC.pit&&!k.pitDone&&k.lap>=laps-1)return true;const ur=cliUrge(k);for(const o of karts){if(o===k||!pitIn(o))continue;const d=o.bx-k.bx;if(ur){if(d===0&&o.pitPh<3&&boxD(o)>60)return false;continue}if(d===0||(laps>3||player.pitReq||player.pitPh)&&(d===1||d===-1&&o.pitPh<3&&pitB(o)-pitB(k)<80))return false}return true}
 /* vueltas de parada de los rivales. Se parte de la estrategia de neumáticos de cada uno y se reparten hasta que compañeros y vecinos de box
    caigan lo menos posible en la misma; en la última vuelta para parar pesa más, porque ya no se puede dejar para la siguiente. */
 function pitSpread(){const A=karts.filter(k=>k.ai&&k!==player),mx=Math.max(1,laps-1);for(const k of A)k.ai.pl0=k.ai.pitLap=clamp(k.ai.pitLap,1,mx);if(mx<2)return;

@@ -1,0 +1,9 @@
+Bosques, agua y color del suelo alrededor de cada circuito (carpeta hor/, archivos *.bin y *_c.webp)
+Woodland, water and ground colour around each track (hor/ folder, *.bin and *_c.webp files)
+
+© ESA WorldCover project / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium
+
+Source: ESA WorldCover 10 m 2021 v200 (map and Sentinel-2 composite), https://doi.org/10.5281/zenodo.7254221
+Licence: Creative Commons Attribution 4.0 International, https://creativecommons.org/licenses/by/4.0/
+
+Changes made: cropped around each track, resampled, colours adjusted for daylight, and tree positions generated from the tree cover class.

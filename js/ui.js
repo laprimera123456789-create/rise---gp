@@ -65,7 +65,8 @@ const cyc=t=>tri(-1)+'<b style="font-weight:600;min-width:4.5em;text-align:cente
 // selector segmentado: cada opción se toca directo; con teclado ← → la recorre
 const seg=(opts,v,cls='')=>`<span class="seg ${cls}">${opts.map((o,i)=>Array.isArray(o)?`<i data-o="${i}" class="${i===v?'on':''}" aria-label="${o[0]}"><b class="fl">${o[0]}</b><b class="sh">${o[1]}</b></i>`:`<i data-o="${i}" class="${i===v?'on':''}">${o}</i>`).join('')}</span>`;
 // íconos de la hora del día para pantallas angostas
-const TODI=['<b class="ta">Auto</b>','<svg viewBox="0 0 24 16" width="22" height="15"><path d="M2 13h20M6 13a6 6 0 0 1 12 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M12 2v2.5M4.5 5.5l1.6 1.6M19.5 5.5l-1.6 1.6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>','<svg viewBox="0 0 24 16" width="22" height="15"><circle cx="12" cy="8" r="3.6" fill="currentColor"/><path d="M12 .8v2M12 13.2v2M4.8 8h2M17.2 8h2M6.9 2.9l1.4 1.4M15.7 11.7l1.4 1.4M6.9 13.1l1.4-1.4M15.7 4.3l1.4-1.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>','<svg viewBox="0 0 24 16" width="22" height="15"><path d="M2 13h20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M7 13a5 5 0 0 1 10 0z" fill="currentColor"/><path d="M4 9.5h3M17 9.5h3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>','<svg viewBox="0 0 24 16" width="22" height="15"><path d="M14.5 2.2a6.2 6.2 0 1 0 5.6 9.3A5 5 0 0 1 14.5 2.2z" fill="currentColor"/></svg>'];
+const AUTO_='Auto\u200b';// el espacio de ancho cero evita que el diccionario lo tome por el auto (Car)
+const TODI=[`<b class="ta">${AUTO_}</b>`,'<svg viewBox="0 0 24 16" width="22" height="15"><path d="M2 13h20M6 13a6 6 0 0 1 12 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M12 2v2.5M4.5 5.5l1.6 1.6M19.5 5.5l-1.6 1.6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>','<svg viewBox="0 0 24 16" width="22" height="15"><circle cx="12" cy="8" r="3.6" fill="currentColor"/><path d="M12 .8v2M12 13.2v2M4.8 8h2M17.2 8h2M6.9 2.9l1.4 1.4M15.7 11.7l1.4 1.4M6.9 13.1l1.4-1.4M15.7 4.3l1.4-1.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>','<svg viewBox="0 0 24 16" width="22" height="15"><path d="M2 13h20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M7 13a5 5 0 0 1 10 0z" fill="currentColor"/><path d="M4 9.5h3M17 9.5h3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>','<svg viewBox="0 0 24 16" width="22" height="15"><path d="M14.5 2.2a6.2 6.2 0 1 0 5.6 9.3A5 5 0 0 1 14.5 2.2z" fill="currentColor"/></svg>'];
 // escala de 0 a 10: tocar la barra más alta encendida la apaga
 const lvl=v=>`<span class="lvl">${[1,2,3,4,5,6,7,8,9,10].map(i=>`<i data-o="${i===v?i-1:i}" class="${i<=v?'on':''}"></i>`).join('')}<b>${v}</b></span>`;
 const swl=(P,v)=>`<span class="swl">${P.map((p,i)=>`<i data-o="${i}" class="${i===v?'on':''}" style="background:${hexs(p[0])}" title="${p[1]}"></i>`).join('')}</span>`;
@@ -87,11 +88,14 @@ const typeTracks=type=>TRACKS.filter(T=>T.type===type).map(T=>T.i);
 const RACEMIN={cad:4.5,jun:5,sen:5.5,f4:6,freg:6.5,f3:7,f2:7.5,fm:8};
 function lapsFor(ci,ti){const C2=CATS[ci],T=TRACKS[ti],ln=S.set.len,r=T&&refT(T.id,C2.id)||(C2.type==='kart'?60:100),
  tgt=RACEMIN[C2.id]*60*[.5,1,2][ln],mn=[2,3,4][ln]+(C2.pit?1:0);return clamp(Math.round(tgt/(r*1.07)),mn,C2.type==='kart'?20:15)}
-function ensureTrack(ti,tod){if(!trk||trk.ti!==ti||(tod!==undefined&&trk.tod!==tod)||trk.qk!==trkQK())buildTrack(ti,tod??(trk&&trk.ti===ti?trk.tod:undefined))}
+// hay que armar la pista de nuevo: cambió el circuito, la hora o la calidad, o recién llegaron los datos de su entorno
+const trkMal=(ti,tod)=>!trk||trk.ti!==ti||(tod!==undefined&&trk.tod!==tod)||trk.qk!==trkQK()||(!SIM&&!trk.hz&&horListo(TRACKS[ti].id));
+// si el entorno del circuito todavía no se leyó, el menú sigue con la pista anterior (no se ve) y se arma una sola vez, completa
+function ensureTrack(ti,tod){if(trk&&horFalta(TRACKS[ti].id)&&TRACKS[trk.ti].type===TRACKS[ti].type)return;if(trkMal(ti,tod))buildTrack(ti,tod??(trk&&trk.ti===ti?trk.tod:undefined))}
 const qsTod=ti=>S.qs.tod>=0?S.qs.tod:todOf(TRACKS[ti]);
 const carTod=c=>(c.tods||[])[c.round]??todOf(TRACKS[c.tracks[c.round]]);
 // auto en exhibición: el del jugador para la categoría dada, en la grilla de la pista dada
-function preview(ci,ti,tod,team){const gid=CATS[ci].id;if(glbWait(gid))loadGLB(gid).then(()=>{if(GLB[gid]&&RC&&RC.mode==='preview'&&RC.ci===ci)preview(ci,ti,tod,team)});if(ti===undefined)ti=trk&&TRACKS[trk.ti].type===CATS[ci].type?trk.ti:typeTracks(CATS[ci].type)[0];ensureTrack(ti,tod);clearKarts();RC={mode:'preview',ci,ti};laps=3;
+function preview(ci,ti,tod,team){const gid=CATS[ci].id;if(glbWait(gid))loadGLB(gid).then(()=>{if(GLB[gid]&&RC&&RC.mode==='preview'&&RC.ci===ci)preview(ci,ti,tod,team)});if(ti===undefined)ti=trk&&TRACKS[trk.ti].type===CATS[ci].type?trk.ti:typeTracks(CATS[ci].type)[0];if(horFalta(TRACKS[ti].id))horPide(TRACKS[ti].id).then(()=>{if(RC&&RC.mode==='preview'&&RC.ci===ci&&RC.ti===ti)preview(ci,ti,tod,team)});ensureTrack(ti,tod);clearKarts();RC={mode:'preview',ci,ti};laps=3;
  const tm=team?(team.c1!==undefined?team:teamOf(ci)):null;player=addKart(0,{ci,c1:tm?tm.c1:PAINT[S.color][0],c2:tm?tm.c2:DETC[S.det][0],num:String((PILD||S.pilot).num||17),seed:7+S.color*8+S.det,st:catStats(ci,team?upsOf(ci):upsQ(ci)),n:'Vos',sh:'Vos',id:'me',ai:null});
  if(trk.lineMesh)trk.lineMesh.visible=false;setGantry(0,false);if(AU.ac)audioVehicle(ci)}
 const homeCat=()=>S.car?S.car.ci:S.qs.cat;
@@ -208,13 +212,13 @@ $('#bCRun').onclick=careerRun;
 
 /* ================= carrera rápida y contrarreloj ================= */
 let swapT=0;
-const TODO=['Habitual',...TOD];
+const TODO=['Habitual',...TOD],CLIO=['Según el lugar','Todo seco','Arranca seco','Arranca mojado'];
 SCR.play={clickSel:true,
  move(cmd){const it=items()[selIx.play??0];if(it&&it.dataset.k&&(cmd==='left'||cmd==='right')){SCR.play.lr(it,cmd==='left'?-1:1);return}spatial(cmd)},
  sel(e){if(e.dataset.t!==undefined)scrollIn(e);if(e.dataset.c!==undefined)qSetCat(+e.dataset.c);else if(e.dataset.t!==undefined)qSetTrack(+e.dataset.t)},
  act(e){},ok(){tryStart()},key(c){if(c==='KeyG')qGarage()},
- lr(e,d){const k=e.dataset.k;if(k==='mode')qSetMode(QMODES[(QMODES.indexOf(S.qs.mode)+d+4)%4]);else if(k==='pd')qSetPd(clamp((S.qs.pd??1)+d,0,2));else if(k==='tod')qSetTod(((S.qs.tod??-1)+1+d+5)%5-1);else if(k==='quali'||k==='ghost')qSetFlag(k)},
- pick(e,v){const k=e.dataset.k;if(k==='mode')qSetMode(QMODES[v]);else if(k==='pd')qSetPd(v);else if(k==='tod')qSetTod(v-1);else if((k==='quali'||k==='ghost')&&v!==+!!(k==='quali'?S.qs.quali:S.set.ghost))qSetFlag(k)},
+ lr(e,d){const k=e.dataset.k;if(k==='mode')qSetMode(QMODES[(QMODES.indexOf(S.qs.mode)+d+4)%4]);else if(k==='pd')qSetPd(clamp((S.qs.pd??1)+d,0,2));else if(k==='tod')qSetTod(((S.qs.tod??-1)+1+d+5)%5-1);else if(k==='clima')qSetClima(((S.qs.clima??-1)+1+d+4)%4-1);else if(k==='quali'||k==='ghost')qSetFlag(k)},
+ pick(e,v){const k=e.dataset.k;if(k==='mode')qSetMode(QMODES[v]);else if(k==='pd')qSetPd(v);else if(k==='tod')qSetTod(v-1);else if(k==='clima')qSetClima(v-1);else if((k==='quali'||k==='ghost')&&v!==+!!(k==='quali'?S.qs.quali:S.set.ghost))qSetFlag(k)},
  back(){openQMode(true)}};
 // keep: al volver del Garaje se respeta el circuito que ya estaba elegido
 function openPlay(keep){if(!keep)S.qs.tr=homeTrack();if(TRACKS[S.qs.tr].type!==CATS[S.qs.cat].type)S.qs.tr=typeTracks(CATS[S.qs.cat].type)[0];save();
@@ -225,7 +229,7 @@ function renderQ(){const c=S.qs.cat;
  renderQSide();renderQTracks()}
 const QMODES=['race','tt','prac','chal'];
 function renderQSide(){const m=S.qs.mode,race=m==='race';
- $('#qSide').innerHTML=`<div class="it qo" data-k="mode"><span>Modo</span>${seg(['Carrera',['Contrarreloj','Crono'],'Práctica','Desafío'],Math.max(0,QMODES.indexOf(m)),'eq4')}</div>`+(race?`<div class="it qo qsw" data-k="quali"><span>Clasificación</span>${tog(S.qs.quali)}</div>`:m==='tt'?`<div class="it qo qsw" data-k="ghost"><span>Fantasma</span>${tog(S.set.ghost)}</div>`:m==='prac'?`<div class="it qo" data-k="pd"><span>Duración</span>${seg(PRAC_MIN.map(x=>x+' min'),S.qs.pd??1,'eq3')}</div>`:'')+(m==='chal'?'':`<div class="it qo" data-k="tod"><span>Hora del día<em class="qv" id="qTodV">${TODO[(S.qs.tod??-1)+1]}</em></span>${seg(TODO.map((t,i)=>[t,TODI[i]]),(S.qs.tod??-1)+1,'eq')}</div>`)+`<div id="qFacts"></div>`;renderQFacts()}
+ $('#qSide').innerHTML=`<div class="it qo" data-k="mode"><span>Modo</span>${seg(['Carrera',['Contrarreloj','Crono'],'Práctica','Desafío'],Math.max(0,QMODES.indexOf(m)),'eq4')}</div>`+(race?`<div class="it qo qsw" data-k="quali"><span>Clasificación</span>${tog(S.qs.quali)}</div>`:m==='tt'?`<div class="it qo qsw" data-k="ghost"><span>Fantasma</span>${tog(S.set.ghost)}</div>`:m==='prac'?`<div class="it qo" data-k="pd"><span>Duración</span>${seg(PRAC_MIN.map(x=>x+' min'),S.qs.pd??1,'eq3')}</div>`:'')+(m==='chal'?'':`<div class="it qo qin" data-k="tod"><span>Hora del día<em class="qv" id="qTodV">${TODO[(S.qs.tod??-1)+1]}</em></span>${seg(TODO.map((t,i)=>[t,TODI[i]]),(S.qs.tod??-1)+1,'eq')}</div>`)+(race?`<div class="it qo qin" data-k="clima"><span>Clima<em class="qv" id="qClimaV">${CLIO[(S.qs.clima??-1)+1]}</em></span>${seg([AUTO_,'Seco',['Cambiante','Camb.'],'Lluvia'],(S.qs.clima??-1)+1,'eq4')}</div>`:'')+`<div id="qFacts"></div>`;renderQFacts()}
 function qSetFlag(k){if(k==='quali')S.qs.quali=S.qs.quali?0:1;else S.set.ghost=S.set.ghost?0:1;save();snd('move');setSeg(k,k==='quali'?S.qs.quali:S.set.ghost);renderQFacts()}
 function renderQTracks(){const tr=typeTracks(CATS[S.qs.cat].type),ci=S.qs.cat;
  $('#qTracks').innerHTML=tr.map(ti=>{const T=TRACKS[ti],b=S.best[T.id+'|'+CATS[ci].id];const md=medalOf(T.id,CATS[ci].id);return `<button class="it qt${ti===S.qs.tr?' on':''}" data-t="${ti}">${svgOf(T,'qmap')}<b>${T.n}</b><small>${flagEl(T.cc)}${dec(T.len/1000,2)} km</small><em>${medalSvg(md,15)}${b?'Récord '+fmt(b):'Sin récord'}</em></button>`}).join('');
@@ -244,7 +248,7 @@ function rqf(){const T=TRACKS[S.qs.tr],ci=S.qs.cat,race=S.qs.mode==='race',f=$('
 // actualiza el control de una fila sin redibujar: segmentos o interruptor (Sí/No)
 const setSeg=(k,v)=>{const e=$(`#qSide [data-k="${k}"]`);if(!e)return;const g=e.querySelector('.seg'),q=[...e.querySelectorAll('.seg i')],o=q.findIndex(x=>x.classList.contains('on'));q.forEach((x,i)=>x.classList.toggle('on',i===v));SOFT.seg(g,o,v);const t=e.querySelector('.tg');if(t){if(t.classList.contains('on')!==!!v)SOFT.tog(t,!!v);t.classList.toggle('on',!!v);t.dataset.o=v?0:1;t.setAttribute('aria-checked',v?'true':'false')}};
 // el fondo 3D se cambia en el lugar, sin fundido de pantalla; espera a que la selección se asiente para no reconstruir la pista en cada paso
-const qPrev=(fade,ms=170)=>{clearTimeout(swapT);swapT=setTimeout(()=>{if(state!=='play')return;const c=S.qs.mode==='chal'?chalToday():null;preview(S.qs.cat,S.qs.tr,c?c.tod:qsTod(S.qs.tr));updCam(.016);snapCam()},Math.max(ms,320))};
+const qPrev=(fade,ms=170)=>{clearTimeout(swapT);const id=TRACKS[S.qs.tr].id,ir=()=>{if(state!=='play'||TRACKS[S.qs.tr].id!==id)return;const c=S.qs.mode==='chal'?chalToday():null;preview(S.qs.cat,S.qs.tr,c?c.tod:qsTod(S.qs.tr));updCam(.016);snapCam()};swapT=setTimeout(()=>{if(horFalta(id))horPide(id).then(ir);else ir()},Math.max(ms,320))};
 function qLeaveChal(){if(S.qs.mode!=='chal')return;S.qs.mode='race';renderQSide()}
 function qSetCat(c){if(c===S.qs.cat)return;qLeaveChal();const tyCh=CATS[c].type!==CATS[S.qs.cat].type;S.qs.cat=c;if(tyCh)S.qs.tr=typeTracks(CATS[c].type)[0];save();
  $$('#qCats .qc').forEach((e,i)=>e.classList.toggle('on',i===c));if(tyCh){renderQTracks();resel()}renderQFacts();qPrev(tyCh)}
@@ -254,6 +258,8 @@ function qSetMode(m){if(m===S.qs.mode)return;const o=QMODES.indexOf(S.qs.mode),c
  renderQSide();resel();SOFT.seg($('#qSide [data-k="mode"] .seg'),o,QMODES.indexOf(m),$('#qSide'));SOFT.ring(c0,SOFT.onCard($('#qCats .qc')))}
 function qSetPd(v){if(v===(S.qs.pd??1))return;S.qs.pd=v;save();snd('move');setSeg('pd',v);renderQFacts()}
 function qSetTod(t){if(t===(S.qs.tod??-1))return;S.qs.tod=t;save();snd('move');setSeg('tod',t+1);{const e=$('#qTodV');if(e)e.textContent=TODO[t+1]}renderQFacts();qPrev(true,200)}
+// clima de Carrera rápida: Auto lo decide el lugar, con una probabilidad estimada por su clima
+function qSetClima(t){if(t===(S.qs.clima??-1))return;S.qs.clima=t;save();snd('move');setSeg('clima',t+1);const e=$('#qClimaV');if(e)e.textContent=CLIO[t+1]}
 const todName=()=>S.qs.tod>=0?TOD[S.qs.tod]:'Habitual';
 function quickField(ci){const f=makeField(ci,hashS('q'+Date.now()));return f}
 function tryStart(){const ci=S.qs.cat,ti=S.qs.tr,race=S.qs.mode==='race';
@@ -261,7 +267,7 @@ function tryStart(){const ci=S.qs.cat,ti=S.qs.tr,race=S.qs.mode==='race';
  snd('ok');audioInit();
  if(S.qs.mode==='chal'){const c=chalCfg(chalToday());through(()=>startRace(c),240,420);return}
  if(S.qs.mode==='prac'){const c=pracCfg(ci,ti,qsTod(ti));through(()=>startRace(c),240,420);return}
- const cfg={mode:race?'race':'tt',ci,ti,tod:qsTod(ti),laps:race?lapsFor(ci,ti):5,field:race?quickField(ci):[]};through(()=>race&&S.qs.quali?startWeekend(cfg):startRace(cfg),240,420)}
+ const cfg={mode:race?'race':'tt',ci,ti,tod:qsTod(ti),laps:race?lapsFor(ci,ti):5,field:race?quickField(ci):[]};if(race)cfg.clima=S.qs.clima??-1;through(()=>race&&S.qs.quali?startWeekend(cfg):startRace(cfg),240,420)}
 $('#bStart').onclick=tryStart;
 // Garaje de Carrera rápida: el auto de la categoría elegida; al volver, otra vez a Carrera rápida
 function qGarage(){snd('ok');audioInit();backTo='play';openGarage()}
@@ -389,8 +395,8 @@ const SETS=[
  {t:2,k:'mirror',n:'Retrovisor',o:['No','Sí'],d:'Espejo arriba al centro con lo que viene atrás. Cuesta algo de rendimiento: en celulares lentos conviene apagarlo.'},
  {t:2,k:'hud',n:'Tamaño del HUD',o:['Chico','Normal','Grande'],d:'Escala la torre de posiciones, el cronómetro, el minimapa, el retrovisor y el velocímetro.'},
  {t:2,k:'unit',n:'Velocidad en',o:['km/h','mph'],d:'Unidad del velocímetro y del garage.'},
- {t:2,k:'q',n:'Calidad gráfica',o:['Ultra','Alta','Media','Baja'],d:'Ultra: resolución completa, sombras finas, brillo de luces y más árboles; para celulares de gama alta y computadoras. Alta y Media bajan la resolución y el detalle de las sombras. Baja apaga sombras y barniz: lo más fluido en celulares de gama baja. Si el juego no llega a 38 cuadros por segundo, baja un escalón solo.'},
- {t:2,k:'fpsv',n:'Mostrar FPS',o:['No','Sí'],d:'Muestra arriba, junto al cronómetro, cuántos cuadros por segundo dibuja tu teléfono en carrera. Sirve para elegir la calidad gráfica: con 50 o más va fluido; por debajo de 30, conviene bajar la calidad. El promedio de tu última carrera se agrega solo al mensaje de Enviar comentario.'},
+ {t:2,k:'q',n:'Calidad gráfica',o:['Ultra','Alta','Media','Baja'],d:'Ultra: asfalto, agua, luces y sombras con el máximo detalle; para celulares de gama media alta y computadoras. En el celular mantiene un ritmo parejo de cuadros y, si el equipo se calienta, baja la nitidez antes de sacar efectos. Alta y Media bajan la resolución y el detalle de las sombras. Baja apaga sombras y barniz: lo más fluido en celulares de gama baja. Si el juego no llega a un ritmo fluido, baja un escalón solo.'},
+ {t:2,k:'fpsv',n:'Mostrar FPS',o:['No','Sí'],d:'Muestra arriba, junto al cronómetro, cuántos cuadros por segundo dibuja tu teléfono en carrera. Sirve para elegir la calidad gráfica: con 45 parejos o más va fluido; por debajo de 30, conviene bajar la calidad. El promedio de tu última carrera se agrega solo al mensaje de Enviar comentario.'},
  {t:2,k:'full',n:'Pantalla completa',o:['No','Sí'],d:'Oculta las barras del navegador. Algunos navegadores no lo permiten dentro de esta página.'},
  {t:3,k:'eng',n:'Motor',o:vol,d:'Volumen del motor propio y de los rivales, de 0 a 10.'},
  {t:3,k:'sfx',n:'Efectos',o:vol,d:'Neumáticos, choques, piano, semáforo y menús, de 0 a 10.'},
@@ -400,7 +406,7 @@ const SETS=[
  {t:4,k:'imp',n:'Importar partida',act:1,d:'Pegá un código exportado o abrí el archivo guardado. Reemplaza el progreso de este dispositivo por el del código; los ajustes vienen incluidos.'},
  {t:4,k:'fb',n:'Enviar comentario',act:1,d:'Abre tu app de correo con un mensaje para Rise GP. Contá qué te gustó, qué cambiarías o qué falló. El mensaje ya trae la versión del juego, el modelo de pantalla y el rendimiento de tu última carrera, para entender mejor qué pasó. Lo mandás vos: el juego no envía nada solo.'},
  {t:4,k:'err',n:'Informe de errores',act:1,d:'Si el juego falló, acá quedan los últimos errores con los datos del teléfono. Copialo y mandalo para que se pueda arreglar. No incluye tu partida ni datos personales.'},
- {t:4,k:'cred',n:'Créditos',act:1,d:'Personas: cuerpo, caras y pelo hechos a partir de MakeHuman (CC0); el buzo es propio, con la tela simulada. Movimientos: capturas de Microsoft Rocketbox, © 2020 Microsoft (MIT), y Universal Animation Library, de Quaternius (CC0). Casco de los mecánicos: «Racing helmet» de mizucorp4 en Sketchfab (CC BY 4.0), con visera, franja y colores cambiados. Karts: «3d Kart go» de koushik-gallery en CGTrader (Royalty Free), reducido y con la pintura del juego. Texturas de superficie: Poly Haven (CC0). Trazados de Fórmula: bacinger/f1-circuits, © Tomislav Bacinger (MIT). Kartódromos y tribunas: © colaboradores de OpenStreetMap (ODbL). Motor 3D: three.js (MIT). Tipografía: Saira, de Héctor Gatti y Omnibus-Type (SIL OFL 1.1). Íconos: Phosphor Icons (MIT).'},
+ {t:4,k:'cred',n:'Créditos',act:1,d:'Autores y licencias de los modelos, los datos de los circuitos, las texturas y la tipografía.'},
  {t:4,k:'reset',n:'Borrar progreso',act:1,d:'Vuelve a $ 600, borra el modo historia, las mejoras y los récords. Los ajustes se mantienen. Pide confirmación.'}];
 let sTab=0,resetArm=false;
 /* partida: todas las claves risegp.* del navegador (progreso, ajustes y fantasmas) comprimidas en un código de texto */
@@ -478,7 +484,10 @@ function openCredits(){if($('#credits'))return;const C=[
   [L({es:'Fórmulas, volante y conductor',en:'Formula cars, wheel and driver'}),'CGTrader',L({es:'Royalty Free · adaptados para el juego',en:'Royalty Free · adapted for the game'})]]],
  [L({es:'Pistas',en:'Tracks'}),[[L({es:'Trazados de Fórmula',en:'Formula layouts'}),'bacinger/f1-circuits · © Tomislav Bacinger','MIT'],
   [L({es:'Kartódromos y tribunas',en:'Kart tracks and grandstands'}),L({es:'© colaboradores de OpenStreetMap',en:'© OpenStreetMap contributors'}),'ODbL'],
-  [L({es:'Texturas de superficie',en:'Surface textures'}),'Poly Haven','CC0']]],
+  [L({es:'Relieve real',en:'Real terrain'}),'Copernicus DEM','produced using Copernicus WorldDEM-30 (WorldDEM-90 for Baku) © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved'],
+  [L({es:'Bosques y color del suelo',en:'Woodland and ground colour'}),'© ESA WorldCover project','CC BY 4.0 · Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium'],
+  [L({es:'Edificios del entorno',en:'Surrounding buildings'}),'© OpenStreetMap contributors, Overture Maps Foundation','ODbL'],
+  [L({es:'Texturas, cielos y árboles',en:'Textures, skies and trees'}),'Poly Haven','CC0']]],
  [L({es:'Tecnología y diseño',en:'Technology and design'}),[[L({es:'Motor 3D',en:'3D engine'}),'three.js','MIT'],
   [L({es:'Tipografía',en:'Typeface'}),L({es:'Saira · Héctor Gatti y Omnibus-Type',en:'Saira · Héctor Gatti and Omnibus-Type'}),'SIL OFL 1.1'],
   [L({es:'Íconos',en:'Icons'}),'Phosphor Icons','MIT']]]];
@@ -644,7 +653,7 @@ function careerNext(){const c=S.car;snd('ok');
 let resAct=null;$('#bRNext').onclick=()=>resAct?resAct():careerNext();
 $$('#rTabs .rtab').forEach((b,i)=>b.onclick=()=>{snd('tab');rTab(i)});
 $('#bSign').onclick=()=>{const it=items()[selIx.offer??0];if(cur==='offer'&&it)sign(it.dataset.o)};
-$('#bAgain').onclick=()=>{snd('ok');const c=Object.assign({},RC,{field:RC.mode==='race'?quickField(RC.ci):RC.field});delete c.grid;delete c.qres;delete c.fs;through(()=>RC.mode==='race'&&S.qs.quali?startWeekend(c):startRace(c),220,380)};
+$('#bAgain').onclick=()=>{snd('ok');const c=Object.assign({},RC,{field:RC.mode==='race'?quickField(RC.ci):RC.field});delete c.grid;delete c.qres;delete c.fs;delete c.cs;through(()=>RC.mode==='race'&&S.qs.quali?startWeekend(c):startRace(c),220,380)};
 $('#bRMenu').onclick=()=>{snd('back');toMenu()};
 $('#bRGarage').onclick=()=>{snd('ok');backTo='play';S.qs.cat=RC.ci;if(CATS[RC.ci].type!==TRACKS[S.qs.tr].type)S.qs.tr=RC.ti;save();through(()=>{preview(RC.ci,trk.ti);openGarage()})};
 SCR.results={ok(){(RC.mode==='career'||RC.mode==='quali'?$('#bRNext'):$('#bAgain')).click()},back(){if(RC.mode!=='career'&&RC.mode!=='quali')$('#bRMenu').click()},key(c){if(c==='KeyG'&&RC.mode!=='career'&&RC.mode!=='quali')$('#bRGarage').click();else if(c==='KeyT'&&!$('#rTabs').classList.contains('one'))rTab($('#rTbl').hidden?0:1)},
