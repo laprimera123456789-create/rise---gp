@@ -17,7 +17,7 @@ float hAz(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 function horTex(u,cb){return new Promise((ok,no)=>new THREE.TextureLoader().load(u,t=>{cb(t);ok(t)},undefined,()=>no(new Error(u))))}
 function horPide(id){if(HOR.d[id])return Promise.resolve(HOR.d[id]);if(HOR.p[id])return HOR.p[id];
  const an=Math.min(4,R.capabilities.getMaxAnisotropy());
- return HOR.p[id]=Promise.all([new Promise((ok,no)=>{const l=new THREE.FileLoader();l.setResponseType('arraybuffer');l.load('hor/'+id+'.bin',ok,undefined,()=>no(new Error('hor '+id)))}),
+ return HOR.p[id]=Promise.all([fetch('hor/'+id+'.bin').then(r=>{if(!r.ok)throw new Error('hor '+id);return r.arrayBuffer()}),
   horTex('hor/'+id+'_c.webp',t=>{t.minFilter=THREE.LinearMipmapLinearFilter;t.anisotropy=an}),horTex('hor/'+id+'_f.webp',t=>{t.minFilter=THREE.LinearFilter;t.generateMipmaps=false;t.wrapS=THREE.RepeatWrapping}),
   HOR.bos||(HOR.bos=horTex('tex/bosque.webp',t=>{t.encoding=THREE.sRGBEncoding;t.anisotropy=2;HOR.tb=t})),HOR.cop||(HOR.cop=horTex('tex/copa.webp',t=>{t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=an;HOR.tc=t})),S.set.q<3&&window.arbCarga?arbCarga():null])
  .then(([b,c,f])=>{const o=horLee(b);o.c=c;o.f=f;HOR.d[id]=o;delete HOR.p[id];delete HOR.no[id];HOR.o.push(id);
