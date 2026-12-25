@@ -49,6 +49,7 @@ void main() {vec4 fa=texture(uFa,vFu);vec2 fb=texture(uFb,vFu).rg;vec3 eL=vec3(0
   vec3 rf=mix(uHh*vec3(.42,.40,.37),mix(uHh,uHz,clamp(r.y*1.3,0.,.8)),smoothstep(.10,.42,r.y+(hAz(floor(vFu.xy*vFh.xy))-.5)*.16))*(1.-uHn*.75);gl_FragColor.rgb=mix(gl_FragColor.rgb,rf*mix(.55,1.,somA),fb.x*F*.85);
   if(vFp.w>1.5)gl_FragColor.rgb=vFp.w<2.5?vec3(1.,.965,.88):mix(gl_FragColor.rgb,vFc.rgb*(vFp.w<3.5?1.6:.55),uHn);}
   if(uHn>.5){vec2 q=vFu.xy*vFh.xy,w=fwidth(q);float lv=max(0.,ceil(log2(max(w.x,w.y)*2.4))),h=hAz(floor(q/exp2(lv))+vFh.z*61.+lv*7.1+vFu.z*3.);eL=mix(vec3(1.,.72,.40),vec3(.82,.90,1.),step(.76,fract(h*31.)))*mix(step(h,.30)*(.30+.60*fract(h*17.)),.20*(.2+2.*h*h),smoothstep(0.,3.,lv))*fb.x;}
+  if(vFp.w>4.5)eL+=vFc.rgb*3.2;/* iluminada con reflectores: no depende de las luces de la calle */
   gl_FragColor.rgb=hBruma(gl_FragColor.rgb*vFh.w+eL*uHn,L,v);}`)};
  m.customProgramCacheKey=()=>'cerca';return CER.m=m}
 
