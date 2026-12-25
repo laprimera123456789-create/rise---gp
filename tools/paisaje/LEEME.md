@@ -23,7 +23,9 @@ Los scripts de acá arman la primera versión del entorno, la lejana:
 | 3. Edificios en un radio de 6 km | `python3 edif.py 6 ID` | `b/ID.npz` |
 | 4. Armado | `python3 paisaje.py ID` | `ID.bin`, `ID_c.webp`, `ID_f.webp` |
 
-Los pasos que agregan el desnivel de la pista y el entorno cercano (`ID_e.bin` e `ID_n.webp`) todavía no están publicados acá. Los archivos ya armados, sí: están en `hor/`.
+`paisaje.py` levanta el terreno donde hay bosque para calcular qué tapan los árboles. En los archivos del juego ese agregado ya está sacado: el terreno queda a su altura real y los árboles, las hileras y los edificios se apoyan en él.
+
+Los pasos que hacen eso, los que agregan el desnivel de la pista y los que arman el entorno cercano (`ID_e.bin` e `ID_n.webp`) todavía no están publicados acá. Los archivos ya armados, sí: están en `hor/`.
 
 Hacen falta Python 3 con numpy, scipy, numba, Pillow, rasterio, pyarrow, shapely y requests; Node con Playwright y Chromium para el paso 1; y el módulo `bpy` de Blender, solo si se rehacen las fotos de los árboles.
 
