@@ -3,7 +3,7 @@
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 // tipografía: Saira (SIL OFL 1.1) en dos cortes propios: RiseD (títulos, en mayúsculas) y RiseT (textos)
 const FD='RiseD,sans-serif';
-const isTouch=matchMedia('(pointer:coarse)').matches;
+const isTouch=_coarse; /* se decide en index.html */
 if(isTouch)document.body.classList.add('touch');
 if(!window.THREE){$('#ldt').textContent='No se pudo cargar el motor 3D. Revisá la conexión y recargá la página.';throw new Error('three')}
 const rnd=Math.random,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t;

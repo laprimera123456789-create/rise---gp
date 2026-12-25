@@ -10,7 +10,12 @@ const DYN=[{lo:50,hi:57,min:.6},{lo:51,hi:57,min:.6},{lo:54,hi:59,min:.62},{lo:5
 let dynLo=0;function dynRes(dt){if((dynW+=dt)<1.2)return;dynA+=dt;dynN++;if(dynA<1)return;const fps=dynN/dynA;dynA=0;dynN=0;let n=dynS;const D=DYN[S.set.q]||DYN[2],c30=S.set.fps60===false,lo=c30?Math.min(27,D.lo):D.lo,hi=c30?Math.min(29,D.hi):D.hi;
  /* baja de una, en proporción a lo que falta (los píxeles van con el cuadrado de la escala); sube de a poco */
  if(dynS<D.min)n=D.min;else if(fps<lo){dynLo=0;n=Math.max(D.min,Math.round(dynS*clamp(Math.sqrt(fps/(hi+1)),.75,.96)*100)/100)}else dynLo=0;
- if(fps>hi&&dynS<1){if(++dynHi>=4){dynHi=0;n=Math.min(1,dynS+.04)}}else dynHi=0;if(n!==dynS){dynS=n;R.setPixelRatio(PR*dynS);fxResize();dynW=.4/* no medir el tirón del cambio */}}
+ if(fps>hi&&dynS<1){if(++dynHi>=4){dynHi=0;n=Math.min(1,dynS+.04)}}else dynHi=0;if(n!==dynS){dynS=n;resP=1;dynW=.4/* no medir el tirón del cambio */}}
+/* cambiar el tamaño del lienzo lo borra: los ajustes de nitidez y de calidad se anotan y se aplican justo antes del dibujo siguiente.
+   Hechos después de dibujar, cada ajuste dejaba un cuadro negro a la vista */
+let resP=0,calP=0;
+function resAp(){if(calP){calP=0;S.set.q=Math.min(3,S.set.q+1);save();applyQualityLive(false);flash('Calidad gráfica ajustada para más fluidez',1600)}
+ if(resP){resP=0;R.setPixelRatio(PR*dynS);fxResize()}}
 const _cr=V(),_cf=V();
 // pantallas de 120 Hz o más: en celular se dibuja un cuadro sí y otro no (60 por segundo). La física va aparte a 120 Hz,
 // así que el manejo no cambia, y el teléfono gasta la mitad de batería y calienta menos (lo que más tira abajo el rendimiento al rato de jugar)
@@ -28,7 +33,7 @@ function ritMide(now){const d=now-RIT.pv;RIT.pv=now;if(d<4||d>40)return;RIT.m.pu
  let t=0,n=0;for(const x of a)if(Math.abs(x-a[9])<a[9]*.25){t+=x;n++}t/=n;if(t<5.5||t>17.5)return;
  if(!T||t<T*.94)ritT(t);else if(t>T*1.06){const r=t/T;if(Math.abs(r-Math.round(r))<.07)RIT.c=0;else if(RIT.c&&Math.abs(t-RIT.ct)<t*.05){if(++RIT.c>=3)ritT(t)}else{RIT.ct=t;RIT.c=1}}else{RIT.T=T*.9+t*.1;RIT.c=0}}
 function ritPasa(now){if(RIT.dv>1&&now-RIT.ult<(RIT.dv-.5)*RIT.T)return false;RIT.it=now-RIT.ult;RIT.ult=now;return true}
-function ritNit(s){if(Math.abs(s-dynS)<.005)return;if(s>dynS)RIT.ts=0;else RIT.su=RIT.ts<30?Math.min(120,RIT.su*2):8;dynS=s;R.setPixelRatio(PR*dynS);fxResize();RIT.esp=.5/* no medir el tirón del cambio */}
+function ritNit(s){if(Math.abs(s-dynS)<.005)return;if(s>dynS)RIT.ts=0;else RIT.su=RIT.ts<30?Math.min(120,RIT.su*2):8;dynS=s;resP=1;RIT.esp=.5/* no medir el tirón del cambio */}
 // cambia el ritmo. Si el escalón rápido duró menos de 40 s, la próxima prueba espera el doble: que no ande subiendo y bajando
 function ritRit(d,s){if(d<RIT.dv)RIT.tr=0;else{RIT.ru=RIT.tr<40?Math.min(240,RIT.ru*2):25;RIT.cf=RIT.cp}RIT.dv=d;RIT.bien=RIT.mal=0;const u=RIT.su;ritNit(s);RIT.su=u;RIT.esp=.6}
 // el procesador solo ya se lleva casi todo el tiempo del cuadro: dibujar con menos píxeles no lo ayuda
@@ -83,12 +88,12 @@ function frame(now){requestAnimationFrame(frame);ritQ=false;
   else if(rp&&!REP.pause){const k=karts[REP.ki]||player;cam.getWorldDirection(_cf);_cr.crossVectors(_cf,UP).normalize();audioFrame(dt,k,karts.filter(o=>o!==k),cam.position,_cr,_cf,0);audState='race'}
   else if(state==='garage'){if(audState!=='garage'){audioQuiet();audioVehicle(player.ci);audState='garage'}blip=Math.max(0,blip-dt*1.8);audioIdle(player,blip*blip)}
   else if(audState!=='quiet'){audioQuiet();audState='quiet'}}
- if(window.stuSync)stuSync();rimUpd();shadFreeze(dt);drawScene();cockMirror();renderMirror();
+ if(window.stuSync)stuSync();rimUpd();shadFreeze(dt);resAp();drawScene();cockMirror();renderMirror();
  // calidad adaptativa: si el teléfono no llega a 40 cuadros sostenidos, baja un escalón una sola vez
  if(racing&&(state==='race'||state==='countdown')&&!document.hidden){if(ritOn())ritMira(rdt);else dynRes(dt)}else{dynW=0;RIT.esp=1.2}shadCull(dt,racing&&(state==='race'||state==='countdown'));/* también en la largada, que es lo más pesado */
  RIT.cp+=(performance.now()-cp0-RIT.cp)*.05;
  {const vq=S.set.q<=1&&racing&&(state==='race'||state==='countdown');if(vq!==vigOn){vigOn=vq;document.documentElement.classList.toggle('vigon',vq)}}
- if(racing&&state==='race'){fpsAcc+=dt;fpsN++;if(fpsAcc>4){const fps=fpsN/fpsAcc;fpsAcc=0;fpsN=0;if(fps<[24,30,38][S.set.q]&&S.set.q<3&&fpsLow<1&&(!ritOn()||ritFin())){fpsLow++;S.set.q++;save();applyQualityLive(false);flash('Calidad gráfica ajustada para más fluidez',1600)}}}}
+ if(racing&&state==='race'){fpsAcc+=dt;fpsN++;if(fpsAcc>4){const fps=fpsN/fpsAcc;fpsAcc=0;fpsN=0;if(fps<[24,30,38][S.set.q]&&S.set.q<3&&fpsLow<1&&(!ritOn()||ritFin())){fpsLow++;calP=1}}}}
 
 /* ================= arranque ================= */
 i18nStart();

@@ -264,7 +264,7 @@ html.h500 #tutBox.fin{padding:13px 18px 15px 21px}html.h500 #tutBox.fin .tbt{fon
 .mtag b{font:inherit}.mtag b+b::before{content:'/';margin:0 .95em;color:#5d636c}
 .mfoot .spin{margin-left:auto;display:flex;align-items:center;gap:8px;white-space:nowrap;pointer-events:none;text-shadow:0 1px 6px rgba(0,0,0,.6)}
 .mfoot .spin svg{flex:none;opacity:.9}.spun .mfoot .spin{display:none}
-.mfoot .kb{display:flex;gap:16px;white-space:nowrap}.spun .mfoot .kb{margin-left:auto}.touch .mfoot .kb{display:none}
+.mfoot .kb{display:flex;gap:16px;white-space:nowrap}.spun .mfoot .kb{margin-left:auto}.touch .mfoot .kb,html.w1000 .mfoot .kb{display:none}
 .mfoot .kb span{display:flex;align-items:center}
 .enter .mfoot{animation:inF .4s both .35s}
 .stripes{position:absolute;right:0;bottom:0;width:140px;height:90px;pointer-events:none}
@@ -920,7 +920,10 @@ html{-webkit-text-size-adjust:var(--tsa,100%);text-size-adjust:var(--tsa,100%)}
 <script>
 /* El juego se ve siempre apaisado. Con el teléfono vertical se dibuja girado 90° y, cuando la persona gira el
    teléfono, el navegador pasa a horizontal y se vuelve a dibujar derecho. vpW y vpH son el ancho y alto "lógicos". */
-let vpW=innerWidth,vpH=innerHeight,ROT=false,UIZ=1;const _coarse=matchMedia('(pointer:coarse)').matches;
+let vpW=innerWidth,vpH=innerHeight,ROT=false,UIZ=1;
+/* Pantalla táctil. El navegador interno de Android anterior a la versión 117 toma como "lápiz" a las pantallas que aceptan
+   dedo y lápiz, y el juego se creía en una computadora: sin botones para manejar. En un celular manda que reciba dedos. */
+const _coarse=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0&&/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 /* Algunos celulares agrandan el texto (tamaño de letra del sistema o ajuste automático del navegador) sin agrandar las
    cajas. Se mide cuánto: primero se intenta compensar con text-size-adjust y, si igual queda grande, la interfaz se arma
    como si la pantalla fuera más chica (TXS > 1), así pasa a las versiones compactas de cada menú. */
