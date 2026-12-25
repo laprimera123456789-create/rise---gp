@@ -18,7 +18,7 @@ function pracClock(){if(RC.tut)return L({es:'Tutorial',en:'Tutorial'});const t=p
 const pracRank=()=>karts.slice().sort((a,b)=>(isFinite(a.best)?a.best:1e9)-(isFinite(b.best)?b.best:1e9));
 function pracTower(){const rk=pracRank(),pi0=rk.indexOf(player);const lo=towLo(pi0,rk.length);const b0=rk[0].best;
  rk.forEach((k,i)=>{const vis=i>=lo&&i<lo+towN;k.row.style.opacity=vis?1:0;k.row.style.transform=`translateY(${(i-lo)*100}%)`;k.row.children[0].textContent=i+1;k.row.classList.toggle('fl',false);
-  k.row.children[3].textContent=!isFinite(k.best)?L({es:'Sin tiempo',en:'No time'}):i===0?fmt(k.best):'+'+decT(k.best-b0,3)});
+  k.row.children[4].textContent=!isFinite(k.best)?L({es:'Sin tiempo',en:'No time'}):i===0?fmt(k.best):'+'+decT(k.best-b0,3)});
  setT('#hPos',(pi0+1)+'/'+rk.length)}
 function pracResults(o){const ci=RC.ci,key=recKey(),en=LANG==='en';state='results';calm();$('#bRRep').style.display='none';
  const rk=pracRank(),mi=rk.indexOf(player),b0=rk[0].best,prev=S.best[key]??1/0,rec=isFinite(player.best)&&player.best<prev;if(rec)S.best[key]=player.best;save();
@@ -30,6 +30,6 @@ function pracResults(o){const ci=RC.ci,key=recKey(),en=LANG==='en';state='result
  $('#rSum').innerHTML=sum.map(([a,b])=>`<div><dt>${tr(a)}</dt><dd>${b}</dd></div>`).join('');
  $('#rH3').textContent=tr('Mejor vuelta');$('#rH4').textContent=tr('Diferencia');$('#rPh').style.display='none';
  $('#rBody').innerHTML=rk.map((k,i)=>`<tr class="${k===player?'me':''}" style="--i:${i}"><td class="p">${i+1}</td><td><span class="tick" style="background:${hexs(k.color)}"></span>${k.cc?flagEl(k.cc):''}<span class="fn">${esc(k===player?pilName():k.name)}</span><span class="sn">${esc(k===player?pilShort():(k.short||k.name))}</span></td><td class="r">${fmt(k.best)}</td><td class="r">${i===0||!isFinite(k.best)||!isFinite(b0)?'':'+'+decT(k.best-b0,3)}</td></tr>`).join('');
- $('#rTabs').classList.remove('one');rTab(0);resAct=null;
+ rTabCom(false);$('#rTabs').classList.remove('one');rTab(0);resAct=null;
  $('#bRNext').style.display='none';for(const id of['#bAgain','#bRGarage','#bRMenu'])$(id).style.display='';
  HINTS.results=[['Enter','Correr de nuevo'],['← →','Pestaña'],['G','Garage'],['Esc','Menú']];show('results');snd(rec?'ok':'back')}

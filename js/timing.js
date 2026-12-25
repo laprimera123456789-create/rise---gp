@@ -7,7 +7,10 @@
 /* ---------- medallas ---------- */
 const MEDALS=[{n:'Rise',f:1,c:'#ff5236'},{n:'Oro',f:1.03,c:'#e5b84a'},{n:'Plata',f:1.06,c:'#bfc5cc'},{n:'Bronce',f:1.1,c:'#c17a47'}];
 const medalIx=(t,ref)=>{if(!ref||!isFinite(t))return -1;for(let i=0;i<MEDALS.length;i++)if(t<=ref*MEDALS[i].f+5e-4)return i;return -1};
-const medalOf=(tid,cid)=>medalIx(S.best[tid+'|'+cid]??Infinity,refT(tid,cid));
+// los tiempos de referencia cambiaron con el empuje real de cada categoría (el Mundial es un 4 % más rápido): las medallas ganadas antes quedan guardadas en S.md
+if((S.vl|0)<2){S.md={};const f={cad:1.054,jun:1.015,sen:1.017,f4:1.007,freg:1.016,f3:1.006,f2:1.007,fm:1.055};for(const k in S.best){const [t,c]=k.split('|'),m=medalIx(S.best[k],refT(t,c)*(f[c]||1));if(m>=0)S.md[k]=m}S.vl=2}
+const medalKy=(k,t)=>{const [d,c]=k.split('|'),a=medalIx(t,refT(d,c)),q=S.md?+S.md[k]:NaN,b=q>=0&&q<4?q|0:-1;return a<0?b:b<0?a:Math.min(a,b)};
+const medalOf=(tid,cid)=>medalKy(tid+'|'+cid,S.best[tid+'|'+cid]??Infinity);
 const medalSvg=(i,sz=18)=>i<0?'':`<svg class="medal m${i}" width="${sz}" height="${sz}" viewBox="0 0 20 20" role="img" aria-label="${tr(MEDALS[i].n)}"><path d="M4.5 0h4.2l2.3 6.2H6.8zM15.5 0h-4.2L9 6.2h4.2z" fill="${MEDALS[i].c}" opacity=".5"/><circle cx="10" cy="12.6" r="6.6" fill="${MEDALS[i].c}"/><circle cx="10" cy="12.6" r="4.4" fill="none" stroke="rgba(0,0,0,.3)" stroke-width="1.1"/>${i===0?'<path d="M10 9.6l.9 1.9 2 .2-1.5 1.4.4 2-1.8-1-1.8 1 .4-2-1.5-1.4 2-.2z" fill="rgba(0,0,0,.42)"/>':''}</svg>`;
 function medalTargets(tid,cid){const r=refT(tid,cid);return r?MEDALS.map((m,i)=>({i,n:m.n,t:Math.floor(r*m.f*1000)/1000})):[]}
 function medalCount(){const c=[0,0,0,0];for(const T of TRACKS)for(const C of CATS){if(C.type!==T.type)continue;const m=medalOf(T.id,C.id);if(m>=0)c[m]++}return c}
@@ -24,7 +27,9 @@ function unpackLap(s){try{const o=JSON.parse(s),g=new Int16Array(unb64(o.g).buff
  const tl=new Uint16Array(unb64(o.tl).buffer),vb=unb64(o.vb),N=o.n,tr=new Float32Array(N),v=new Float32Array(N),b=new Float32Array(N);
  for(let i=0;i<N;i++){tr[i]=tl[i]===65535?NaN:tl[i]/100;v[i]=vb[i*2]/2;b[i]=vb[i*2+1]/255}
  return{t:o.t,sec:o.sec,tr,v,b,g:G}}catch(e){return null}}
-function loadRef(key){if(!trk)return null;try{const s=localStorage.getItem(GKEY(key));if(!s)return null;const L=unpackLap(s);return L&&L.tr.length===trk.N&&Math.hypot(L.g.x[0]-trk.px[0],L.g.z[0]-trk.pz[0])<90/* la largada de Mónaco cambió de lugar: un fantasma grabado desde la vieja no sirve */?L:null}catch(e){return null}}
+// la largada (y en tres kartódromos el sentido de giro) pasó a ser la real: un fantasma grabado antes de eso no sirve
+const gSirve=g=>{const d=(i,k)=>Math.hypot(g.x[i]-trk.px[k],g.z[i]-trk.pz[k]);if(d(0,0)>25)return false;for(let i=0;i<g.x.length;i++)if(d(i,0)>45)return(g.x[i]-trk.px[0])*trk.tx[0]+(g.z[i]-trk.pz[0])*trk.tz[0]>0;return false};
+function loadRef(key){if(!trk)return null;try{const s=localStorage.getItem(GKEY(key));if(!s)return null;const L=unpackLap(s);return L&&L.tr.length===trk.N&&gSirve(L.g)?L:null}catch(e){return null}}
 function saveRef(key,L){try{localStorage.setItem(GKEY(key),packLap(L))}catch(e){}}
 
 /* ---------- estado de la sesión ---------- */
@@ -75,12 +80,12 @@ function tmPlayerLap(lt){const k=player,N=trk.N,solo=tmSolo(),inv=solo&&TM.offT>
 // fantasma: copia translúcida de tu mejor vuelta, del mismo auto
 const ghostMat=new THREE.MeshBasicMaterial({color:0xbfe3ff,transparent:true,opacity:.26,depthWrite:false}),ghostMatS=ghostMat.clone();ghostMatS.skinning=true;
 function tmGhostMake(){tmClear();if(SIM||!tmSolo()||!S.set.ghost)return;const m=makeVehicle(player.ci,0xffffff,0xffffff,'',1,true,null);
- m.g.traverse(o=>{if(o.isMesh){o.material=o.isSkinnedMesh?ghostMatS:ghostMat;o.castShadow=o.receiveShadow=false;o.renderOrder=2}});m.g.visible=false;scene.add(m.g);TM.gm=m}
+ m.g.traverse(o=>{if(o.isMesh){if(o.userData.blob){o.visible=false;return}if(o.geometry.userData.base)o.geometry=o.geometry.userData.base;o.material=o.isSkinnedMesh?ghostMatS:ghostMat;o.castShadow=o.receiveShadow=false;o.renderOrder=2}});m.g.visible=false;scene.add(m.g);TM.gm=m}
 function tmFrame(){const m=TM.gm;if(!m)return;const G=TM.gsrc,k=player;if(!G||!k||k.lap<1||k.fin||!['race','done','paused'].includes(state)){m.g.visible=false;return}
  const t=raceT-k.ls-(1-clamp(acc*120,0,1))/120,f=t/.05,i=Math.floor(f),n=G.x.length;if(i<0||i>=n-1){m.g.visible=false;return}
  const a=f-i;let dh=G.h[i+1]-G.h[i];while(dh>Math.PI)dh-=2*Math.PI;while(dh<-Math.PI)dh+=2*Math.PI;
  const x=G.x[i]+(G.x[i+1]-G.x[i])*a,z=G.z[i]+(G.z[i+1]-G.z[i])*a;const N=trk.N;let gi=TM.gi??k.idx??0,bd=1e18;{let bi=gi;for(let q=-6;q<=12;q++){const j=(gi+q+N)%N,ex=x-trk.px[j],ez=z-trk.pz[j],e=ex*ex+ez*ez;if(e<bd){bd=e;bi=j}}if(bd>225)for(let j=0;j<N;j++){const ex=x-trk.px[j],ez=z-trk.pz[j],e=ex*ex+ez*ez;if(e<bd){bd=e;bi=j}}TM.gi=gi=bi}
- m.g.position.set(x,groundAt(gi,x,z),z);m.g.rotation.y=G.h[i]+dh*a;
+ const h=G.h[i]+dh*a,sh=Math.sin(h),ch=Math.cos(h),yf=groundAt(gi,x+sh*1.5,z+ch*1.5),yr=groundAt(gi,x-sh*1.5,z-ch*1.5);m.g.position.set(x,(yf+yr)/2,z);m.g.rotation.set(-Math.atan2(yf-yr,3),h,0,'YXZ');
  const d=Math.hypot(x-k.x,z-k.z);ghostMatS.opacity=ghostMat.opacity=.07+.21*clamp((d-1.5)/7,0,1);m.g.visible=true}
 
 /* ---------- análisis curva por curva ---------- */
@@ -111,7 +116,7 @@ function tmWhy(w){const en=LANG==='en',c='';
  return c+(w.db>6?(en?`You braked ${Math.round(w.db)} m later`:`Frenaste ${Math.round(w.db)} m más tarde`):w.dv>.9?(en?`${kmhD(w.dv)} faster at the apex`:`Pasaste ${kmhD(w.dv)} más rápido por el vértice`):(en?'Better exit':'Mejor salida'))}
 // vuelta modelo: la velocidad límite de cada punto (agarre y frenada, ya en vtFor) acotada además por la aceleración del auto
 function tmModelLap(){if(!player||!trk)return null;const N=trk.N,ds=trk.ds,st=player.st,vt=player.vt,v=new Float32Array(N),b=new Float32Array(N),tr=new Float32Array(N);
- const a0=st.acc*.62;let u=Math.min(vt[0],st.vmax*.8);for(let p=0;p<2;p++)for(let i=0;i<N;i++){u=Math.min(vt[i],Math.sqrt(u*u+2*a0*Math.max(.15,1-u/st.vmax)*ds));v[i]=u}
+ let u=Math.min(vt[0],st.vmax*.8);for(let p=0;p<2;p++)for(let i=0;i<N;i++){u=Math.min(vt[i],Math.min(st.vmax,Math.sqrt(u*u+1.9*accOf(st,u)*ds)));v[i]=u}
  let t=0;for(let i=0;i<N;i++){tr[i]=t;t+=ds/Math.max(3,v[i]);b[i]=v[(i+3)%N]<v[i]-.4?1:0}
  // se lleva al tiempo de referencia del circuito para la categoría (el de la medalla más alta), así la vara es real
  const rf=refT(trk.T.id,CATS[RC.ci].id);if(rf&&isFinite(rf)){const f=rf/t;for(let i=0;i<N;i++){tr[i]*=f;v[i]/=f}t=rf}return{t,tr,v,b}}
@@ -126,7 +131,7 @@ function tmNote(t,cls,sec=2.5){if(SIM)return;TM.note=t;TM.noteT=sec;const n=$('#
 function tmHud(dt){if(TM.noteT>0){TM.noteT-=dt;if(TM.noteT<=0){const n=$('#hNote');if(n)n.className=''}}
  if(player&&player.lap>=1&&!isFinite(player.s1)&&TM.chips[0]&&raceT-player.ls<.5){TM.chips=[0,0,0];tmChips()}}
 function tmTargetUpd(){const tg=$('#hTarget');if(!tg||!RC)return;if(!tmSolo()){tg.textContent='';return}
- const T=trk.T,C=CATS[RC.ci],b=Math.min(S.best[recKey()]??1/0,player&&isFinite(player.best)?player.best:1/0),m=medalIx(b,refT(T.id,C.id)),tg2=medalTargets(T.id,C.id);
+ const T=trk.T,C=CATS[RC.ci],b=Math.min(S.best[recKey()]??1/0,player&&isFinite(player.best)?player.best:1/0),m=medalKy(recKey(),b),tg2=medalTargets(T.id,C.id);
  const nx=m<0?tg2[3]:m>0?tg2[m-1]:null;tg.innerHTML=nx?medalSvg(nx.i,13)+' '+tr(nx.n)+' '+fmt(nx.t):m===0?medalSvg(0,13)+' Rise':''}
 
 /* ================= clasificación =================
@@ -134,7 +139,7 @@ function tmTargetUpd(){const tg=$('#hTarget');if(!tg||!RC)return;if(!tmSolo()){t
    Fórmula Mundial: Q1, Q2 y Q3 con eliminación, como en la máxima categoría (con 22 autos quedan afuera 6 y 6; Q3 es de 10). Cada sesión son dos vueltas lanzadas
    precedidas de un tramo de lanzamiento; los rivales marcan sus tiempos durante la sesión. */
 let QW=null;
-const qFmt=(ci,n)=>CATS[ci].id==='fm'?{ko:true,ses:['Q1','Q2','Q3'],out:(n||fieldN(ci)+1)>=20?[(n||fieldN(ci)+1)-16,6]:[3,3]}:{ko:false,ses:[CATS[ci].type==='kart'?'Cronometrada':'Clasificación']};
+const qFmt=(ci,n)=>CATS[ci].id==='fm'?{ko:true,ses:['Q1','Q2','Q3'],out:(n||fieldN(ci)+1)>=20?[(n||fieldN(ci)+1)-16,6]:(n||fieldN(ci)+1)>=10?[3,3]:[1,1]}:{ko:false,ses:[CATS[ci].type==='kart'?'Cronometrada':'Clasificación']};
 function startWeekend(race){const f=qFmt(race.ci,race.field.length+1);QW={race,f,stage:0,alive:null,grid:[],res:[]};startQuali()}
 function startQuali(){const Q=QW,R=Q.race,ref=refT(TRACKS[R.ti].id,CATS[R.ci].id)||90;
  if(!Q.alive)Q.alive=R.field.map(r=>r.n);
@@ -146,7 +151,7 @@ function qPlace(roll=true){const N=trk.N,ds=trk.ds,mx=Math.round(Math.min(trk.L*
  // se busca la recta que termina en la línea: el auto sale alineado, sin curva por delante
  let b=0;while(b<mx&&Math.abs(trk.k[(N-1-b)%N])<.0035)b++;const back=b>=mn?Math.max(mn,b-Math.round(10/ds)):mx;
  const i=(N-back)%N,j=(i+2)%N;k.x=trk.px[i];k.z=trk.pz[i];k.h=Math.atan2(trk.px[j]-trk.px[i],trk.pz[j]-trk.pz[i]);k.idx=i;k.idx=locate(k);k.d=0;k.prog=k.prog0=k.idx;k.x0=k.x;k.z0=k.z;k.h0=k.h;k.steer=0;
- if(roll){const en=CATS[k.ci].en,vm=k.st.vmax,v=vm*.42;k.vf=v;k.vx=Math.sin(k.h)*v;k.vz=Math.cos(k.h)*v;if(en.gears){const G=en.gears;let g=1;while(g<G&&v>vm*(.3+.7*Math.pow(g/G,.8))*.82)g++;k.gear=g;k.rpm=en.red*v/(vm*(.3+.7*Math.pow(g/G,.8)))}}
+ if(roll){const en=CATS[k.ci].en,vm=k.st.vmax,v=vm*.42;k.vf=v;k.vx=Math.sin(k.h)*v;k.vz=Math.cos(k.h)*v;if(en.gears){const G=en.gears;let g=1;while(g<G&&v>gTop(k.st,g)*.85)g++;k.gear=g;k.rpm=en.red*v/gTop(k.st,g)}}
  syncKart(k,0);camH=k.h}
 function qRows(){const Q=QW,me={n:pilName(),sh:pilShort(),cc:S.pilot.cc,me:true,t:player&&isFinite(player.best)?player.best:1/0};
  const ai=Q.ai.map(a=>({n:a.r.n,sh:a.r.sh,cc:a.r.cc,c1:a.r.c1,t:raceT>=a.at||state==='results'?a.t:1/0}));
@@ -168,7 +173,10 @@ function qFinish(){const Q=QW,rows=qRows(),ko=Q.f.ko&&Q.stage<2,out=ko?Q.f.out[Q
 function qSimRest(){const Q=QW,R=Q.race,ref=refT(TRACKS[R.ti].id,CATS[R.ci].id)||90;
  while(Q.stage<2){Q.stage++;const fld=R.field.filter(r=>Q.alive.includes(r.n)).map(r=>{const s=aiLvl(r,R);return{n:r.n,t:lapModel(ref,s.sk,s.lv)*(1+((rnd()+rnd()+rnd())/3-.5)*.012)}}).sort((a,b)=>a.t-b.t);
   if(Q.stage<2){const cut=fld.length-Q.f.out[Q.stage];Q.grid=fld.slice(cut).map(x=>x.n).concat(Q.grid);Q.alive=fld.slice(0,cut).map(x=>x.n)}else Q.grid=fld.map(x=>x.n).concat(Q.grid)}}
-function qToRace(){const Q=QW;const g=Q.grid.slice();QW=null;if(Q.race.mode==='career'&&Q.race.ses){wkQDone(g);return}startRace(Object.assign({},Q.race,{grid:g,qres:Q.res}))}
+// saltar lo que queda de la clasificación: si ya marcaste un tiempo vale ese; si no, tu lugar sale de la dificultad, igual que con la clasificación apagada
+const qSkipP=()=>{const Q=QW,t=player&&isFinite(player.best)?player.best:0;return t?Q.ai.filter(a=>a.t<t).length:Math.min(difGrid(Q.race.field.length+1),Q.ai.length)};
+function qSkip(){const Q=QW;if(!Q)return;const p=qSkipP(),v=Q.ai.slice().sort((a,b)=>a.t-b.t).map(a=>a.r.n);v.splice(p,0,'me');Q.grid=v.concat(Q.grid);qToRace()}
+function qToRace(){const Q=QW;if(!Q)return;const g=Q.grid.slice();QW=null;if(Q.race.mode==='career'&&Q.race.ses){wkQDone(g);return}startRace(Object.assign({},Q.race,{grid:g,qres:Q.res}))}
 
 /* ---------- análisis en la pantalla de resultados ---------- */
 function tmAnaHTML(){const en=LANG==='en',B=TM.best,key=recKey();let h='';
@@ -190,11 +198,16 @@ function tmAnaHTML(){const en=LANG==='en',B=TM.best,key=recKey();let h='';
  if(A&&A.length){const L2=A.slice().sort((a,b)=>Math.abs(b.d)-Math.abs(a.d)).slice(0,5),mx=Math.max(.05,...L2.map(x=>Math.abs(x.d)));
   h+=`<p class="anote">${lbl}</p>`+L2.map(w=>{const p=Math.min(50,Math.abs(w.d)/mx*50),lost=w.d>0;return`<div class="cn"><b>${en?'Turn':'Curva'} ${w.n}</b><div class="bar"><i style="${lost?`left:50%;width:${p}%;background:#ff6a52`:`right:50%;width:${p}%;background:#33e07a`}"></i></div><em>${(lost?'+':'−')+decT(Math.abs(w.d),2)}</em><small>${tmWhy(w)}</small></div>`}).join('')}
  else h+=`<p class="anote">${en?'No corner data yet: drive through at least one corner to see where you gain and lose time.':'Todavía no hay datos de curvas: pasá por lo menos una curva para ver dónde ganás y dónde perdés tiempo.'}</p>`;
- const T=trk.T,C=CATS[RC.ci],tg=medalTargets(T.id,C.id),bb=S.best[key]??1/0,m=medalIx(bb,refT(T.id,C.id));
+ const T=trk.T,C=CATS[RC.ci],tg=medalTargets(T.id,C.id),bb=S.best[key]??1/0,m=medalKy(key,bb);
  if(tg.length)h+=`<h3>${en?'Medals':'Medallas'}</h3><div class="mdl">`+tg.map(x=>`<div class="${m>=0&&m<=x.i?'got':''}">${medalSvg(x.i,16)}<b>${tr(x.n)}</b>${fmt(x.t)}</div>`).join('')+'</div>';
  return h}
+// pestaña de los comisarios: solo en carreras, con la cantidad de decisiones
+function rTabCom(on){const b=$('#rTabs [data-rt="2"]');b.hidden=!on;if(on){const n=comFilas().length;b.innerHTML=L({es:'Comisarios',en:'Stewards'})+(n?`<i>${n}</i>`:'')}}
+const rTabN=()=>$$('#rTabs .rtab').filter(b=>!b.hidden).length,rTabI=()=>$$('#rTabs .rtab').findIndex(b=>b.classList.contains('on'));
 function rTab(i){const t0=$('#rTabs .rtab');if(t0)t0.textContent=L({es:'Clasificación',en:'Results'});// «Clasificación» suelta se traduce como la sesión del sábado
- const o=$('#rTabs .on'),q=$$('#rTabs .rtab');q.forEach((b,j)=>b.classList.toggle('on',j===i));SOFT.tabs(o,q[i]);$('#rTbl').hidden=i!==0;$('#rAna').hidden=i!==1;if(i===1)$('#rAna').innerHTML=tmAnaHTML();if(i===0)requestAnimationFrame(rShowMe)}
+ const o=$('#rTabs .on'),q=$$('#rTabs .rtab');q.forEach((b,j)=>b.classList.toggle('on',j===i));SOFT.tabs(o,q[i]);$('#rTbl').hidden=i!==0;$('#rAna').hidden=i!==1;$('#rCom').hidden=i!==2;if(i===1)$('#rAna').innerHTML=tmAnaHTML();if(i===2)$('#rCom').innerHTML=comHTML();if(i===0)requestAnimationFrame(()=>{rCabe();rShowMe()})}
+// si un nombre no entra (nombre largo más la marca de sanción): primero se juntan las columnas y, si no alcanza, toda la tabla pasa al apellido, como en la tele
+function rCabe(){const t=$('#rTbl');if(!t||t.hidden)return;const no=()=>[...t.querySelectorAll('tbody td:nth-child(2)')].some(d=>d.scrollWidth>d.clientWidth+1);t.classList.remove('ap','cor');if(no()){t.classList.add('ap');if(no())t.classList.add('cor')}}
 // al abrir la clasificación, tu fila queda a la vista (centrada si la tabla se desplaza)
 function rShowMe(){const t=$('#rTbl'),m=t&&t.querySelector('tr.me');if(!m||t.hidden)return;const th=t.querySelector('th'),rows=[...t.querySelectorAll('tbody tr')],R=e=>typeof lrect==='function'?lrect(e):e.getBoundingClientRect();/* con el celular vertical el juego se dibuja girado: medir en el sistema de la página, no de la pantalla */
  t.style.maxHeight='';t.scrollTop=0;if(!th||t.scrollHeight<=t.clientHeight+1)return;const sc=R(t).height/(t.offsetHeight||1)||1;
@@ -203,4 +216,4 @@ function rShowMe(){const t=$('#rTbl'),m=t&&t.querySelector('tr.me');if(!m||t.hid
  // tu fila al centro, en filas enteras; al final se corrige lo que falte para que la primera fila arranque justo debajo del encabezado
  const top=R(th).bottom,rh=R(m).height/sc||1,h=(top-R(t).top)/sc-t.clientTop,want=m.offsetTop-h-(t.clientHeight-h)/2+rh/2;t.scrollTop=Math.max(0,Math.round(want/rh)*rh);
  const f=rows.find(q=>R(q).bottom>top+.5);if(f){const d=(R(f).top-top)/sc;if(Math.abs(d)>.5)t.scrollTop+=d}}
-addEventListener('resize',()=>{const t=$('#rTbl');if(t&&!t.hidden&&t.offsetParent)setTimeout(rShowMe,120)});
+addEventListener('resize',()=>{const t=$('#rTbl');if(t&&!t.hidden&&t.offsetParent)setTimeout(()=>{rCabe();rShowMe()},120)});

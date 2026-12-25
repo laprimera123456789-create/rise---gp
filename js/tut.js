@@ -63,7 +63,7 @@ function tutText(st,d){
   :d==='touch'?L({es:'Tocá el botón de la cámara, arriba a la derecha. La vista que elijas queda guardada.',en:'Tap the camera button at the top right. The view you pick is saved.'})
   :L({es:'Apretá C o tocá el botón de la cámara, arriba a la derecha. La vista que elijas queda guardada.',en:'Press C or click the camera button at the top right. The view you pick is saved.'})];
  if(st==='lap')return[L({es:'Llegá a la meta',en:'Reach the finish line'}),L({es:'Seguí la pista hasta cruzar la línea de llegada. Si te salís, volvé al asfalto.',en:'Follow the track until you cross the finish line. If you go off, get back on the tarmac.'})];
- return[L({es:'¡Listo!',en:'All set!'}),L({es:'Ya sabés lo básico. Los controles, la cámara y las ayudas se cambian en Ajustes.',en:'You know the basics. Controls, camera and assists are in Settings.'})]}
+ return[L({es:'¡Listo!',en:'All set!'}),L({es:'¿La dirección quedó dura o muy sensible? Cambiá la sensibilidad en Ajustes, en Controles. La cámara y las ayudas también se cambian en Ajustes.',en:'Steering too heavy or too sensitive? Change the sensitivity in Settings, under Controls. Camera and assists are in Settings too.'})]}
 function tutHiEl(st,d){if(st==='cam')return d==='pad'?null:$('#camB');if(d!=='touch')return null;
  if(st==='gas')return S.set.auto?null:$('#pGas');if(st==='steer')return $(tutSteerSel());if(st==='brake')return $('#pBrk');return null}
 function tutBar(p){const b=TUT.box;if(!b)return;const w=b.querySelector('.tbb');w.style.visibility=p===null?'hidden':'';if(p!==null)w.firstElementChild.style.width=(clamp(p,0,1)*100).toFixed(1)+'%'}

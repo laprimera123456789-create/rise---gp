@@ -19,11 +19,11 @@ function festBuild(){festClear();const F=FEST;if(SIM||!RC||!trk||!CUE.ok||['tt',
  const W=trk.W,pit=trk.pit;let o,s;if(pit){o=W/2+PBX.wall+.25;F.at=pit.at}else{const g=festSide();if(!g)return;o=g.o;F.at=g.at}
  const sq=(pit?FS_F:FS_K).slice(0,Math.min((S.set.q|0)>2?8:99,FNU[RC.ci]??6)),n=sq.length,h=i=>((i*.6180339+.37)%1);let b=pit?3.8:2.4;
  for(let i=0;i<n;i++){const c=sq[i],lo=c==='l'||c==='m',p=F.at(b,o),u=h(i),v=h(i*3+5),e=(pit?.62:.7)+v*.09;
-  F.P.push({c,lo,b,x:p.x,z:p.z,yw:Math.atan2(-p.nx,-p.nz)+(u-.5)*.16,sc:.965+u*.065,o:v,f:1.55+u*.55,s:h(i*2+1)<.5?1:-1,k:pit?1:0,q:h(i*7+2)*.98+(h(i*5+1)<(pit?.3:.55)?1:pit&&h(i*11+4)<.28?2:0)});
+  F.P.push({c,lo,b,x:p.x,z:p.z,y:trk.E(p.x,p.z),g:trk.grad(p.x,p.z,.6),yw:Math.atan2(-p.nx,-p.nz)+(u-.5)*.16,sc:.965+u*.065,o:v,f:1.55+u*.55,s:h(i*2+1)<.5?1:-1,k:pit?1:0,q:h(i*7+2)*.98+(h(i*5+1)<(pit?.3:.55)?1:pit&&h(i*11+4)<.28?2:0)});
   // separación real entre hombros: por adentro de una curva, el metro de la pista queda más corto
   for(let j=0;j<40;j++){b+=.05;const q=F.at(b,o);if(Math.hypot(q.x-p.x,q.z-p.z)>=e)break}}
- const m=F.at((b+(pit?3.8:2.4))/2-.3,o);F.x=m.x;F.z=m.z;F.o=o;F.hw=Math.hypot(F.P[n-1].x-F.P[0].x,F.P[n-1].z-F.P[0].z)/2;
- const tx=F.tx=CUE.huesos(n),grp=F.grp=new THREE.Group(),mk=(l,b,lam)=>{const m=CUE.mat({tex:tx,b,lam,team:1,civ:1});if(!lam)vehIbl(m);const o=CUE.lote(CUE.civ[l],m,n);grp.add(o);return o};
+ const m=F.at((b+(pit?3.8:2.4))/2-.3,o);F.x=m.x;F.z=m.z;F.y=trk.E(m.x,m.z);F.o=o;F.hw=Math.hypot(F.P[n-1].x-F.P[0].x,F.P[n-1].z-F.P[0].z)/2;
+ const[gx,gz]=trk.grad(m.x,m.z,3),gp={value:new THREE.Vector3(gx,gz,F.y-gx*m.x-gz*m.z)},tx=F.tx=CUE.huesos(n),grp=F.grp=new THREE.Group(),mk=(l,b,lam)=>{const m=CUE.mat({tex:tx,b,lam,team:1,civ:1});if(!lam)vehIbl(m).userData.gp=gp;const o=CUE.lote(CUE.civ[l],m,n);grp.add(o);return o};
  F.D=[mk(0,4),mk(1,3),mk(2,2,true)];
  F.S=[[1,3],[2,2]].map(([l,b])=>{const s=CUE.lote(CUE.civ[l],new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false}),n,CUE.matS({tex:tx,b,civ:1}));s.receiveShadow=false;s.onBeforeRender=()=>{s.userData.n=s.geometry.instanceCount;s.geometry.instanceCount=0};s.onAfterRender=()=>{s.geometry.instanceCount=s.userData.n};grp.add(s);return s});
  // sombra de contacto de los pies: en el muro, o en el pasto de atrás de las cubiertas
@@ -80,13 +80,13 @@ function festUpdate(dt){const F=FEST;if(!F.grp)return;F.f++;
  const vis=F.grp.visible=dc<300*Math.max(1,zf)&&(al>-9||dc<9);if(!vis)return;
  // poses: de cerca, todos; un poco más lejos, la mitad por cuadro; lejos, un tercio
  const d=F.tx.image.data,st=dc<26*zf||dt===0?1:dc<90*zf?2:3,kx=k.x,kz=k.z,n=F.P.length;
- for(let i=0;i<n;i++){if((i+F.f)%st&&F.ini)continue;const P=F.P[i],c=Math.cos(P.yw),s=Math.sin(P.yw),X=kx-P.x,Z=kz-P.z;festPose(P,F.t,F.e*(.9+.1*Math.sin(F.t*.8+P.o*6)),(c*X-s*Z)/P.sc,.6/P.sc,(s*X+c*Z)/P.sc);CUE.put(d,i);CUE.ojos(d,i,F.t,P.o);
+ for(let i=0;i<n;i++){if((i+F.f)%st&&F.ini)continue;const P=F.P[i],c=Math.cos(P.yw),s=Math.sin(P.yw),X=kx-P.x,Z=kz-P.z;festPose(P,F.t,F.e*(.9+.1*Math.sin(F.t*.8+P.o*6)),(c*X-s*Z)/P.sc,(.6+(k.gy||0)-P.y)/P.sc,(s*X+c*Z)/P.sc);CUE.put(d,i);CUE.ojos(d,i,F.t,P.o);
   // los trepados tienen los pies en un caño: ahí no hay piso donde haga sombra
   if(!P.k)CUE.huella(F.hA,i);else if(P.lo){CUE.move(0,-FE.wall/P.sc,0);CUE.huella(F.hA,i);F.hA[i*32+31]*=.6}}
  F.ini=1;F.tx.needsUpdate=true;festDraw(dc,zf)}
-function festDraw(dc,zf){const F=FEST,q=S.set.q|0,R0=[4.6,3.8,3,1.6][q]*zf,R1=[15,13,11,7][q]*zf,cx=cam.position.x,cz=cam.position.z,cy=cam.position.y-(trk.pit?3:1),sx=sun.target.position.x,sz=sun.target.position.z,sr=q<3?shBox*1.15+1.2:0,sd=[46,36,24,0][q]*Math.max(1,zf),all=[...F.D,...F.S];
+function festDraw(dc,zf){const F=FEST,q=S.set.q|0,R0=[4.6,3.8,3,1.6][q]*zf,R1=[15,13,11,7][q]*zf,cx=cam.position.x,cz=cam.position.z,cy=cam.position.y-F.y-(trk.pit?3:1),sx=sun.target.position.x,sz=sun.target.position.z,sr=q<3?shBox*1.15+1.2:0,sd=[46,36,24,0][q]*Math.max(1,zf),all=[...F.D,...F.S];
  for(const o of all)o.geometry.instanceCount=0;APY.abre(F.ap);
- F.P.forEach((P,i)=>{const d=Math.hypot(P.x-cx,P.z-cz,cy),fy=P.k?0:FE_G;if(d<60*zf&&(!P.k||P.lo))APY.gente(F.ap,F.hA,i,P.x,(P.k?FE.wall:fy)+.008,P.z,P.yw,P.sc);CUE.pon(d<R0?F.D[0]:d<R1?F.D[1]:F.D[2],P.x,fy,P.z,P.yw,i,P.sc,F.hc,F.col,F.co2,P.q);if(d<sd&&Math.hypot(P.x-sx,P.z-sz)<sr)CUE.pon(d<R0?F.S[0]:F.S[1],P.x,fy,P.z,P.yw,i,P.sc,0,F.col,F.co2,P.q)});
+ F.P.forEach((P,i)=>{const d=Math.hypot(P.x-cx,P.z-cz,cy),fy=P.y+(P.k?0:FE_G);if(d<60*zf&&(!P.k||P.lo))APY.gente(F.ap,F.hA,i,P.x,(P.k?P.y+FE.wall:fy)+.008,P.z,P.yw,P.sc,1,P.g[0],P.g[1]);CUE.pon(d<R0?F.D[0]:d<R1?F.D[1]:F.D[2],P.x,fy,P.z,P.yw,i,P.sc,F.hc,F.col,F.co2,P.q);if(d<sd&&Math.hypot(P.x-sx,P.z-sz)<sr)CUE.pon(d<R0?F.S[0]:F.S[1],P.x,fy,P.z,P.yw,i,P.sc,0,F.col,F.co2,P.q)});
  APY.cierra(F.ap);for(const o of all)CUE.cierra(o)}
 // compila y sube todo durante la largada: así no hay tirón cuando aparecen
 function festWarm(on){const F=FEST;if(!F.grp)return;ganWarm(on);if(on){if(!F.col){F.col=C(0xffffff);F.co2=C(0x808080)}F.grp.visible=true;for(const o of[...F.D,...F.S]){o.geometry.instanceCount=0;CUE.pon(o,F.x,-60,F.z,0,0,1,0,F.col,F.co2);CUE.cierra(o)}APY.abre(F.ap);APY.pon(F.ap,F.x,-60,F.z,0,1,1,0,1,1);APY.cierra(F.ap)}else{F.grp.visible=false;for(const o of[...F.D,...F.S,F.ap])o.geometry.instanceCount=0}}

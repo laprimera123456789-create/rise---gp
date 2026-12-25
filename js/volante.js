@@ -62,7 +62,7 @@ const VS={key:'',pos:1,n:1,gap:'',pt:0};
 // qué se ve ahora: marcha, velocidad, vuelta, posición, tiempos, gomas, freno y acelerador, y los avisos (límite de boxes, VSC, DRS)
 function volPos(k,now){if(now-VS.pt>400||VS.pt>now){VS.pt=now;const rk=ranking(),i=rk.indexOf(k);VS.pos=i+1;VS.n=rk.length;VS.gap=i>0&&rk[i-1]&&state==='race'?'+'+decT(Math.max(0,(rk[i-1].prog-k.prog)*trk.ds/(k.st.vmax*.72)),1):i===0&&rk[1]&&state==='race'?'-'+decT(Math.max(0,(k.prog-rk[1].prog)*trk.ds/(k.st.vmax*.72)),1):''}}
 const volT=x=>{const m=Math.floor(x/60),s=x-m*60;return m+':'+(s<9.95?'0':'')+s.toFixed(1)};
-function volTick(V,k){V.at();const en=CATS[k.ci].en,now=performance.now(),f=clamp((k.rpm-en.red*.55)/(en.red*.42),0,1),n=Math.round(f*15),cut=n>=15&&(now/70|0)%2,pit=!!k.pitPh,vsc=typeof VSC!=='undefined'&&VSC.on,bl=(now/260|0)%2,
+function volTick(V,k){V.at();const en=CATS[k.ci].en,now=performance.now(),f=clamp((k.rpm-en.red*.78)/(en.red*.18),0,1),n=Math.round(f*15),cut=n>=15&&(now/70|0)%2,pit=!!k.pitPh,vsc=typeof VSC!=='undefined'&&VSC.on,bl=(now/260|0)%2,
   sp=Math.round(Math.abs(k.vf)*3.6*(S.set.unit?.6214:1)),gr=k.gear<0?'R':k.gear===0?'N':String(k.gear),th=Math.round(clamp(k.thr||0,0,1)*20),br=Math.round(clamp(k.brkIn||0,0,1)*20),tw=k.tw!=null?Math.round((1-k.tw)*100):100,
   T=state==='countdown'||k.lap<1?0:k.fin?k.lt||0:raceT-k.ls,dr=k.drsOn?2:k.drsAv?1:0;
  volPos(k,now);

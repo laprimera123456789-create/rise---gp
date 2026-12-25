@@ -25,5 +25,5 @@ function fxTune(night){fxNight=!!night;if(fxNight)fxEnsure();if(!FX)return;FX.bl
 // compila los materiales nuevos y dibuja un cuadro mientras la pantalla está en negro: el tirón de armar shaders
 // (en un celular, de un cuarto de segundo a más de uno) pasa dentro del fundido y no en la primera curva
 function warmGPU(){try{drawScene()}catch(e){if(window.errNote)errNote(e,'gpu')}}
-function drawScene(){const sc=window.stuScene?stuScene():scene,e=R.toneMappingExposure;const st=sc!==scene;IBLD.value=st?1:.35;PAINTK.value=st?PAINTS.k:.58;PAINTE.value=st?PAINTS.e:.6;if(sc!==scene)R.toneMappingExposure=STU.exp;
- if(FX&&fxState==='on'&&fxWanted()){FX.comp.passes[0].scene=sc;FX.comp.render()}else R.render(sc,cam);R.toneMappingExposure=e}
+function drawScene(){const sc=window.stuScene?stuScene():scene,e=R.toneMappingExposure;const st=sc!==scene,sw=SOM.h.w;if(st)SOM.h.w=0;IBLD.value=st?1:.35;PAINTK.value=st?PAINTS.k:.58;PAINTE.value=st?PAINTS.e:.6;if(sc!==scene)R.toneMappingExposure=STU.exp;
+ if(FX&&fxState==='on'&&fxWanted()){FX.comp.passes[0].scene=sc;FX.comp.render()}else R.render(sc,cam);R.toneMappingExposure=e;SOM.h.w=sw}

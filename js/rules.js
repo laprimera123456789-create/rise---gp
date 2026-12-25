@@ -28,14 +28,14 @@ function vscHud(){const e=document.getElementById('hVsc');if(e)e.classList.toggl
 const tlLevel=()=>RC&&(RC.mode==='race'||RC.mode==='career')?(S.set.tl??1):0;
 function tlCheck(k,dt){const lv=tlLevel();if(!lv||state!=='race'||k.pitPh||k.fin||k.lap<1)return;
  const ad=Math.abs(k.d),hw=k.T.type==='kart'?.62:.95,out=lv===2?ad>trk.W/2+hw+.12:k.off,back=ad<trk.W/2+(lv===2?hw:.3),v=Math.abs(k.vf);
- if(!k.tlx){if(out&&v>9){k.tlx={t:0,v0:v,gv:false}}return}
+ if(!k.tlx){if(out&&v>9){k.tlx={t:0,v0:v,gv:false,em:raceT-(k.gT??-9)<2.5/* lo sacaron de un golpe: no cuenta */}}return}
  const x=k.tlx;x.t+=dt;if(k.gv)x.gv=true;
- if(back){k.tlx=null;if(x.t>=.25&&!x.gv&&v>x.v0*.6)tlStrike(k)}
+ if(back){k.tlx=null;if(x.t>=.25&&!x.gv&&!x.em&&v>x.v0*.6)tlStrike(k)}
  else if(x.t>6)k.tlx=null}
 function tlStrike(k){k.tlN=(k.tlN||0)+1;k.tlInv=true;const n=k.tlN;
- if(n>=4)k.tlPen=(k.tlPen||0)+5;
+ if(n>=4)penPon(k,{t:'tl',s:5});
  if(k!==player||SIM)return;
  if(n<3)flash(L({es:`Límites de pista: advertencia ${n} de 3`,en:`Track limits: warning ${n} of 3`}),1700,true);
  else if(n===3)flash(L({es:'Bandera blanca y negra: una más y son 5 s',en:'Black and white flag: one more is 5 s'}),2200,true);
- else flash(L({es:`Penalización de 5 s por límites de pista (${k.tlPen} s)`,en:`5 s penalty for track limits (${k.tlPen} s)`}),2200,true);
+ else{const q=(n-3)*5;flash(L({es:`Penalización de 5 s por límites de pista`,en:`5 s penalty for track limits`})+(q>5?L({es:` (ya son ${q} s)`,en:` (${q} s so far)`}):''),2200,true)}
  vib(40)}

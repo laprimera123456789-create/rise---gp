@@ -17,7 +17,7 @@ function lenTanda(f,cx,A){const n=Math.round(14+f*24+lenR(0,6)),ox=A*(.5+cx*.22)
  const m=Math.round(f*16);for(let i=0;i<m;i++){const an=lenR(0,6.28),d=lenR(.16,.62),v=lenR(.7,1.7);lenGota(ox+Math.cos(an)*d*A*.8,oy+Math.sin(an)*d,lenR(.0035,.0075),{f:6,ry:1,de:lenR(0,.22),vx:Math.cos(an)*v,vy:Math.sin(an)*v,a:an-Math.PI/2+Math.PI*0,e:lenR(3.5,8),L:lenR(.12,.30)})}}
 // auto de adelante que está tirando agua: fuerza y lado
 function lenAdelante(){let f=0,s=0;const k=player,sh=Math.sin(k.h),ch=Math.cos(k.h);for(const o of karts){if(o===k||!o.m.g.visible)continue;const dx=o.m.g.position.x-k.m.g.position.x,dz=o.m.g.position.z-k.m.g.position.z,ad=dx*sh+dz*ch,la=dx*ch-dz*sh;
-  if(ad<4||ad>48||Math.abs(la)>4)continue;const q=(1-ad/48)*(1-Math.abs(la)/4)*Math.min(1,Math.abs(o.vf||0)/38);if(q>f){f=q;s=clamp(-la/3,-1,1)}}return[f,s]}
+  if(ad<4||ad>48||Math.abs(la)>4)continue;const q=(1-ad/48)*(1-Math.abs(la)/4)*Math.min(1,Math.abs(o.vf||0)/38)*tunW(o);if(q>f){f=q;s=clamp(-la/3,-1,1)}}return[f,s]}
 function lenTick(dt,lluvia,A,ag=1){const V=Math.abs(player.vf||0),air=Math.min(1.25,(V/62)**2),[f0,sa]=lenAdelante(),fa=f0*Math.min(1,ag*1.4);
  LEN.esp-=dt*(1+fa*1.6);if(LEN.esp<=0&&(lluvia>.05||fa>.08)){const f=Math.max(fa,.16*lluvia+lenR(0,.14));lenTanda(f,fa>.1?sa:lenR(-.6,.6),A);LEN.esp=lenR(2.6,4.8)-1.3*fa}
  for(let i=LEN.g.length-1;i>=0;i--){const g=LEN.g[i];if(g.de>0){g.de-=dt;continue}g.t+=dt;

@@ -44,13 +44,16 @@ function cliPlan(cfg){cliCero();if(['tt','quali','prac','preview'].includes(cfg.
    8 % más lenta en húmedo y 12 % en mojado con el neumático correcto; con lisas en mojado se pierde el doble */
 const cliGt=(tc,a)=>tc===3?(a<.35?lerp(.88,.84,a/.35):.84-.24*sstep(.35,1.1,a)):tc===4?(a<.35?lerp(.8,.815,a/.35):lerp(.815,.71,(a-.35)/.65)):1-.55*sstep(.04,.62,a);
 const cliTc=k=>RC&&RC.pit?k.tc:CLI.dec?4:0;
-function cliG(k){if(!CLI.on)return 1;const a=CLI.ag;let g=cliGt(cliTc(k),a);if(a>.15&&k.kerb)g*=1-.14*Math.min(1,a*1.4);return g}
+// agua debajo de cada auto respecto de la que hay a cielo abierto: en el túnel no llueve y queda solo la que meten las gomas por la huella
+function tunW(k){const T=trk&&trk.tun;if(!T||k.idx<T[0]||k.idx>T[1])return 1;return tunAgua((k.idx-T[0])*trk.ds,(T[1]-T[0])*trk.ds,(k.d||0)-trk.lo[k.idx])}
+const cliAgK=k=>CLI.ag&&CLI.ag*tunW(k);
+function cliG(k,todo){if(!CLI.on)return 1;const a=todo?CLI.ag:cliAgK(k);let g=cliGt(cliTc(k),a);if(a>.15&&k.kerb)g*=1-.14*Math.min(1,a*1.4);return g}
 // tracción al salir despacio: con agua las ruedas patinan; a más velocidad deja de limitar
-const cliTr=(k,sp,g)=>CLI.on&&CLI.ag>.04?Math.min(1,g*1.08+.6*sp/k.st.vmax):1;
+const cliTr=(k,sp,g)=>CLI.on&&cliAgK(k)>.04?Math.min(1,g*1.08+.6*sp/k.st.vmax):1;
 // la goma de agua sobre pista seca se destruye; la lisa sobre agua casi no se gasta
 const cliUso=k=>!CLI.on?1:k.tc>2?1+4*(1-clamp(CLI.ag/.22,0,1)):1-.5*Math.min(1,CLI.ag*2);
 // los rivales (y la línea de frenada del jugador) calculan sus velocidades con el agarre del momento
-function cliVt(k){const q=Math.round(cliG(k)/.04)*.04,o=k.vq??1;if(Math.abs(q-o)<.02)return;k.vq=q;const s=k.st,bf=k.ai&&k!==player?DIF().bf:.8;k.vt=q>.98?vtFor(s,bf):vtFor(Object.assign({},s,{lat:s.lat*q,df:s.df*q,brk:s.brk*q}),bf);
+function cliVt(k){const q=Math.round(cliG(k,1)/.04)*.04,o=k.vq??1;if(Math.abs(q-o)<.02)return;k.vq=q;const s=k.st,bf=k.ai&&k!==player?DIF().bf:.8;k.vt=q>.98?vtFor(s,bf):vtFor(Object.assign({},s,{lat:s.lat*q,df:s.df*q,brk:s.brk*q}),bf);
  if(k===player&&!SIM&&trk.lineMesh)paintLine(q>.98?s:Object.assign({},s,{lat:s.lat*q,df:s.df*q,brk:s.brk*q}))}
 /* ---- neumáticos en la Fórmula Mundial: 3 = intermedia, 4 = lluvia ----
    La cuenta es la de un muro de boxes: con el pronóstico del agua y lo que pierde cada goma en este circuito se busca el plan más rápido de acá a la
@@ -129,6 +132,7 @@ function cliRadio(){const k=player,a=CLI.ag,ll=CLI.ll,t=raceT,f=x=>cliLl(t+x),A=
  if(a>.2&&t>12&&ll>.2&&f(55)<.04)cliDice('baja',()=>L({es:'Parece que en un ratito para de llover.',en:'Looks like the rain stops in a little while.'})+(P&&k.tc>2?L({es:' Cuidá las gomas: con poca agua se recalientan.',en:' Look after the tyres: they overheat when the water goes.'}):''),1,null,()=>CLI.ll>.1);
  if(ll>.72&&CLI.tll<.62)cliDice('mas',()=>P&&k.tc===4?L({es:'Llueve más fuerte y ya tenés las de lluvia: quedate en pista. Guiate por la luz roja del de adelante.',en:'Heavier rain and you already have full wets: stay out. Follow the red light ahead.'}):L({es:'Ahora llueve más fuerte. Si no ves, guiate por la luz roja del de adelante.',en:'It is raining harder. If you cannot see, follow the red light ahead.'}),2,{es:'Llueve más fuerte',en:'Raining harder'},()=>CLI.ll>.55);
  if(k.st.drs){if(CLI.sd&&!A.d0){if(t<8)A.d0=t;else cliDice('d0',()=>L({es:'Dirección de carrera deshabilitó el DRS por la lluvia: ahora se pasa en la frenada.',en:'Race control has disabled DRS because of the rain: overtake under braking now.'}),2,null,()=>CLI.sd)}else if(!CLI.sd&&A.d0)cliDice('d1',()=>L({es:'El DRS está habilitado otra vez.',en:'DRS is enabled again.'}),1,null,()=>!CLI.sd)}
+ if(trk.tun&&a>.25&&!A.tun){const d=(trk.tun[0]-k.idx)*trk.ds;if(d>90&&d<330)cliDice('tun',()=>L({es:'En el túnel no llueve y el piso está casi seco: ahí tenés más agarre. A la salida volvés al agua: frená antes para la chicana.',en:'No rain in the tunnel and the road is nearly dry: more grip in there. At the exit you are back in the wet: brake earlier for the chicane.'}),1,{es:'Túnel casi seco: a la salida frená antes',en:'Tunnel nearly dry: brake earlier at the exit'},()=>k.idx<trk.tun[1]-90/trk.ds&&CLI.ag>.2)}
  if(ll>.2)A.hubo=1;if(A.hubo&&ll<.05&&a>.2)cliDice('paro',()=>L({es:'Paró de llover. La pista va a ir secándose.',en:'The rain has stopped. The track will start drying.'})+(P&&k.tc>2&&!k.pitReq&&!cliMal(k)?L({es:' Te aviso cuándo cambiar.',en:' I will tell you when to change.'}):''),2,{es:'Paró de llover',en:'The rain has stopped'},()=>CLI.ll<.12);
  CLI.tll+=clamp(ll-CLI.tll,-.02,.02);
  // qué goma va: solo si se gana tiempo de verdad y todavía se llega a la entrada de esta vuelta. Dos avisos por decisión, en vueltas distintas
@@ -153,11 +157,11 @@ function cliFocos(){const on=!!(trk&&trk.night&&trk.focos&&trk.focos.length&&CLI
  if(FOC.t!==trk){FOC.t=trk;if(FOC.me){scene.remove(FOC.me);FOC.me.geometry.dispose()}const F=trk.focos,n=F.length/3,g=new THREE.BufferGeometry(),P=new Float32Array(n*12),U=new Float32Array(n*8),I=[];
   for(let i=0;i<n;i++){for(let j=0;j<4;j++){P.set([F[i*3],F[i*3+1],F[i*3+2]],(i*4+j)*3);U.set([j===1||j===2?1:-1,j>1?1:0],(i*4+j)*2)}I.push(i*4,i*4+1,i*4+2,i*4,i*4+2,i*4+3)}
   g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('uv',new THREE.BufferAttribute(U,2));g.setIndex(I);
-  FOC.m=FOC.m||new THREE.ShaderMaterial({blending:THREE.AdditiveBlending,depthWrite:false,depthFunc:THREE.GreaterDepth,side:THREE.DoubleSide,uniforms:{uAg:CINE.wet,tM:{value:texMacro}},
-   vertexShader:`varying vec2 vU;varying vec3 vP;varying float vD;void main(){vU=uv;vec3 c=cameraPosition,p=position;vec2 a=normalize(p.xz-c.xz);vD=distance(p.xz,c.xz);float H=p.y;p.xz+=vec2(-a.y,a.x)*uv.x*(1.5+vD*.016);p.y=-mix(H*.10,H*2.6,uv.y);vP=p;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
-   fragmentShader:`uniform float uAg;uniform sampler2D tM;varying vec2 vU;varying vec3 vP;varying float vD;void main(){vec3 c=cameraPosition;vec2 q=mix(c.xz,vP.xz,c.y/(c.y-vP.y));
+  FOC.m=FOC.m||new THREE.ShaderMaterial({blending:THREE.AdditiveBlending,depthWrite:false,depthFunc:THREE.GreaterDepth,side:THREE.DoubleSide,uniforms:{uAg:CINE.wet,tM:{value:texMacro},uGy:{value:0}},
+   vertexShader:`uniform float uGy;varying vec2 vU;varying vec3 vP;varying float vD;void main(){vU=uv;vec3 c=cameraPosition,p=position;vec2 a=normalize(p.xz-c.xz);vD=distance(p.xz,c.xz);float H=p.y-uGy;p.xz+=vec2(-a.y,a.x)*uv.x*(1.5+vD*.016);p.y=uGy-mix(H*.10,H*2.6,uv.y);vP=p;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+   fragmentShader:`uniform float uAg,uGy;uniform sampler2D tM;varying vec2 vU;varying vec3 vP;varying float vD;void main(){vec3 c=cameraPosition;vec2 q=mix(c.xz,vP.xz,(c.y-uGy)/(c.y-vP.y));
     float n=texture2D(tM,q*.11).r,b=texture2D(tM,q*.0037+.31).r,x=vU.x*(1.+(n-.5)*.9)+(n-.5)*.45,g=exp(-x*x*5.)*(1.-vU.x*vU.x),l=smoothstep(0.,.25,vU.y)*smoothstep(1.,.45,vU.y);
     float a=g*l*(.45+1.1*smoothstep(.35,.7,b))*smoothstep(.05,.45,uAg)*smoothstep(260.,60.,vD);gl_FragColor=vec4(vec3(1.,.965,.90)*a*.58,1.);}`});
   FOC.me=new THREE.Mesh(g,FOC.m);FOC.me.frustumCulled=false;FOC.me.renderOrder=-2;scene.add(FOC.me)}
- FOC.me.visible=true}
+ FOC.m.uniforms.uGy.value=player&&trk.rel?pisoEje(player):0;FOC.me.visible=true}
 window.cliCero=cliCero;

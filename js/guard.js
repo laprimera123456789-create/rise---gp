@@ -4,7 +4,7 @@
    cuadro tras cuadro, se vuelve al menú con un aviso. Si volver al menú tampoco alcanza, se recarga una vez;
    si después de recargar sigue fallando, se muestra un cartel con Reintentar en vez de entrar en un bucle.
    Los últimos errores quedan guardados en el teléfono para copiarlos desde Ajustes. */
-const GBUILD='31',GVER='1.8.0';
+const GBUILD='32',GVER='1.9.0';
 const ERR={log:[],n:0,t0:0,busy:0,boot:1};
 (function(){try{const l=JSON.parse(localStorage.getItem('risegp.errlog')||'[]');if(Array.isArray(l))ERR.log=l.slice(-25)}catch(e){}})();
 function errSave(){try{localStorage.setItem('risegp.errlog',JSON.stringify(ERR.log))}catch(e){}}
@@ -20,14 +20,14 @@ addEventListener('unhandledrejection',ev=>errNote(ev.reason,'promesa'));
 // ¿quedó trabado? fundido en negro que no se levanta, el arranque que no termina o un error en cada cuadro
 function errCheck(){if(ERR.busy)return;const fd=document.getElementById('fade'),ld=document.getElementById('load');
  if(ERR.boot&&ld&&ld.classList.contains('on')){clearTimeout(ERR.bt);ERR.bt=setTimeout(()=>{if(ld.classList.contains('on'))errFatal()},6000);return}
- const dark=fd&&+getComputedStyle(fd).opacity>.9;
+ const dark=fd&&!fd.classList.contains('esp')&&+getComputedStyle(fd).opacity>.9;
  if(ERR.n>=15||dark){if(dark)setTimeout(()=>{if(+getComputedStyle(fd).opacity>.9)errRecover()},500);else errRecover()}}
 function errT(es,en){return typeof LANG!=='undefined'&&LANG==='en'?en:es}
 function errRecover(){if(ERR.busy)return;ERR.busy=1;ERR.n=0;const now=Date.now();let r=[];
  try{r=JSON.parse(sessionStorage.getItem('risegp.rec')||'[]').filter(t=>now-t<60000)}catch(e){}
  r.push(now);try{sessionStorage.setItem('risegp.rec',JSON.stringify(r))}catch(e){}
  if(r.length>=3){errReload();return}
- try{const fd=document.getElementById('fade');fd.style.transitionDuration='0ms';fd.style.opacity=0;
+ try{const fd=document.getElementById('fade');fd.style.transitionDuration='0ms';fd.style.opacity=0;if(typeof thrN!=='undefined'){thrN=0;thrTapa()}
   if(typeof toMenu==='function'){try{state='menu'}catch(_){}toMenu(false);errToast(errT('Algo falló y volviste al menú. Tu progreso está guardado.','Something went wrong and you are back at the menu. Your progress is saved.'))}
   else errReload()}
  catch(e){errNote(e,'recuperar');errReload();return}

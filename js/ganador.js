@@ -38,7 +38,7 @@ const GPW={atras:3,frente:2,lado:1.5};
 /* ---------- armado: una vez por carrera ---------- */
 function ganClear(){const G=GAN;if(G.on)ganFin();if(G.grp){if(G.grp.parent)G.grp.parent.remove(G.grp);for(const o of[G.B,...Object.values(G.H)])o.geometry.dispose();G.B.material.dispose();G.B.customDepthMaterial.dispose();G.tx.dispose()}G.grp=G.tx=G.B=G.H=G.b=G.m=null;G.on=0}
 function ganBuild(){const G=GAN;ganClear();if(!FEST.grp||!player)return;const f=FEST.grp;if(!CUE.pil){CUE.loadP().then(()=>{if(CUE.pil&&FEST.grp===f&&!G.grp)ganArma()});return}ganArma()}
-function ganArma(){const G=GAN,U=CUE,tx=G.tx=U.huesos(1),mt=U.mat({tex:tx,b:4,glove:0xe4e6ea}),sm=U.matS({tex:tx,b:4,cab:1});vehIbl(mt);G.grp=new THREE.Group();
+function ganArma(){const G=GAN,U=CUE,tx=G.tx=U.huesos(1),mt=U.mat({tex:tx,b:4,glove:0xe4e6ea}),sm=U.matS({tex:tx,b:4,cab:1});vehIbl(mt).userData.gp={value:player.gpv||(player.gpv=new THREE.Vector3())};G.grp=new THREE.Group();
  G.B=U.lote(U.pil,mt,1,sm);G.H={};for(const n in U.manos)G.H[n]=U.lote(U.manos[n],mt,1,sm);
  G.grp.add(G.B,...Object.values(G.H));G.grp.visible=false;scene.add(G.grp)}
 function ganWarm(on){const G=GAN;if(!G.grp)return;const L=[G.B,...Object.values(G.H)],c=C(0xffffff);G.grp.visible=on;for(const o of L){o.geometry.instanceCount=0;if(on)CUE.pon(o,FEST.x,-60,FEST.z,0,0,1,0,c,c);CUE.cierra(o)}}
@@ -60,7 +60,7 @@ function ganTime(dt){const G=GAN;if(!G.on)return 1;if(state!=='done'){ganFin();r
   const k=player,al=(FEST.x-cam.position.x)*Math.sin(k.h)+(FEST.z-cam.position.z)*Math.cos(k.h)+1,f=clamp(Math.max(al,.4)/Math.max(G.ta-G.t,.12)/Math.max(8,Math.abs(k.vf)),.05,1);G.s+=(f-G.s)*Math.min(1,dt*13);return G.s}
  if(G.t>=G.tb){ganFin();endT=0;return 1}G.s+=((player.T.type==='f'?.5:.62)-G.s)*Math.min(1,dt*20);return G.s}
 // 1) la mirada: gira la cámara del jugador, sin moverla de su lugar
-function ganMira(){const G=GAN;if(G.on!==1)return;const w=sstep(0,.52,G.t),dx=tLook.x-tPos.x,dy=tLook.y-tPos.y,dz=tLook.z-tPos.z,X=FEST.x-tPos.x,Z=FEST.z-tPos.z,pit=!!trk.pit,Y=(pit?2.95:1.32)-tPos.y;
+function ganMira(){const G=GAN;if(G.on!==1)return;const w=sstep(0,.52,G.t),dx=tLook.x-tPos.x,dy=tLook.y-tPos.y,dz=tLook.z-tPos.z,X=FEST.x-tPos.x,Z=FEST.z-tPos.z,pit=!!trk.pit,Y=FEST.y+(pit?2.95:1.32)-tPos.y;
  let a=Math.atan2(dx,dz),d=Math.atan2(X,Z)-a;d-=Math.round(d/(2*Math.PI))*2*Math.PI;a+=clamp(d,-1.85,1.85)*w;const q=lerp(Math.atan2(dy,Math.hypot(dx,dz)),Math.atan2(Y,Math.hypot(X,Z)),w),c=Math.cos(q)*10;
  tLook.set(tPos.x+Math.sin(a)*c,tPos.y+Math.sin(q)*10,tPos.z+Math.cos(a)*c);fovT=lerp(fovT,clamp(2*Math.atan((FEST.hw+1)/Math.hypot(X,Z)/.74/(vpW/vpH))/GRD,26,44),w);/* que el grupo ocupe tres cuartos del ancho */camUpT.lerp(UP,w).normalize();raceCamT=5;if(Math.abs(cam.fov-fovT)>.01){cam.fov=fovT;cam.updateProjectionMatrix()}}
 // 2) corte al piloto
@@ -122,6 +122,6 @@ function ganUpdate(dt){const G=GAN;if(G.on!==2||!G.m)return;const U=CUE,m=G.m,F=
 // cámara del corte, atada al auto, con un empuje lento hacia el piloto
 function ganTV(k){const G=GAN;if(G.on!==2||!G.m||!G.c)return null;const m=G.m,c=G.c,h=G.m.T.hdP,s=G.k,u=sstep(0,1,G.t/G.tb)*.10,A=[];m.b.updateWorldMatrix(true,false);const y=h.y+(m.T.type==='f'?.007:.045);
  _ga1.set(s*lerp(c[0],c[3],u),y+lerp(c[1],c[4],u),h.z+lerp(c[2],c[5],u)).applyMatrix4(m.b.matrixWorld);_ga2.set(s*c[3],y+c[4],h.z+c[5]).applyMatrix4(m.b.matrixWorld);
- return{p:[_ga1.x,_ga1.y,_ga1.z],t:[_ga2.x,_ga2.y,_ga2.z],f:c[6],s:m.T.type==='f'?6:4,at:[m.g.position.x,m.g.position.z],ck:m.T.type==='f'}}
+ return{p:[_ga1.x,_ga1.y,_ga1.z],t:[_ga2.x,_ga2.y,_ga2.z],f:c[6],s:m.T.type==='f'?6:4,at:[m.g.position.x,m.g.position.z,m.g.position.y],ck:m.T.type==='f'}}
 // tocar la pantalla (o una tecla) durante el corte lo saltea
 for(const e of['pointerdown','keydown'])addEventListener(e,()=>{if(GAN.on===2&&GAN.t>.6&&state==='done'&&cur==='hud')GAN.t=GAN.tb},{passive:true});

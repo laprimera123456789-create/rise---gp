@@ -29,9 +29,9 @@ function renderIntro(){const st=INTRO_ST,s=st.sl[st.i],box=$('#inStage');
  box.innerHTML=`<div class="isl"><div class="itx"><h2>${s.t}</h2><p>${s.p}</p></div>${s.g}</div>`;
  $('#inBar').innerHTML=st.sl.map((_,i)=>`<i class="${i<st.i?'done':i===st.i?'now':''}"></i>`).join('');
  $('#bIntro').textContent=st.i<st.sl.length-1?tr('Seguir'):L({es:'Empezar',en:'Start'});$('#bInSkip').style.visibility=st.i<st.sl.length-1?'':'hidden'}
-function introNext(){snd('ok');const st=INTRO_ST;if(st.i<st.sl.length-1){st.i++;renderIntro()}else introEnd()}
-function introPrev(){const st=INTRO_ST;if(st.i>0){snd('move');st.i--;renderIntro()}}
-function introEnd(){const d=INTRO_ST.done;INTRO_ST=null;d()}
+function introNext(){const st=INTRO_ST;if(!st)return;snd('ok');if(st.i<st.sl.length-1){st.i++;renderIntro()}else introEnd()}
+function introPrev(){const st=INTRO_ST;if(st&&st.i>0){snd('move');st.i--;renderIntro()}}
+function introEnd(){if(!INTRO_ST)return;const d=INTRO_ST.done;INTRO_ST=null;d()}
 $('#bIntro').onclick=introNext;$('#bInSkip').onclick=()=>{snd('back');introEnd()};
 SCR.intro={ok:introNext,back(){snd('back');introEnd()},move(c){if(c==='left')introPrev();else if(c==='right')introNext()}};
 HINTS.intro=[['Enter','Seguir'],['← →','Lámina'],['Esc','Saltar']];

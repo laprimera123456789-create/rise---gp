@@ -57,7 +57,7 @@ function dmRetire(k){if(k.dnf)return;k.dnf=true;k.ret=raceT;k.pitReq=false;
   setTimeout(()=>{if(state==='race'&&player.dnf)through(()=>finishRace({dnf:true}),200,300)},3200)}
  else if(!SIM&&state==='race')flash(L({es:'Abandono: ',en:'Retired: '})+k.short,1600)}
 // auto abandonado: frena y se estaciona fuera de la pista
-function dmPark(k,dt){k.vf*=Math.exp(-dt*1.6);const s=Math.sign(k.d)||1,i=k.idx,P=trk.pit,pc=P&&s===P.s&&(i>=trk.N-P.n||i<P.nf),tgt=s*(pc?P.wo-1.3:trk.W/2+Math.min(6,trk.wall-trk.W/2-1.5));
+function dmPark(k,dt){k.vf*=Math.exp(-dt*1.6);const s=Math.sign(k.d)||1,i=k.idx,P=trk.pit,pc=P&&s===P.s&&(i>=trk.N-P.n||i<P.nf),tgt=s*(pc?P.wo-1.3:trk.W/2+Math.max(1,Math.min(6,trk.wr[s>0?0:1][i]-trk.W/2-1.5)));
  const dd=(tgt-k.d)*Math.min(1,dt*.8);k.x+=trk.nx[i]*dd;k.z+=trk.nz[i]*dd;k.vx=Math.sin(k.h)*k.vf;k.vz=Math.cos(k.h)*k.vf;k.x+=k.vx*dt;k.z+=k.vz*dt;k.thr=0}
 
 /* ---------- contacto entre dos autos ----------
@@ -88,12 +88,12 @@ function carContact(A,B){if(Math.abs((A.y||0)-(B.y||0))>2)return;const SA=ctOf(A
  // al sistema del mundo: normal de A hacia B y brazos desde cada centro
  const Nx=nx*ca+nz*sa,Nz=-nx*sa+nz*ca,ax=P[0]*ca+P[1]*sa,az=-P[0]*sa+P[1]*ca,bx=ax-dx,bz=az-dz,k0=Math.max(0,best-.012),k1=k0>.5?.2:.11;
  A.x-=Nx*k0*k1;A.z-=Nz*k0*k1;B.x+=Nx*k0*k1;B.z+=Nz*k0*k1;
- const wa=(A.wz||0)+(A.wy||0),wb=(B.wz||0)+(B.wy||0),vx=B.vx+wb*bz-A.vx-wa*az,vz=B.vz-wb*bx-A.vz+wa*ax,vn=vx*Nx+vz*Nz;if(vn>=0)return;
+ const wa=(A.wz||0)+(A.wy||0),wb=(B.wz||0)+(B.wy||0),vx=B.vx+wb*bz-A.vx-wa*az,vz=B.vz-wb*bx-A.vz+wa*ax,vn=vx*Nx+vz*Nz;if(vn>=0)return;comGolpe(A,B,-vn);
  const ia=1/SA.i,ib=1/SB.i,ra=az*Nx-ax*Nz,rb=bz*Nx-bx*Nz,rr=bi.r&&bj.r,hit=-vn,j=hit*(1+(rr?.28:.14)*Math.min(1,hit/2))/(2+ra*ra*ia+rb*rb*ib),
   Tx=-Nz,Tz=Nx,vt=vx*Tx+vz*Tz,qa=az*Tx-ax*Tz,qb=bz*Tx-bx*Tz,jt=clamp(-vt/(2+qa*qa*ia+qb*qb*ib),-.2*j,.2*j),Jx=Nx*j+Tx*jt,Jz=Nz*j+Tz*jt;
  golpe(A,-Jx,-Jz,ax,az,ia,rr);golpe(B,Jx,Jz,bx,bz,ib,rr);
  if((A===player||B===player)&&hit>1.2){if(hit>3)player.hits=(player.hits||0)+1;thud(Math.min(1,hit/9),'car');shake=Math.max(shake,Math.min(.3,hit/34));vib(Math.round(clamp(hit*7,12,70)))}
- if(!SIM&&hit>1.6)golpeFx(A.x+ax,A.z+az,(A.y||0),(A.vx+B.vx)/2,(A.vz+B.vz)/2,Nx,Nz,hit,A.T.type==='f',rr,A.color,B.color);
+ if(!SIM&&hit>1.6)golpeFx(A.x+ax,A.z+az,(A.y||0),(A.vx+B.vx)/2,(A.vz+B.vz)/2,Nx,Nz,hit,A.T.type==='f',rr,A.color,B.color,A.idx);
  if(hit>3){dmHit(A,P[0],P[1],hit,1);dmHit(B,bx*Math.cos(hb)-bz*Math.sin(hb),bx*Math.sin(hb)+bz*Math.cos(hb),hit,1)}}
 // lo que recibe cada auto: velocidad, guiñada y un empujón a la suspensión. Mientras patina, las gomas frenan el deslizamiento con el agarre que hay
 function golpe(k,Jx,Jz,rx,rz,ii,rr){const J=Math.hypot(Jx,Jz);k.vx+=Jx;k.vz+=Jz;k.wz=clamp((k.wz||0)+(rz*Jx-rx*Jz)*ii,-2.6,2.6);k.slT=Math.max(k.slT||0,Math.min(.75,.1+J*.12));
@@ -112,14 +112,14 @@ const ESQ={m:null,p:[],i:0,on:0};const _esM=new THREE.Matrix4(),_esQ=new THREE.Q
 // las placas de las esquirlas: se arman en la carga (prewarm) y quedan guardadas
 function esqArma(){if(!ESQ.m){const g=new THREE.BufferGeometry(),V=[[-.5,0,-.3],[-.08,.09,-.5],[.5,-.03,-.12],[.3,.05,.34],[-.2,-.07,.5]],P=[];for(let i=1;i<4;i++)P.push(...V[0],...V[i+1],...V[i]);g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.computeVertexNormals();
   ESQ.m=new THREE.InstancedMesh(g,new THREE.MeshLambertMaterial({color:0xffffff,side:THREE.DoubleSide}),36);ESQ.m.instanceColor=new THREE.BufferAttribute(new Float32Array(108).fill(1),3);ESQ.m.frustumCulled=false;ESQ.m.userData.keep=true;ESQ.m.count=0;scene.add(ESQ.m)}}
-function golpeFx(x,z,y,vx,vz,nx,nz,hit,F,rr,c1,c2){const d2=(cam.position.x-x)**2+(cam.position.z-z)**2;if(d2>14400)return;const sp=Math.hypot(vx,vz);
- if(F&&sp>12&&!rr)for(let j=0,n=Math.min(9,2+hit*1.5|0);j<n;j++){const p=VFX.sp[VFX.si=(VFX.si+1)%VFX.sp.length];p.s.position.set(x,y+.12+rnd()*.25,z);p.v.set(vx*(.6+rnd()*.35)+(rnd()-.5)*4,.6+rnd()*2.4,vz*(.6+rnd()*.35)+(rnd()-.5)*4);p.l0=p.life=.18+rnd()*.28;p.sz=.09+rnd()*.1;p.s.visible=true}
- if(rr&&sp>10&&hit>2)for(let j=0;j<2;j++)emit(x+(rnd()-.5)*.4,z+(rnd()-.5)*.4,0x9e9e9e,.5+rnd()*.4);
+function golpeFx(x,z,y,vx,vz,nx,nz,hit,F,rr,c1,c2,ix){const d2=(cam.position.x-x)**2+(cam.position.z-z)**2;if(d2>14400)return;const sp=Math.hypot(vx,vz),sl=trk.rel&&ix!=null?trk.SL[ix]:0,gx=sl?sl*trk.tx[ix]:0,gz=sl?sl*trk.tz[ix]:0;
+ if(F&&sp>12&&!rr)for(let j=0,n=Math.min(9,2+hit*1.5|0);j<n;j++){const p=VFX.sp[VFX.si=(VFX.si+1)%VFX.sp.length];p.s.position.set(x,y+.12+rnd()*.25,z);p.g=y;p.gx=gx;p.gz=gz;p.v.set(vx*(.6+rnd()*.35)+(rnd()-.5)*4,.6+rnd()*2.4,vz*(.6+rnd()*.35)+(rnd()-.5)*4);p.l0=p.life=.18+rnd()*.28;p.sz=.09+rnd()*.1;p.s.visible=true}
+ if(rr&&sp>10&&hit>2)for(let j=0;j<2;j++)emit(x+(rnd()-.5)*.4,z+(rnd()-.5)*.4,0x9e9e9e,.5+rnd()*.4,y);
  if(hit<3.6||S.set.q>=3)return;esqArma();
- for(let j=0,n=Math.min(12,2+(hit-3)*1.6|0);j<n;j++){const p={x:x+(rnd()-.5)*.5,y:y+.15+rnd()*.35,z:z+(rnd()-.5)*.5,vx:vx*(.55+rnd()*.35)+(rnd()-.5)*5+nx*(rnd()-.5)*5,vy:1.2+rnd()*3.2,vz:vz*(.55+rnd()*.35)+(rnd()-.5)*5+nz*(rnd()-.5)*5,a:rnd()*6,b:rnd()*6,wa:(rnd()-.5)*26,wb:(rnd()-.5)*26,s:(F?.04:.03)+rnd()*rnd()*(F?.13:.07),kx:.45+rnd()*.75,kz:.4+rnd()*.6,c:F&&rnd()<.7?0x17181b:rnd()<.5?c1:c2,g:y+.035,t:3.5+rnd()*2};if(ESQ.p.length<36)ESQ.p.push(p);else ESQ.p[ESQ.i=(ESQ.i+1)%36]=p}}
-function esqTick(dt){const m=ESQ.m;if(!m||!ESQ.p.length&&!m.count)return;let n=0;const P=ESQ.p,cp=cam.position;for(let i=0;i<P.length;i++){const p=P[i];p.t-=dt;if(p.t<=0)continue;if(p.y>p.g||p.vy>0){p.vy-=9.8*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.a+=p.wa*dt;p.b+=p.wb*dt;const r=Math.exp(-dt*.9);p.vx*=r;p.vz*=r;if(p.y<=p.g){p.y=p.g;p.vy=p.vy<-1.4?-p.vy*.28:0;p.vx*=.55;p.vz*=.55;p.wa*=.5;p.wb*=.5}}
+ for(let j=0,n=Math.min(12,2+(hit-3)*1.6|0);j<n;j++){const p={x:x+(rnd()-.5)*.5,y:y+.15+rnd()*.35,z:z+(rnd()-.5)*.5,vx:vx*(.55+rnd()*.35)+(rnd()-.5)*5+nx*(rnd()-.5)*5,vy:1.2+rnd()*3.2,vz:vz*(.55+rnd()*.35)+(rnd()-.5)*5+nz*(rnd()-.5)*5,a:rnd()*6,b:rnd()*6,wa:(rnd()-.5)*26,wb:(rnd()-.5)*26,s:(F?.04:.03)+rnd()*rnd()*(F?.13:.07),kx:.45+rnd()*.75,kz:.4+rnd()*.6,c:F&&rnd()<.7?0x17181b:rnd()<.5?c1:c2,g:y+.035,/* cuánto subió el piso desde el golpe: en una pendiente la caída se mide desde ahí */q:0,gx,gz,t:3.5+rnd()*2};if(ESQ.p.length<36)ESQ.p.push(p);else ESQ.p[ESQ.i=(ESQ.i+1)%36]=p}}
+function esqTick(dt){const m=ESQ.m;if(!m||!ESQ.p.length&&!m.count)return;let n=0;const P=ESQ.p,cp=cam.position;for(let i=0;i<P.length;i++){const p=P[i];p.t-=dt;if(p.t<=0)continue;p.q+=(p.gx*p.vx+p.gz*p.vz)*dt;if(p.y>p.g||p.vy>0){p.vy-=9.8*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.a+=p.wa*dt;p.b+=p.wb*dt;const r=Math.exp(-dt*.9);p.vx*=r;p.vz*=r;if(p.y<=p.g){p.y=p.g;p.vy=p.vy<-1.4?-p.vy*.28:0;p.vx*=.55;p.vz*=.55;p.wa*=.5;p.wb*=.5}}
    else{const r=Math.exp(-dt*7);p.vx*=r;p.vz*=r;p.x+=p.vx*dt;p.z+=p.vz*dt;p.a+=(Math.round(p.a/Math.PI)*Math.PI-p.a)*Math.min(1,dt*14)}
-  P[n]=p;_esP.set(p.x,p.y,p.z);const e=p.s*Math.min(1,p.t*2)*clamp((_esP.distanceTo(cp)-1)/1.6,0,1);_esM.compose(_esP,_esQ.setFromEuler(_esE.set(p.a,p.b,0)),_esS.set(e*p.kx,e,e*p.kz));m.setColorAt(n,_esC.set(p.c));m.setMatrixAt(n++,_esM)}P.length=n;m.count=n;m.visible=n>0;m.instanceMatrix.needsUpdate=m.instanceColor.needsUpdate=true}
+  P[n]=p;_esP.set(p.x,p.y+p.q,p.z);const e=p.s*Math.min(1,p.t*2)*clamp((_esP.distanceTo(cp)-1)/1.6,0,1);_esM.compose(_esP,_esQ.setFromEuler(_esE.set(p.a,p.b,0)),_esS.set(e*p.kx,e,e*p.kz));m.setColorAt(n,_esC.set(p.c));m.setMatrixAt(n++,_esM)}P.length=n;m.count=n;m.visible=n>0;m.instanceMatrix.needsUpdate=m.instanceColor.needsUpdate=true}
 
 /* ---------- muro: la esquina del auto que más se pasa define el choque ---------- */
 let pitHint=-1;
@@ -136,10 +136,10 @@ function postContact(k){const P=trk.posts;if(!P||!P.length)return;const N=trk.N,
   if(vn>3)dmHit(k,b,a,vn*1.1)}}
 function wallContact(k){postContact(k);const WL=trk.wall,i=k.idx,ux=trk.nx[i],uz=trk.nz[i],hl=k.T.len/2,hw=k.T.width/2,fx=Math.sin(k.h),fz=Math.cos(k.h),rx=fz,rz=-fx;
  // zona de boxes: el muro exterior se corre hasta los garajes y el muro de boxes separa la calle de la pista desde los dos lados
- let lo=WL,hi=WL,inr=0,shut=false;const P=trk.pit;if(P){const N=trk.N,core=i>=N-P.n||i<P.nf;if(core||i>=N-P.n-P.en||i<P.nf+P.ex){let lim;
+ const Wr=trk.wr;let lo=Wr[1][i],hi=Wr[0][i],inr=0,shut=false;const P=trk.pit;if(P){const N=trk.N,core=i>=N-P.n||i<P.nf;if(core||i>=N-P.n-P.en||i<P.nf+P.ex){let lim;
   // la calle de boxes solo se abre con la parada pedida: sin pedirla, la línea blanca de la entrada (y de la salida) hace de muro
   shut=!k.pitReq&&!k.pitPh&&RC&&RC.box&&state==='race';
-  if(core){const ln=!shut&&k.d*P.s>P.wo+.25;lim=ln?P.o+4.4:P.wo;if(ln)inr=P.wo+.5}else lim=shut?Math.min(WL,Math.max(trk.W/2+1.2,P.sep(i)-.3)):Math.max(WL,P.road(i)+.4);if(P.s>0)hi=lim;else lo=lim}}
+  const wz=Wr[P.s>0?0:1][i];if(core){const ln=!shut&&k.d*P.s>P.wo+.25;lim=ln?wz:P.wo;if(ln)inr=P.wo+.5}else lim=shut?Math.min(wz,Math.max(trk.W/2+1.2,P.sep(i)-.3)):wz;if(P.s>0)hi=lim;else lo=lim}}
  let ex=0,s=0,ca=0,cb=0;for(const a of[1,-1])for(const b of[1,-1]){const o=(fx*hl*a+rx*hw*b)*ux+(fz*hl*a+rz*hw*b)*uz,dl=k.d+o,Lm=dl>0?hi:lo;if(Math.abs(dl)-Lm>ex){ex=Math.abs(dl)-Lm;s=Math.sign(dl);ca=a;cb=b}if(inr&&inr-dl*P.s>ex){ex=inr-dl*P.s;s=-P.s;ca=a;cb=b}}
  if(ex<=0)return;k.x-=ux*s*ex;k.z-=uz*s*ex;k.d-=s*ex;const vn=(k.vx*ux+k.vz*uz)*s;if(vn<=0)return;
  if(shut&&s===P.s&&Math.abs(k.d)<WL-1){k.vx-=ux*s*vn;k.vz-=uz*s*vn;if(k===player&&!SIM&&pitHint!==k.lap){pitHint=k.lap;flash(L({es:'Para entrar a boxes, tocá Boxes',en:'To enter the pits, tap Box'}),1800,true)}return}

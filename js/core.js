@@ -23,76 +23,82 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 
 /* ================= datos ================= */
 // Escalera de categorías: medidas y motores tomados de los autos de referencia de cada una (nombres genéricos)
+// kmh: punta real, con rebufo (y DRS en F3 y F2) · st.vmax: punta en aire limpio, m/s · st.acc: tracción, m/s² · st.pw: potencia que llega al piso, W/kg
+// en.red: corte o cambio de marcha, rpm · en.r: km/h de cada marcha en ese régimen · en.cut: s sin empuje al subir · en.lz: régimen de largada · en.d1: cuándo baja a primera
+// reb: cuánto sube la punta detrás de otro auto (karts 1.08). El Mundial gana menos: su empuje eléctrico se corta entre 345 y 355 km/h (reglamento 2026, C5.2)
+// F4: relaciones del reglamento italiano (juego largo). Mundial: telemetría pública de 2026. Regional, F3 y F2: estimadas, su caja no es pública
 const CATS=[
- {id:'cad',n:'Kart Cadete',sh:'Cadete',type:'kart',spec:'60 cc dos tiempos, unos 10 CV, chasis de 950 mm entre ejes',age:'De 8 a 12 años',kmh:85,drv:.8,ksc:.92,
-  st:{vmax:23.6,acc:6.9,lat:13.8,brk:13.6,df:0},en:{fir:1,idle:3400,red:14000,gears:0,v:'2t'},mult:1,rim:'rimS'},
- {id:'jun',n:'Kart Junior',sh:'Junior',type:'kart',spec:'125 cc sin caja, unos 23 CV',age:'De 12 a 14 años',kmh:112,drv:.9,ksc:1,
-  st:{vmax:31,acc:8.8,lat:15.3,brk:15.6,df:0},en:{fir:1,idle:3800,red:15500,gears:0,v:'2t'},mult:1.4,rim:'rimG'},
- {id:'sen',n:'Kart Senior',sh:'Senior',type:'kart',spec:'125 cc sin caja, unos 32 CV, frenos en las cuatro ruedas',age:'Desde 14 años',kmh:131,drv:1,ksc:1,fbrk:1,
-  st:{vmax:36.5,acc:10.4,lat:16.6,brk:17.4,df:0},en:{fir:1,idle:4200,red:16000,gears:0,v:'2t'},mult:1.9,rim:'rimB'},
- {id:'f4',n:'Fórmula 4',sh:'F4',type:'f',spec:'1.4 turbo de 180 CV, caja de 6, chasis de carbono con halo',age:'Desde 15 años',kmh:230,
-  st:{vmax:64,acc:7.6,lat:13,brk:12.5,df:.0012},en:{fir:2,idle:3000,red:7000,gears:6,v:'i4'},mult:2.6,
+ {id:'cad',n:'Kart Cadete',sh:'Cadete',type:'kart',spec:'60 cc dos tiempos, unos 10 CV, chasis de 950 mm entre ejes',age:'De 8 a 12 años',kmh:106,drv:.8,ksc:.92,
+  st:{vmax:28,acc:6.5,pw:71,lat:13.8,brk:13.6,df:0},en:{fir:1,idle:3400,red:14000,gears:0,v:'2t'},mult:1,rim:'rimS'},
+ {id:'jun',n:'Kart Junior',sh:'Junior',type:'kart',spec:'125 cc sin caja, unos 23 CV',age:'De 12 a 14 años',kmh:120,drv:.9,ksc:1,
+  st:{vmax:31,acc:8.8,pw:273,lat:15.3,brk:15.6,df:0},en:{fir:1,idle:3800,red:14000,gears:0,v:'2t'},mult:1.4,rim:'rimG'},
+ {id:'sen',n:'Kart Senior',sh:'Senior',type:'kart',spec:'125 cc sin caja, unos 32 CV, frenos en las cuatro ruedas',age:'Desde 14 años',kmh:140,drv:1,ksc:1,fbrk:1,
+  st:{vmax:36.5,acc:9.92,pw:213,lat:16.6,brk:17.4,df:0},en:{fir:1,idle:4200,red:16000,gears:0,v:'2t'},mult:1.9,rim:'rimB'},
+ {id:'f4',n:'Fórmula 4',sh:'F4',type:'f',spec:'1.4 turbo de 180 CV, caja de 6, chasis de carbono con halo',age:'Desde 15 años',kmh:240,
+  st:{vmax:65.6,acc:7.96,pw:205,lat:13,brk:12.5,df:.0012},en:{fir:2,idle:2400,red:6300,gears:6,r:[87,116,145,181,209,250],cut:.055,lz:.72,v:'i4t'},reb:1.07,mult:2.6,
   car:{v:0,L:4.45,wb:2.75,Wd:1.75,tf:[.276,.2],tr:[.29,.25],rim:'rimB'}},
- {id:'freg',n:'Fórmula Regional',sh:'Regional',type:'f',spec:'1.6 turbo de tres cilindros, caja de 6, llantas de 15 pulgadas',age:'Desde 15 años',kmh:250,
-  st:{vmax:69.5,acc:8.4,lat:14,brk:13.5,df:.0018},en:{fir:1.5,idle:3200,red:7600,gears:6,v:'i3t'},mult:3.3,
+ {id:'freg',n:'Fórmula Regional',sh:'Regional',type:'f',spec:'1.6 turbo de tres cilindros, caja de 6, llantas de 15 pulgadas',age:'Desde 15 años',kmh:270,
+  st:{vmax:74.2,acc:8.6,pw:253,lat:14,brk:13.5,df:.0018},en:{fir:1.5,idle:2800,red:7600,gears:6,r:[101,139,177,214,249,284],cut:.05,lz:.75,v:'i3t'},reb:1.07,mult:3.3,
   car:{v:1,L:4.75,wb:2.85,Wd:1.85,tf:[.29,.23],tr:[.3,.28],rim:'rimS'}},
  {id:'f3',n:'Fórmula 3',sh:'F3',type:'f',spec:'3.4 V6 atmosférico, unos 380 CV, DRS, llantas de 16 pulgadas',age:'Desde 16 años',kmh:300,drs:1,
-  st:{vmax:83,acc:9.2,lat:15,brk:14.5,df:.0025},en:{fir:3,idle:3600,red:8000,gears:6,v:'v6'},mult:4.2,
+  st:{vmax:81.5,acc:9.13,pw:309,lat:15,brk:14.5,df:.0025},en:{fir:3,idle:3600,red:8000,gears:6,r:[112,154,195,235,274,312],cut:.05,lz:.8,v:'v6'},reb:1.09,mult:4.2,
   car:{v:2,L:4.97,wb:3,Wd:1.885,tf:[.3,.25],tr:[.31,.32],rim:'rimB'}},
  {id:'f2',n:'Fórmula 2',sh:'F2',type:'f',spec:'3.4 V6 turbo, unos 620 CV, DRS, llantas de 18 pulgadas',age:'Desde 17 años',kmh:335,drs:1,
-  st:{vmax:92,acc:10.2,lat:16,brk:15.5,df:.0033},en:{fir:3,idle:4000,red:8750,gears:6,v:'v6t'},mult:5.2,
+  st:{vmax:87.5,acc:9.35,pw:383,lat:16,brk:15.5,df:.0033},en:{fir:3,idle:4000,red:8750,gears:6,r:[118,163,208,253,297,340],cut:.05,lz:.85,v:'v6t'},reb:1.09,mult:5.2,
   car:{v:3,L:5.28,wb:3.135,Wd:1.9,tf:[.36,.27],tr:[.36,.35],rim:'rimS'}},
- {id:'fm',n:'Fórmula Mundial',sh:'Mundial',type:'f',spec:'1.6 V6 turbo híbrido con la mitad de la potencia eléctrica y aerodinámica activa',age:'Superlicencia',kmh:345,ovt:1,pit:1,
-  st:{vmax:95,acc:11.5,lat:18,brk:17,df:.0045},en:{fir:3,idle:4500,red:12000,gears:8,v:'v6h'},mult:6.5,
+ {id:'fm',n:'Fórmula Mundial',sh:'Mundial',type:'f',spec:'1.6 V6 turbo híbrido con la mitad de la potencia eléctrica y aerodinámica activa',age:'Superlicencia',kmh:350,ovt:1,pit:1,
+  st:{vmax:95,acc:10.87,pw:776,lat:18,brk:17,df:.0045},en:{fir:3,idle:4500,red:12500,gears:8,r:[88,142,170,205,247,279,323,361],cut:.012,lz:.95,d1:.85,v:'v6h'},reb:1.045,mult:6.5,
   car:{v:4,L:5.4,wb:3.4,Wd:1.9,tf:[.36,.29],tr:[.36,.37],rim:'rimB'}}];
 const CATI=Object.fromEntries(CATS.map((c,i)=>[c.id,i]));
 
 // Circuitos reales (trazados en js/circuits.js). Nombres por localidad.
 const TT={kart:{w:10,run:4.5,kerb:1.5,grav:3.4,lineM:26,lineG:200,grid:6.5,gx:2.5,fog:[160,900],tree:260},
-          f:{w:14,run:14,kerb:2.2,grav:12,lineM:70,lineG:600,grid:9.5,gx:3.3,fog:[420,3000],tree:900}};
+          f:{ps:1,w:14,run:14,kerb:2.2,grav:12,lineM:70,lineG:600,grid:9.5,gx:3.3,fog:[420,3000],tree:900}};
+// ps: lado de los boxes (1 = a la derecha del piloto, -1 = a la izquierda). pitf: metros de calle antes y después de la línea, de salida y de
+// entrada, y dónde va el primer box (metros desde la línea): el edificio queda donde está el verdadero, medido en el mapa
 const TRACKS=[
- {id:'lonato',n:'Lonato',cc:'it',type:'kart',env:'lago',d:'Dos horquillas casi pegadas y una recta corta. Se gana frenando derecho y abriendo el volante temprano a la salida.'},
- {id:'adria',n:'Adria',cc:'it',type:'kart',env:'llanura',d:'Ancho y fluido, con una secuencia de curvas en S que castiga cualquier error de línea en la primera.'},
- {id:'genk',n:'Genk',cc:'be',type:'kart',env:'bosque',d:'El más largo y variado de los kartódromos: rectas entre pinos, un codo muy cerrado y curvas rápidas en apoyo.'},
- {id:'zuera',n:'Zuera',cc:'es',type:'kart',env:'arido',d:'Casi 1,7 km en el desierto aragonés. Mucha velocidad y curvas largas donde el kart tiende a abrirse.'},
- {id:'zuerac',n:'Zuera nocturno',cc:'es',type:'kart',env:'aridoN',night:1,d:'La variante corta, con luz artificial. Las frenadas se ven tarde: guiate por los carteles.'},
- {id:'baires',n:'Buenos Aires',cc:'ar',type:'f',env:'pampa',d:'Recta larga sobre el lago y un sector mixto de curvas lentas. Ideal para aprender a usar la caja.'},
- {id:'zandvoort',n:'Zandvoort',cc:'nl',type:'f',env:'dunas',d:'Entre médanos frente al mar del Norte. Angosto, rápido y con curvas peraltadas donde casi no se puede adelantar.'},
- {id:'spielberg',n:'Spielberg',cc:'at',type:'f',env:'alpes',d:'Corto y en subida entre montañas. Tres frenadas fuertes al final de rectas largas.'},
- {id:'mogyorod',n:'Mogyoród',cc:'hu',type:'f',env:'llanura',d:'Curva tras curva y una sola recta de verdad. Exige tracción y paciencia.'},
- {id:'monza',n:'Monza',cc:'it',type:'f',env:'parque',d:'El templo de la velocidad: rectas eternas dentro de un parque y chicanas donde se frena desde más de 300 km/h.'},
- {id:'montmelo',n:'Montmeló',cc:'es',type:'f',env:'seco',d:'Lo conocen todos los equipos de memoria. Curvas largas de alta y una recta principal para el rebufo.'},
- {id:'mexico',n:'Ciudad de México',cc:'mx',type:'f',env:'altura',d:'A 2200 metros de altura el aire es más liviano: más velocidad final y menos apoyo en las curvas.'},
- {id:'silverstone',n:'Silverstone',cc:'gb',type:'f',env:'campo',d:'Ex aeródromo con curvas rápidas enlazadas. El auto tiene que ir pegado al piso para no perder tiempo.'},
- {id:'spa',n:'Spa',cc:'be',type:'f',env:'ardenas',d:'Siete kilómetros por las Ardenas, con subida, bajada y la curva rápida más famosa del calendario.'},
- {id:'interlagos',n:'São Paulo',cc:'br',type:'f',env:'tropico',d:'Antihorario y con desniveles. Una S de bajada después de la recta y un sector trabado en el medio.'},
- {id:'melbourne',n:'Melbourne',cc:'au',type:'f',env:'lagoP',d:'Alrededor de un lago en un parque de la ciudad. Rápido, con muros cerca y curvas de media velocidad.'},
- {id:'montreal',n:'Montreal',cc:'ca',type:'f',env:'isla',d:'En una isla del río. Rectas, chicanas y una horquilla: frenos al límite y muros sin margen.'},
- {id:'austin',n:'Austin',cc:'us',type:'f',env:'texas',dusk:1,d:'Antihorario y al atardecer. Subida brusca a la primera curva y una secuencia rápida copiada de los clásicos.'},
- {id:'monaco',n:'Mónaco',cc:'mc',type:'f',env:'riviera',urb:1,w:11,run:2.5,grav:0,pitf:[150,78,92],lm:[['yate',.62,-1,0],['yate',.95,-1,0]],d:'Entre edificios y el puerto, sin escapatorias. Una sola recta de verdad, el túnel y la horquilla más lenta del año: adelantar es casi imposible.'},
- {id:'suzuka',n:'Suzuka',cc:'jp',type:'f',env:'mie',br:1,run:11,lm:[['rueda',.985,-1,140]],d:'El único ocho del calendario: el trazado pasa por debajo de sí mismo. Las eses del primer sector exigen ritmo y la 130R se toma casi a fondo.'},
- {id:'shanghai',n:'Shanghái',cc:'cn',type:'f',env:'shanghai',d:'La primera curva se cierra sobre sí misma como un caracol y la contrarrecta es de más de un kilómetro, con una horquilla al final.'},
- {id:'miami',n:'Miami',cc:'us',type:'f',env:'miami',lm:[['estadio',0,0,0]],run:9,d:'Alrededor del estadio de fútbol americano, entre palmeras. Rectas largas, un sector lento con muros y mucho calor.'},
- {id:'madrid',n:'Madrid',cc:'es',type:'f',env:'meseta',run:10,d:'Circuito nuevo entre la feria y el barrio de Valdebebas, con una curva peraltada larga y tramos semiurbanos.'},
- {id:'baku',n:'Bakú',cc:'az',type:'f',env:'caspio',urb:1,w:12,run:4,grav:0,lm:[['llamas',.38,1,420]],d:'Callejero junto al Caspio: la recta más larga del año y un paso de siete metros entre las murallas de la ciudad vieja.'},
- {id:'sepang',n:'Sepang',cc:'my',type:'f',env:'selva',d:'Ancho, caluroso y húmedo, rodeado de palmeras. Dos rectas largas unidas por una horquilla y curvas rápidas en subida.'},
- {id:'singapur',n:'Singapur',cc:'sg',type:'f',env:'marina',night:1,urb:1,w:12,run:5,grav:0,lm:[['rueda',.12,1,180]],d:'De noche entre rascacielos, junto a la bahía. Diecinueve curvas, muros en todas y un calor que agota al piloto.'},
- {id:'vegas',n:'Las Vegas',cc:'us',type:'f',env:'vegas',night:1,urb:1,run:6,grav:0,lm:[['esfera',0,0,0]],d:'Callejero de noche sobre el bulevar de los casinos. Recta de casi dos kilómetros y frenadas fuertes con el asfalto frío.'},
- {id:'lusail',n:'Lusail',cc:'qa',type:'f',env:'lusail',night:1,d:'En el desierto, bajo los focos. Curvas rápidas enlazadas de media y alta velocidad, pianos altos y mucha carga en el cuello.'},
- {id:'abudhabi',n:'Abu Dabi',cc:'ae',type:'f',env:'yas',night:1,lm:[['hotel',.9,1,0],['yate',.82,1,0]],d:'Cierra el año: empieza al atardecer y termina de noche. Pasa junto a la marina y por debajo del hotel.'},
- {id:'imola',n:'Imola',cc:'it',type:'f',env:'romana',run:10,d:'Antihorario y a la antigua, junto al río. Subidas y bajadas, chicanas y pianos que hay que saber usar.'},
- {id:'mugello',n:'Mugello',cc:'it',type:'f',env:'toscana',d:'Entre las colinas de la Toscana. Recta larga en bajada y una cadena de curvas rápidas que no perdonan.'},
- {id:'ricard',n:'Le Castellet',cc:'fr',type:'f',env:'provenza',pal:0,run:18,d:'Meseta de Provenza con escapatorias pintadas de azul y rojo. La recta del Mistral desemboca en una curva rápida a fondo.'},
- {id:'hockenheim',n:'Hockenheim',cc:'de',type:'f',env:'hardt',d:'Recta larga entre los pinos del bosque y vuelta al estadio, rodeado de tribunas, para el sector lento final.'},
- {id:'misano',n:'Misano',cc:'it',type:'f',env:'adriatico',d:'A un kilómetro del Adriático. Plano, con curvas lentas en serie y una curva rápida a la izquierda antes de la recta.'},
- {id:'vallelunga',n:'Vallelunga',cc:'it',type:'f',env:'lazio',d:'En el campo al norte de Roma. Curvón rápido después de la recta, una horquilla y un sector mixto en el valle.'},
- {id:'laconca',n:'La Conca',cc:'it',type:'kart',env:'salento',d:'En el sur de Italia, entre olivares. Plano y técnico, con una horquilla al final de la recta y curvas en S.'},
- {id:'sarno',n:'Sarno',cc:'it',type:'kart',env:'campania',d:'Uno de los kartódromos más largos de Italia, al pie de las montañas. Ancho, rápido y con frenadas fuertes.'},
- {id:'viterbo',n:'Viterbo',cc:'it',type:'kart',env:'lazio',d:'En las colinas del norte del Lacio. Mezcla de curvas rápidas y lentas con una recta que permite rebufo.'},
- {id:'franciacorta',n:'Franciacorta',cc:'it',type:'kart',env:'vinas',d:'Entre viñedos de Lombardía, con los Alpes al fondo. Fluido y rápido, con curvas largas donde el kart se apoya.'},
- {id:'valencia',n:'Valencia',cc:'es',type:'kart',env:'levante',d:'En los cerros secos de Chiva. Trazado ancho y fluido, con curvas largas que castigan los neumáticos.'},
- {id:'mulsen',n:'Mülsen',cc:'de',type:'kart',env:'bosque',d:'En el bosque de Sajonia. Curvas lentas y medianas muy juntas y una recta corta: se gana en la tracción.'},
- {id:'kristianstad',n:'Kristianstad',cc:'se',type:'kart',env:'escania',d:'Al sur de Suecia, plano y abierto, con viento. Curvas rápidas en serie y una horquilla que define la vuelta.'}];
+ {id:'lonato',pod:[-5,-15],n:'Lonato',cc:'it',type:'kart',env:'lago',d:'Dos horquillas casi pegadas y una recta corta. Se gana frenando derecho y abriendo el volante temprano a la salida.'},
+ {id:'adria',pod:[25,15],n:'Adria',cc:'it',type:'kart',env:'llanura',d:'Ancho y fluido, con una secuencia de curvas en S que castiga cualquier error de línea en la primera.'},
+ {id:'genk',pod:[-25,-15.5],n:'Genk',cc:'be',type:'kart',env:'bosque',d:'El más largo y variado de los kartódromos: rectas entre pinos, un codo muy cerrado y curvas rápidas en apoyo.'},
+ {id:'zuera',pod:[-10,-18],n:'Zuera',cc:'es',type:'kart',env:'arido',d:'Casi 1,7 km en el desierto aragonés. Mucha velocidad y curvas largas donde el kart tiende a abrirse.'},
+ {id:'zuerac',pod:[3,-16],n:'Zuera nocturno',cc:'es',type:'kart',env:'aridoN',night:1,d:'La variante corta, con luz artificial. Las frenadas se ven tarde: guiate por los carteles.'},
+ {id:'baires',pitf:[306,80,150,160,-75],n:'Buenos Aires',cc:'ar',type:'f',env:'pampa',d:'Recta larga sobre el lago y un sector mixto de curvas lentas. Ideal para aprender a usar la caja.'},
+ {id:'zandvoort',pitf:[91,168,150,160,140],n:'Zandvoort',cc:'nl',type:'f',env:'dunas',d:'Entre médanos frente al mar del Norte. Angosto, rápido y con curvas peraltadas donde casi no se puede adelantar.'},
+ {id:'spielberg',pitf:[161,140,150,160,70],n:'Spielberg',cc:'at',type:'f',env:'alpes',d:'Corto y en subida entre montañas. Tres frenadas fuertes al final de rectas largas.'},
+ {id:'mogyorod',pitf:[60,260,150,160,190],n:'Mogyoród',cc:'hu',type:'f',env:'llanura',d:'Curva tras curva y una sola recta de verdad. Exige tracción y paciencia.'},
+ {id:'monza',pitf:[336,80,150,160,-105],n:'Monza',cc:'it',type:'f',env:'parque',d:'El templo de la velocidad: rectas eternas dentro de un parque y chicanas donde se frena desde más de 300 km/h.'},
+ {id:'montmelo',pitf:[121,180,150,160,110],n:'Montmeló',cc:'es',type:'f',env:'seco',d:'Lo conocen todos los equipos de memoria. Curvas largas de alta y una recta principal para el rebufo.'},
+ {id:'mexico',pitf:[296,80,150,160,-65],n:'Ciudad de México',cc:'mx',type:'f',env:'altura',d:'A 2200 metros de altura el aire es más liviano: más velocidad final y menos apoyo en las curvas.'},
+ {id:'silverstone',pitf:[91,190,150,160,120],n:'Silverstone',cc:'gb',type:'f',env:'campo',d:'Ex aeródromo con curvas rápidas enlazadas. El auto tiene que ir pegado al piso para no perder tiempo.'},
+ {id:'spa',pitf:[166,115,110,160,65],n:'Spa',cc:'be',type:'f',env:'ardenas',d:'Siete kilómetros por las Ardenas, con subida, bajada y la curva rápida más famosa del calendario.'},
+ {id:'interlagos',pitf:[60,218,110,160,190],ps:-1,n:'São Paulo',cc:'br',type:'f',env:'tropico',d:'Antihorario y con desniveles. Una S de bajada después de la recta y un sector trabado en el medio.'},
+ {id:'melbourne',pitf:[236,80,150,160,-5],n:'Melbourne',cc:'au',type:'f',env:'lagoP',d:'Alrededor de un lago en un parque de la ciudad. Rápido, con muros cerca y curvas de media velocidad.'},
+ {id:'montreal',pitf:[251,80,150,135,-40],ps:-1,n:'Montreal',cc:'ca',type:'f',env:'isla',d:'En una isla del río. Rectas, chicanas y una horquilla: frenos al límite y muros sin margen.'},
+ {id:'austin',pitf:[291,80,150,160,-60],ps:-1,n:'Austin',cc:'us',type:'f',env:'texas',dusk:1,d:'Antihorario y al atardecer. Subida brusca a la primera curva y una secuencia rápida copiada de los clásicos.'},
+ {id:'monaco',n:'Mónaco',cc:'mc',type:'f',env:'riviera',urb:1,riel:3,tun:[.4562,.5804,6.2],w:11,run:2.5,grav:0,pitf:[150,78,92],lm:[['yate',.62,-1,0],['yate',.95,-1,0]],d:'Entre edificios y el puerto, sin escapatorias. Una sola recta de verdad, el túnel y la horquilla más lenta del año: adelantar es casi imposible.'},
+ {id:'suzuka',pitf:[226,80,150,160,5],n:'Suzuka',cc:'jp',type:'f',env:'mie',br:1,run:11,lm:[['rueda',.985,-1,140]],d:'El único ocho del calendario: el trazado pasa por debajo de sí mismo. Las eses del primer sector exigen ritmo y la 130R se toma casi a fondo.'},
+ {id:'shanghai',pitf:[161,140,150,160,70],n:'Shanghái',cc:'cn',type:'f',env:'shanghai',d:'La primera curva se cierra sobre sí misma como un caracol y la contrarrecta es de más de un kilómetro, con una horquilla al final.'},
+ {id:'miami',pitf:[216,85,150,160,15],n:'Miami',cc:'us',type:'f',env:'miami',lm:[['estadio',0,0,0]],run:9,d:'Alrededor del estadio de fútbol americano, entre palmeras. Rectas largas, un sector lento con muros y mucho calor.'},
+ {id:'madrid',pitf:[151,130,150,160,80],n:'Madrid',cc:'es',type:'f',env:'meseta',run:10,d:'Circuito nuevo entre la feria y el barrio de Valdebebas, con una curva peraltada larga y tramos semiurbanos.'},
+ {id:'baku',pitf:[130,93,105,160,65],ps:-1,n:'Bakú',cc:'az',type:'f',env:'caspio',urb:1,w:12,run:4,grav:0,lm:[['llamas',.38,1,420]],d:'Callejero junto al Caspio: la recta más larga del año y un paso de siete metros entre las murallas de la ciudad vieja.'},
+ {id:'sepang',pitf:[60,310,150,160,240],n:'Sepang',cc:'my',type:'f',env:'selva',d:'Ancho, caluroso y húmedo, rodeado de palmeras. Dos rectas largas unidas por una horquilla y curvas rápidas en subida.'},
+ {id:'singapur',pitf:[155,110,150,135,40],ps:-1,n:'Singapur',cc:'sg',type:'f',env:'marina',night:1,urb:1,w:12,run:5,grav:0,lm:[['rueda',.12,1,180]],d:'De noche entre rascacielos, junto a la bahía. Diecinueve curvas, muros en todas y un calor que agota al piloto.'},
+ {id:'vegas',pitf:[190,43,105,160,5],ps:-1,n:'Las Vegas',cc:'us',type:'f',env:'vegas',night:1,urb:1,run:6,grav:0,lm:[['esfera',0,0,0]],d:'Callejero de noche sobre el bulevar de los casinos. Recta de casi dos kilómetros y frenadas fuertes con el asfalto frío.'},
+ {id:'lusail',pitf:[246,80,150,160,-15],n:'Lusail',cc:'qa',type:'f',env:'lusail',night:1,d:'En el desierto, bajo los focos. Curvas rápidas enlazadas de media y alta velocidad, pianos altos y mucha carga en el cuello.'},
+ {id:'abudhabi',pitf:[116,185,150,160,115],n:'Abu Dabi',cc:'ae',type:'f',env:'yas',night:1,lm:[['hotel',.9,1,0],['yate',.82,1,0]],d:'Cierra el año: empieza al atardecer y termina de noche. Pasa junto a la marina y por debajo del hotel.'},
+ {id:'imola',pitf:[436,80,150,160,-205],n:'Imola',cc:'it',type:'f',env:'romana',run:10,d:'Antihorario y a la antigua, junto al río. Subidas y bajadas, chicanas y pianos que hay que saber usar.'},
+ {id:'mugello',pitf:[226,80,150,160,5],n:'Mugello',cc:'it',type:'f',env:'toscana',d:'Entre las colinas de la Toscana. Recta larga en bajada y una cadena de curvas rápidas que no perdonan.'},
+ {id:'ricard',pitf:[291,80,150,160,-60],n:'Le Castellet',cc:'fr',type:'f',env:'provenza',pal:0,run:18,d:'Meseta de Provenza con escapatorias pintadas de azul y rojo. La recta del Mistral desemboca en una curva rápida a fondo.'},
+ {id:'hockenheim',pitf:[60,178,90,160,150],n:'Hockenheim',cc:'de',type:'f',env:'hardt',d:'Recta larga entre los pinos del bosque y vuelta al estadio, rodeado de tribunas, para el sector lento final.'},
+ {id:'misano',pitf:[136,165,150,160,95],ps:-1,n:'Misano',cc:'it',type:'f',env:'adriatico',d:'A un kilómetro del Adriático. Plano, con curvas lentas en serie y una curva rápida a la izquierda antes de la recta.'},
+ {id:'vallelunga',pitf:[260,20,60,160,-65],n:'Vallelunga',cc:'it',type:'f',env:'lazio',d:'En el campo al norte de Roma. Curvón rápido después de la recta, una horquilla y un sector mixto en el valle.'},
+ {id:'laconca',pod:[17,-15.5],n:'La Conca',cc:'it',type:'kart',env:'salento',d:'En el sur de Italia, entre olivares. Plano y técnico, con una horquilla al final de la recta y curvas en S.'},
+ {id:'sarno',pod:[-20,-15.5],n:'Sarno',cc:'it',type:'kart',env:'campania',d:'Uno de los kartódromos más largos de Italia, al pie de las montañas. Ancho, rápido y con frenadas fuertes.'},
+ {id:'viterbo',pod:[56,-15.5],n:'Viterbo',cc:'it',type:'kart',env:'lazio',d:'En las colinas del norte del Lacio. Mezcla de curvas rápidas y lentas con una recta que permite rebufo.'},
+ {id:'franciacorta',pod:[47,-16],n:'Franciacorta',cc:'it',type:'kart',env:'vinas',d:'Entre viñedos de Lombardía, con los Alpes al fondo. Fluido y rápido, con curvas largas donde el kart se apoya.'},
+ {id:'valencia',pod:[24,-14.6],n:'Valencia',cc:'es',type:'kart',env:'levante',d:'En los cerros secos de Chiva. Trazado ancho y fluido, con curvas largas que castigan los neumáticos.'},
+ {id:'mulsen',pod:[60,-14.5],n:'Mülsen',cc:'de',type:'kart',env:'bosque',d:'En el bosque de Sajonia. Curvas lentas y medianas muy juntas y una recta corta: se gana en la tracción.'},
+ {id:'kristianstad',pod:[31,-15.5],n:'Kristianstad',cc:'se',type:'kart',env:'escania',d:'Al sur de Suecia, plano y abierto, con viento. Curvas rápidas en serie y una horquilla que define la vuelta.'}];
 TRACKS.forEach((T,i)=>{T.i=i;T.pts=[];const a=CIRC[T.id];for(let j=0;j<a.length;j+=2)T.pts.push([a[j],a[j+1]]);Object.assign(T,Object.assign({},TT[T.type],T),{tt:T.type})});
 const TRI=Object.fromEntries(TRACKS.map(T=>[T.id,T.i]));
 // calendario del modo historia por categoría (cuatro fechas)
@@ -121,11 +127,11 @@ const ENV={
  mie:{top:0x4b8bd0,hor:0xdfe8ee,bot:0x9db28a,grass:0x5c9a44,sun:[.42,1,.32],sunC:0xfff2dc,tr:[['broad',.55],['pine',.45]],dense:1.3},
  shanghai:{top:0x8fa6bf,hor:0xe3e5e6,bot:0xa3a796,grass:0x6c9c4e,sun:[.38,1,.4],sunC:0xf0eee6,oc:1,tr:[['poplar',.5],['broad',.5]],dense:.6},
  miami:{top:0x3a8ce0,hor:0xd8ecf6,bot:0xa8b896,grass:0x6aa64c,sun:[.45,1,.3],sunC:0xfff4e0,tr:[['palm',.75],['broad',.25]],dense:.7},
- meseta:{top:0x3d86d6,hor:0xe5edf1,bot:0xbcae8c,grass:0xa6a35e,sun:[.5,1,.22],sunC:0xfff3dc,dry:1,tr:[['pine',.4],['shrub',.6]],dense:.5},
- caspio:{top:0x4b8fd8,hor:0xe6ecee,bot:0xbfb08a,grass:0xa6a066,sun:[.5,1,.25],sunC:0xfff1d6,dry:1,tr:[['shrub',.5],['palm',.3],['cypress',.2]],dense:.4},
+ meseta:{top:0x3d86d6,hor:0xe5edf1,bot:0xbcae8c,grass:0xa6a35e,sun:[.5,1,.22],sunC:0xfff3dc,dry:1,tr:[['pine',.3],['broad',.25],['shrub',.45]],dense:.5},
+ caspio:{top:0x4b8fd8,hor:0xe6ecee,bot:0xbfb08a,grass:0xa6a066,sun:[.5,1,.25],sunC:0xfff1d6,dry:1,tr:[['shrub',.4],['broad',.3],['palm',.15],['cypress',.15]],dense:.4},
  selva:{top:0x6f95c0,hor:0xe0e8ea,bot:0x8fa684,grass:0x4f9a3c,sun:[.4,1,.35],sunC:0xfff0d8,oc:1,tr:[['palm',.55],['broad',.45]],dense:1.6},
  marina:{dg:0x5e9e48,top:0x070d22,hor:0x2a3256,bot:0x0d1018,grass:0x3c6a34,sun:[.3,1,.4],sunC:0xa8bce8,tr:[['palm',.4],['broad',.6]],dense:.6},
- vegas:{dg:0xb3a46a,top:0x090a1e,hor:0x3a2a4a,bot:0x15110f,grass:0xa39567,sun:[.3,1,.4],sunC:0xa8bce8,dry:1,tr:[['palm',.6],['shrub',.4]],dense:.3},
+ vegas:{dg:0xb3a46a,top:0x090a1e,hor:0x3a2a4a,bot:0x15110f,grass:0xa39567,sun:[.3,1,.4],sunC:0xa8bce8,dry:1,tr:[['palm',.55],['broad',.1],['shrub',.35]],dense:.3},
  lusail:{dg:0xc9b98a,top:0x060b1c,hor:0x243050,bot:0x14120e,grass:0xb4a678,sun:[.3,1,.4],sunC:0xa8bce8,dry:1,tr:[['palm',.5],['shrub',.5]],dense:.25},
  yas:{dg:0xa0a468,top:0x0b1430,hor:0x6a4a5a,bot:0x1a1512,grass:0x8f9a5a,sun:[.3,1,.4],sunC:0xa8bce8,dry:1,tr:[['palm',.8],['shrub',.2]],dense:.4},
  romana:{top:0x4489d2,hor:0xdee9ef,bot:0x9cb08a,grass:0x5f9c46,sun:[.42,1,.3],sunC:0xfff0d6,tr:[['broad',.6],['poplar',.25],['cypress',.15]],dense:1.3},
@@ -156,7 +162,7 @@ function envFor(T,tod){const E0=ENV[T.env],b=todOf(T);if(tod===b)return Object.a
 const PAINT=[[0xd41c1c,'Rojo'],[0x1f4fd6,'Azul'],[0xf2c230,'Amarillo'],[0x16935a,'Verde'],[0xf07a1a,'Naranja'],[0x0d7f8c,'Petróleo'],[0xf1f2f4,'Blanco'],[0x2b2e34,'Grafito'],[0x5bb6e8,'Celeste'],[0x8c1c3a,'Bordó']];
 const DETC=[[0xf4f5f7,'Blanco'],[0x16171a,'Negro'],[0xf2c230,'Amarillo'],[0xb9bdc4,'Plata'],[0xd41c1c,'Rojo'],[0x1f4fd6,'Azul'],[0x5bb6e8,'Celeste'],[0xf07a1a,'Naranja']];
 const UPG=[
- {k:'motor',n:'Motor',d:'Sube la velocidad final y un poco la aceleración. Se nota en las rectas largas.'},
+ {k:'motor',n:'Motor',d:'Más potencia: empujás más fuerte en las rectas y sube un poco la velocidad final.'},
  {k:'trans',n:'Transmisión',d:'Mejora la salida de las curvas lentas y la aceleración desde parado.'},
  {k:'tires',n:'Neumáticos',d:'Más agarre lateral: doblás más rápido antes de que el auto empiece a deslizar.'},
  {k:'brakes',n:'Frenos',d:'Frenás en menos metros, así podés entrar más tarde a cada curva.'},
@@ -184,7 +190,7 @@ const ESC=[
   pro:'El mejor sueldo: 45 % más de premio y mejoras un 30 % más baratas.',con:'El auto no tiene ninguna ventaja. Vas a largar a remar.'}];
 const ESCI=Object.fromEntries(ESC.map(e=>[e.id,e]));
 const teamOf=ci=>S.car&&S.car.team&&(ci===undefined||S.car.ci===ci)?ESCI[S.car.team]:null;
-function teamStats(st,t){if(!t)return st;return Object.assign({},st,{vmax:st.vmax*(1+.012*t.mot),acc:st.acc*(1+.015*t.mot),lat:st.lat*(1+.015*t.chas),brk:st.brk*(1+.025*t.brk)})}
+function teamStats(st,t){if(!t)return st;return Object.assign({},st,{vmax:st.vmax*(1+.006*t.mot),acc:st.acc*(1+.01*t.mot),pw:st.pw*(1+.045*t.mot),lat:st.lat*(1+.015*t.chas),brk:st.brk*(1+.025*t.brk)})}
 const PTS=[25,18,15,12,10,8,6,4,2,1,0,0,0,0];
 /* dificultad: los niveles altos manejan mejor (curva más rápida, frenada más tarde, menos errores) y la grilla queda más pareja; el auto casi no cambia,
    así en la recta nadie pasa por motor. sk: velocidad en curva; lv: mejoras del auto; cf: cuánto se separan los flojos del mejor; bf: parte del freno
@@ -245,7 +251,7 @@ const HELM=['Franja','Rayo','Anillos','Picos','Mitad','Estrella'];
 
 /* ================= guardado ================= */
 const KEY='risegp.v4';
-const DSET={wk:0,gbox:0,btn:1,ssens:50,assist:true,steer:0,tsens:50,tinv:false,auto:false,abs:false,line:false,diff:0,dv:1,len:1,cam:0,mirror:false,hand:0,hud:1,unit:0,q:isTouch?2:1,qv:1,lang:'',eng:7,sfx:8,amb:6,mus:5,vib:true,ghost:1,quali:1,pod:1,tl:1,sv:2,fpsv:false,grid:0};
+const DSET={com:1,wk:0,gbox:0,btn:1,ssens:50,assist:true,steer:0,tsens:50,tinv:false,auto:false,abs:false,line:false,diff:0,dv:1,len:1,cam:0,mirror:false,hand:0,hud:1,unit:0,q:isTouch?2:1,qv:1,lang:'',eng:7,sfx:8,amb:6,mus:5,vib:true,ghost:1,quali:1,pod:1,tl:1,sv:3,fpsv:false,grid:0};
 const DPIL={fn:'Alex',ln:'Romero',cc:'ar',num:17,hp:0,h1:1,h2:6,h3:2,vis:0,suit:1,made:false};
 // paleta del casco y el buzo: arranca con la de pintura (mismos índices que las partidas guardadas) y suma ocho tonos
 const HPAL=PAINT.concat([[0x101114,'Negro'],[0x14254f,'Azul marino'],[0x5b3cc4,'Violeta'],[0xe2417e,'Rosa'],[0x9ccc2c,'Lima'],[0x1fb5a8,'Turquesa'],[0xc9a13b,'Dorado'],[0xa9adb3,'Plata']]);
@@ -254,6 +260,8 @@ const VISP=[['Iridio dorado',[.32,.16,.05],.08,1,'#a8742c'],['Ahumado',[.015,.01
 let PILD=null;// borrador del piloto mientras se edita; null fuera del editor
 // rivales en pista: grilla real de 22 autos (Mundial y F2; en las demás categorías la real es más larga y se limita a 22 por rendimiento) o corta de 12/10
 const fieldN=ci=>S.set.grid===1?(CATS[ci].type!=='kart'?11:9):21;
+// rivales de Carrera rápida: los que elijas ahí; si todavía no elegiste, la grilla completa o la corta según Ajustes. Con menos autos el premio es menor
+const RIVN=[5,11,21],rivI=()=>S.qs.riv??(S.set.grid===1?1:2),rivN=()=>RIVN[rivI()],rivK=n=>n>=20?1:n>=9?.9:.75;
 // forma del fin de semana: cada rival tiene días buenos y malos. En el modo historia sale de la fecha (la misma en la clasificación
 // y en las carreras de ese fin de semana); en Carrera rápida, de cada carrera. Gaussiana aproximada con cuatro uniformes, recortada
 // a ±2,4 σ, sumada a la habilidad (en carrera la velocidad escala 1 a 1 con ella). El rival principal es algo más irregular.
@@ -263,16 +271,20 @@ function formOf(cfg,r){const c=S.car;let s;if(cfg&&cfg.mode==='career'&&c)s=hash
  const g=rng((hashS(r.n)^s)>>>0),z=(g()+g()+g()+g()-2)*1.7320508;return clamp(z,-FORM.cap,FORM.cap)*FORM.sd*(r.nem?FORM.nem:1)}
 // ritmo de un rival en la dificultad elegida (carrera, clasificación y clasificación simulada usan la misma cuenta)
 function aiLvl(r,cfg){const d=DIF();return{sk:clamp(NEM.sk+(r.sk-NEM.sk)*d.cf+formOf(cfg,r)+d.sk,.8,d.cap),lv:clamp(NEM.lv+(r.lv-NEM.lv)*d.cf+d.lv,0,5)}}
-const DEF={tut:0,coins:600,ups:{},color:0,det:0,best:{},bs:{},qs:{cat:0,tr:0,mode:'race',tod:-1,quali:1,pd:1,clima:-1},qups:{},gcat:0,maxCat:0,car:null,set:DSET,pilot:DPIL};
+const DEF={vl:2,tut:0,coins:600,ups:{},color:0,det:0,best:{},bs:{},qs:{cat:0,tr:0,mode:'race',tod:-1,quali:1,pd:1,clima:-1},qups:{},gcat:0,maxCat:0,car:null,set:DSET,pilot:DPIL};
 let S;
 try{let o=JSON.parse(localStorage.getItem(KEY)||'null');
  if(!o){const v3=JSON.parse(localStorage.getItem('risegp.v3')||'{}');o={coins:v3.coins,ups:v3.ups,color:v3.color,det:v3.det,gcat:v3.gcat,maxCat:v3.maxCat,set:v3.set};for(const k in o)if(o[k]===undefined)delete o[k]}
  S=Object.assign(JSON.parse(JSON.stringify(DEF)),o);S.set=Object.assign({},DSET,o.set);S.qs=Object.assign({},DEF.qs,o.qs);S.ups=Object.assign({},o.ups);S.qups=o.qups?Object.assign({},o.qups):JSON.parse(JSON.stringify(S.ups));S.best=Object.assign({},o.best);S.bs=Object.assign({},o.bs);S.pilot=Object.assign({},DPIL,o.pilot);
- if(!o.set||o.set.qv===undefined){S.set.q=Math.min(3,(o.set&&o.set.q!==undefined?o.set.q:DSET.q-1)+1);S.set.qv=1}if(S.set.steer===3)S.set.steer=1;if(!S.set.hv){S.set.mirror=false;S.set.hv=1}if(o.set&&o.set.sv===undefined){if(S.set.ssens<=2)S.set.ssens=[25,50,75][S.set.ssens]??50;if(S.set.tsens<=2)S.set.tsens=[25,50,75][S.set.tsens]??50;S.set.ssens=Math.max(1,Math.round(S.set.ssens*.8))}S.set.sv=2;
+ if(!o.set||o.set.qv===undefined){S.set.q=Math.min(3,(o.set&&o.set.q!==undefined?o.set.q:DSET.q-1)+1);S.set.qv=1}if(S.set.steer===3)S.set.steer=1;if(!S.set.hv){S.set.mirror=false;S.set.hv=1}if(o.set&&o.set.sv===undefined){if(S.set.ssens<=2)S.set.ssens=[25,50,75][S.set.ssens]??50;if(S.set.tsens<=2)S.set.tsens=[25,50,75][S.set.tsens]??50;S.set.ssens=Math.max(1,Math.round(S.set.ssens*.8))}
+ // escala de dirección 3: el 50 nuevo es el 75 de antes. Quien la había ajustado conserva lo que sentía; quien nunca la tocó pasa al valor inicial nuevo
+ if(o.set&&(o.set.sv|0)<3){const v=+S.set.ssens||50;S.set.ssens=[undefined,50].includes(o.set.ssens)||o.set.sv===undefined&&o.set.ssens===1?50:v<=75?v/1.5:50+(v-75)*2}S.set.sv=3;
  // niveles nuevos (dv 1): el Normal de antes pasó a ser Fácil; Difícil y Experto equivalen a Intermedio y Difícil
  if(o.set&&o.set.dv===undefined)S.set.diff=[0,0,1,2][S.set.diff]??0;S.set.dv=1;S.set.diff=clamp(S.set.diff|0,0,DIFFS.length-1);S.set.ssens=Math.min(100,Math.max(1,Math.round(+S.set.ssens)||50));S.set.tsens=Math.min(100,Math.max(1,Math.round(+S.set.tsens)||50));if(S.color>=PAINT.length)S.color=0;if(S.det>=DETC.length)S.det=0;if(!TRACKS[S.qs.tr])S.qs.tr=0;
  // quien ya corrió con una versión anterior no recibe la pregunta del tutorial en su próxima carrera
- if(o.tut===undefined&&(Object.keys(S.best).length||S.maxCat>0||S.coins!==DEF.coins||S.car&&(S.car.round>0||S.car.season>0)))S.tut=1}catch(e){S=JSON.parse(JSON.stringify(DEF))}
+ if(o.tut===undefined&&(Object.keys(S.best).length||S.maxCat>0||S.coins!==DEF.coins||S.car&&(S.car.round>0||S.car.season>0)))S.tut=1;
+ // la largada de estos circuitos pasó a su lugar real: los mejores parciales guardados eran de otros sectores
+ if((o.vl|0)<1)for(const k in S.bs)if('monaco lonato genk laconca sarno viterbo franciacorta valencia mulsen silverstone mogyorod shanghai sepang misano vallelunga zandvoort montreal melbourne madrid imola mexico'.split(' ').includes(k.split('|')[0]))delete S.bs[k];S.vl=o.vl|0||1}catch(e){S=JSON.parse(JSON.stringify(DEF))}
 S.tut=S.tut?1:0;
 // lo guardado puede venir de un código importado: los textos no pueden traer marcado y los números tienen que ser números
 (function cl(o,d){if(d>8)return;for(const k in o){const v=o[k];if(typeof v==='string')o[k]=v.replace(/[<>"`\\]/g,'').slice(0,200);else if(v&&typeof v==='object')cl(v,d+1)}})(S,0);
@@ -288,7 +300,13 @@ for(const U of[S.ups,S.qups])for(const id in U){const u=U[id];if(!u||typeof u!==
 // mejor parada limpia por categoría
 S.pst=S.pst&&typeof S.pst==='object'?S.pst:{};for(const id in S.pst)if(!(+S.pst[id]>.5))delete S.pst[id];
 function catStats(ci,u){const c=CATS[ci],s=c.st;u=u||{motor:0,trans:0,tires:0,brakes:0};
- return{ci,type:c.type,vmax:s.vmax*(1+.022*u.motor),acc:s.acc*(1+.02*u.motor+.055*u.trans),lat:s.lat*(1+.042*u.tires),brk:s.brk*(1+.065*u.brakes),df:s.df,yawMax:c.type==='kart'?2.3:1.45,drs:!!c.drs}}
+ // el motor suma sobre todo empuje: la potencia extra se la come casi toda el aire, así que la punta sube menos de 1 % por nivel y queda cerca de la real
+ return{ci,type:c.type,vmax:s.vmax*(1+.008*u.motor),acc:s.acc*(1+.05*u.trans+(c.type==='kart'?.04*u.motor:0)),pw:s.pw*(1+.09*u.motor+.02*u.trans),lat:s.lat*(1+.042*u.tires),brk:s.brk*(1+.065*u.brakes),df:s.df,yawMax:c.type==='kart'?2.3:1.45,drs:!!c.drs}}
+// empuje (m/s²) a la velocidad v: abajo manda el agarre de las ruedas motrices (crece con la carga aerodinámica), arriba la potencia por kilo, y el aire resta
+// con el cuadrado de la velocidad hasta igualarla en la punta vm. Da los 0 a 100 y 0 a 200 oficiales de F4, F3 y F2 y la largada medida del Mundial 2026
+const empOf=(st,v)=>Math.min(st.acc+.45*st.df*v*v,st.pw/Math.max(v,.1)),accOf=(st,v,vm=st.vmax)=>Math.max(.03*st.acc,empOf(st,v)-empOf(st,vm)*v*v/(vm*vm));
+// velocidad (m/s) de la marcha g en el corte, y punta real de la categoría, llevadas al auto con sus mejoras
+const gTop=(st,g)=>CATS[st.ci].en.r[g-1]/3.6*st.vmax/CATS[st.ci].st.vmax,vPun=st=>CATS[st.ci].kmh/3.6*st.vmax/CATS[st.ci].st.vmax;
 const latOf=(st,v)=>st.lat+st.df*v*v,brkOf=(st,v)=>st.brk+st.df*.9*v*v;
 // los mecánicos salen la mitad (y un cuarto donde solo cambian la nariz): rinden menos por carrera que una mejora del auto
 const costOf=(ci,l,k)=>Math.round(COST[l]*CATS[ci].mult*(teamOf(ci)?.upg??1)*(k==='crew'?CATS[ci].pit?.5:.25:1)/10)*10;
@@ -297,6 +315,13 @@ const costOf=(ci,l,k)=>Math.round(COST[l]*CATS[ci].mult*(teamOf(ci)?.upg??1)*(k=
 const C=h=>new THREE.Color(h).convertSRGBToLinear();
 const V=(x,y,z)=>new THREE.Vector3(x,y,z),UP=V(0,1,0);
 const R=new THREE.WebGLRenderer({canvas:$('#gl'),antialias:true,powerPreference:'high-performance'});if(window.errGL)errGL(R.domElement);
+// GL2: false en teléfonos viejos sin WebGL 2 o con WebGL 2 desactivado. Ahí los sombreadores se traducen al idioma anterior, no hay texturas por capas (el entorno cercano queda como en Baja) y Ultra pasa a Alta
+const GL2=R.capabilities.isWebGL2;
+if(!GL2){const g=R.getContext(),s0=g.shaderSource,dv=g.getExtension('OES_standard_derivatives'),lo=g.getExtension('EXT_shader_texture_lod');
+ const tr='mat3 transpose(mat3 m){return mat3(m[0][0],m[1][0],m[2][0],m[0][1],m[1][1],m[2][1],m[0][2],m[1][2],m[2][2]);}\n',
+  fr=(dv?'':'#define dFdx(a) ((a)*0.)\n#define dFdy(a) ((a)*0.)\n#define fwidth(a) ((a)*0.)\n')+(lo?'#define textureGrad texture2DGradEXT\n#define textureLod texture2DLodEXT\n':'#define textureGrad(a,b,c,d) texture2D(a,b)\n#define textureLod(a,b,c) texture2D(a,b)\n'),
+  ex=(dv?'#extension GL_OES_standard_derivatives : enable\n':'')+(lo?'#extension GL_EXT_shader_texture_lod : enable\n':'');
+ g.shaderSource=function(s,t){const F=g.getShaderParameter(s,g.SHADER_TYPE)===g.FRAGMENT_SHADER;t=t.replace(/precision \w+ int;\n/,m=>m+(F?fr:'')+(/\btranspose\(/.test(t)?tr:''));return s0.call(this,s,(F?ex:'')+t)}}
 /* Android puede quitarle el contexto gráfico al juego (captura, cortina de notificaciones, cambio de app). Al volver,
    three.js arma un contexto nuevo pero las texturas ya subidas quedan huérfanas: se marcan todas para volver a subirse
    y se recompilan los materiales. Si había carrera, queda en pausa para no perder la curva. */
@@ -319,7 +344,36 @@ R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
 // despejado la sombra recibe además el rebote del asfalto y del pasto, así que nunca llega a negro. Vale para todos los materiales
 const SHK=.75,SHC=THREE.ShaderChunk,SHF='float getShadow( sampler2D shadowMap, vec2 shadowMapSize, float shadowBias, float shadowRadius, vec4 shadowCoord ) {';
 if(SHC.shadowmap_pars_fragment.includes(SHF))SHC.shadowmap_pars_fragment=SHC.shadowmap_pars_fragment.replace(SHF,SHF.replace('getShadow(','getShadowRaw('))+
- '\n#ifdef USE_SHADOWMAP\n'+SHF+' return 1.0 - '+SHK.toFixed(2)+' * ( 1.0 - getShadowRaw( shadowMap, shadowMapSize, shadowBias, shadowRadius, shadowCoord ) ); }\n#endif\n';
+ '\n#ifdef USE_SHADOWMAP\n'+SHF+' return 1.0 - somK * ( 1.0 - min( somL, getShadowRaw( shadowMap, shadowMapSize, shadowBias, shadowRadius, shadowCoord ) ) ); }\n#endif\n';
+/* sombra fija del entorno: lo que los edificios y el túnel le tapan a la pista no pasa por el mapa de sombras del sol, que solo llega a unos metros del auto
+   y habría que redibujar en cada cuadro. Se calcula una vez al armar la pista (cerca.js) y queda en una textura en planta, común a todos los materiales:
+   R hasta qué altura llega la sombra, G cuánto cielo se ve, B sombra en el piso con borde suave, A altura del piso. Una sola lectura por punto */
+const SOM={v:new THREE.Vector4(0,0,1,1),h:new THREE.Vector4(0,0,0,0),t:new THREE.DataTexture(new Uint8Array([0,255,0,0]),1,1,THREE.RGBAFormat)};
+for(const k of['v','h','t'])SOM[k].clone=function(){return this};SOM.t.magFilter=SOM.t.minFilter=THREE.LinearFilter;SOM.t.generateMipmaps=false;SOM.t.needsUpdate=true;
+for(const k of['lambert','phong','toon','standard','physical','shadow'])Object.assign(THREE.ShaderLib[k].uniforms,{uSom:{value:SOM.t},uSomB:{value:SOM.v},uSomH:{value:SOM.h}});
+SHC.shadowmap_pars_vertex+='\nvarying vec3 vSomW;\n';
+SHC.shadowmap_vertex+=`
+#if defined( USE_ENVMAP ) || defined( DISTANCE ) || defined ( USE_SHADOWMAP )
+ vSomW=worldPosition.xyz;
+#elif defined( USE_INSTANCING )
+ vSomW=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;
+#else
+ vSomW=(modelMatrix*vec4(transformed,1.)).xyz;
+#endif
+`;
+SHC.shadowmap_pars_fragment=`
+#define SOMF
+varying vec3 vSomW;uniform sampler2D uSom;uniform vec4 uSomB,uSomH;float somL=1.,somA=1.,somU=0.,somG=1.,somW=1.,somK=${SHK.toFixed(2)};
+void somIni(){if(uSomH.w<.5)return;vec4 t=texture2D(uSom,(vSomW.xz-uSomB.xy)*uSomB.zw);float h=vSomW.y-uSomH.y,e=h-t.a*uSomH.x,u=smoothstep(.62,.42,t.g),s=mix(mix(t.b,1.,u),smoothstep(-.7,.7,t.r*uSomH.z-h),smoothstep(1.6,3.4,e));
+ somU=u*s;somW=mix(1.,t.b,somU);s*=mix(uSomH.w-1.,1.,u);somL=1.-s;somK=mix(${SHK.toFixed(2)},1.,u);somG=t.g;somA=mix(t.g,1.,max(u*somL,(1.-u)*clamp(e*.035,0.,.8)));}
+float somSolo(){return 1.-somK*(1.-somL);}
+`+SHC.shadowmap_pars_fragment;
+SHC.clipping_planes_fragment='#ifdef SOMF\n somIni();\n#endif\n'+SHC.clipping_planes_fragment;
+SHC.aomap_fragment='#ifdef SOMF\n reflectedLight.indirectDiffuse=reflectedLight.indirectDiffuse*somA+diffuseColor.rgb*vec3(1.,.92,.75)*(somU*somG*2.1);reflectedLight.indirectSpecular*=somA;\n#endif\n'+SHC.aomap_fragment;
+{const c=(k,a,b)=>{if(!SHC[k].includes(a))console.warn('sombra fija: '+k);SHC[k]=SHC[k].split(a).join(b)};
+ c('shadowmask_pars_fragment','directionalLight.shadowRadius, vDirectionalShadowCoord[ i ] ) : 1.0;','directionalLight.shadowRadius, vDirectionalShadowCoord[ i ] ) : somSolo();');
+ c('shadowmask_pars_fragment','\treturn shadow;','\t#if !defined( USE_SHADOWMAP ) || NUM_DIR_LIGHT_SHADOWS == 0\n\tshadow=somSolo();\n\t#endif\n\treturn shadow;');
+ c('lights_fragment_begin','directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] ) : 1.0;\n\t\t#endif','directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] ) : somSolo();\n\t\t#elif defined( SOMF )\n\t\tdirectLight.color *= somSolo();\n\t\t#endif')}
 const scene=new THREE.Scene();
 const cam=new THREE.PerspectiveCamera(50,1,0.15,2600);cam.layers.enable(2);// capa 2: detalles que solo ve la cámara principal (los espejos no)
 const hemi=new THREE.HemisphereLight(0xffffff,0xffffff,0.6);
@@ -333,8 +387,8 @@ const _LX=new THREE.Vector3().crossVectors(UP,SUND).normalize(),_LY=new THREE.Ve
 // la sombra del sol se separa 18 cm de lo que la hace, margen que necesitan los autos y los muros para no ensuciarse solos. A las personas ese
 // margen les despegaba la sombra de los zapatos: la suya (CUE.matS) se corre hacia el sol todo lo que permite el tamaño del texel
 const SUNP={value:0};
-let shBox=0;function sunAt(x,z,s){if(shBox!==s){shBox=s;sc.left=-s;sc.right=s;sc.top=s;sc.bottom=-s;sc.updateProjectionMatrix()}
- const ts=2*s/(sun.shadow.mapSize.x||1024),u=Math.round((x*_LX.x+z*_LX.z)/ts)*ts,v=Math.round((x*_LY.x+z*_LY.z)/ts)*ts,w=x*SUND.x+z*SUND.z;SUNP.value=2*Math.max(0,.18-Math.max(.04,ts*1.2))/599;
+let shBox=0;function sunAt(x,z,s,y=0){if(shBox!==s){shBox=s;sc.left=-s;sc.right=s;sc.top=s;sc.bottom=-s;sc.updateProjectionMatrix()}
+ const ts=2*s/(sun.shadow.mapSize.x||1024),u=Math.round((x*_LX.x+z*_LX.z)/ts)*ts,v=Math.round((x*_LY.x+y*_LY.y+z*_LY.z)/ts)*ts,w=x*SUND.x+y*SUND.y+z*SUND.z;SUNP.value=2*Math.max(0,.18-Math.max(.04,ts*1.2))/599;
  const cx=_LX.x*u+_LY.x*v+SUND.x*w,cy=_LY.y*v+SUND.y*w,cz=_LX.z*u+_LY.z*v+SUND.z*w;
  sun.position.set(cx+SUND.x*260,cy+SUND.y*260,cz+SUND.z*260);sun.target.position.set(cx,cy,cz)}
 let PR=1;
@@ -351,24 +405,74 @@ const texGravel=ctex(128,128,(g,w,h)=>{g.fillStyle='#ddd';g.fillRect(0,0,w,h);no
 const texCheck=ctex(64,16,g=>{for(let x=0;x<16;x++)for(let y=0;y<4;y++){g.fillStyle=(x+y)%2?'#151515':'#f2f2f2';g.fillRect(x*4,y*4,4,4)}});texCheck.magFilter=THREE.NearestFilter;
 const texTireF=ctex(256,128,(g,w,h)=>{g.fillStyle='#141416';g.fillRect(0,0,w,h);const cs=['#eeeeee','#d8301f'];for(let r=0;r<4;r++)for(let c=0;c<4;c++){const x=c*64+2,y=r*32+2;g.fillStyle=cs[c%2];g.fillRect(x+2,y+3,60,26);g.fillStyle='rgba(0,0,0,.35)';g.fillRect(x+2,y+3,60,4);g.fillRect(x+2,y+25,60,4);g.fillStyle='rgba(255,255,255,.12)';g.fillRect(x+2,y+10,60,2)}},true);
 const texTireT=ctex(64,256,(g,w,h)=>{g.fillStyle='#1a1a1c';g.fillRect(0,0,w,h);for(let c=0;c<4;c++){const y=c*64+32;g.fillStyle=c%2?'#b62a1c':'#cfcfcf';g.beginPath();g.arc(32,y,30,0,7);g.fill();g.fillStyle='#0e0e10';g.beginPath();g.arc(32,y,15,0,7);g.fill()}},true);
+// guardarraíl: chapas de perfil en W, una arriba de la otra, con sus solapes, bulones, postes en los huecos y roces de goma. El relieve sale del mismo perfil
+function rielTex(n,alto){const W=512,H=n>2?256:192,px=H/alto,vb=.312*px,hu=(H-n*vb)/(n+.35),prof=v=>.5-.5*Math.cos(v*Math.PI*4),r=rng(41+n),B=[];for(let i=0;i<n;i++)B.push(hu*.55+i*(vb+hu));
+ const c=ctex(W,H,g=>{g.fillStyle='#24272b';g.fillRect(0,0,W,H);for(const x of[60,316]){g.fillStyle='#6c7278';g.fillRect(x,0,26,H);g.fillStyle='#3d4247';g.fillRect(x+18,0,8,H)}
+  const im=g.getImageData(0,0,W,H),d=im.data,ru=new Float32Array(W);for(let x=0;x<W;x++)ru[x]=r();for(const y0 of B)for(let y=0;y<vb;y++){const v=y/vb,s=Math.sin(v*Math.PI*4)*-1,l=.60+.24*s-(prof(v)<.12?.10:0),Y=Math.round(y0)+y|0;if(Y>=H)continue;
+   for(let x=0;x<W;x++){let k=l*(1+(ru[(x*7+Y*131)%W]-.5)*.05)*(1+.05*Math.sin(x*.0245+Y*.02+y0));const u=x%512;/* solape cada 4 m */if(u<3)k*=.45;else if(u<8)k*=1.10;const j=(Y*W+x)*4,q=Math.pow(k,1/2.2)*255;d[j]=q*.965;d[j+1]=q*.985;d[j+2]=q}}g.putImageData(im,0,0);
+  // bulones del solape y de los postes, y roces de goma a lo largo
+  for(const y0 of B){for(const x of[14,30])for(const v of[.18,.40,.60,.82]){g.fillStyle='rgba(20,22,25,.55)';g.beginPath();g.arc(x+1,y0+vb*v+1.4,3,0,7);g.fill();g.fillStyle='#c9ced3';g.beginPath();g.arc(x,y0+vb*v,2.4,0,7);g.fill()}for(const x of[73,329]){g.fillStyle='rgba(20,22,25,.5)';g.beginPath();g.arc(x+1,y0+vb*.5+1.5,3.6,0,7);g.fill();g.fillStyle='#b9bfc5';g.beginPath();g.arc(x,y0+vb*.5,2.8,0,7);g.fill()}}
+  for(let i=0;i<34;i++){const y0=B[r()*n|0]+vb*(r()<.5?.25:.75)+(r()-.5)*6,x=r()*W,l=30+r()*r()*230;g.strokeStyle=`rgba(18,19,22,${(.05+r()*.17).toFixed(2)})`;g.lineWidth=.8+r()*3.2;g.beginPath();g.moveTo(x,y0);g.lineTo(x+l,y0+(r()-.5)*3);g.stroke()}
+  const s=g.createLinearGradient(0,H*.72,0,H);s.addColorStop(0,'rgba(70,62,50,0)');s.addColorStop(1,'rgba(62,56,47,.34)');g.fillStyle=s;g.fillRect(0,H*.72,W,H*.28)},true);
+ return{c,n:()=>c.__n||(c.__n=ctex(4,H,(g,w,h)=>{const im=g.createImageData(w,h),d=im.data;for(let y=0;y<h;y++){let s=0;for(const y0 of B)if(y>=y0&&y<y0+vb)s=-Math.sin((y-y0)/vb*Math.PI*4)*.72;const l=Math.hypot(s,1);for(let x=0;x<w;x++){const j=(y*w+x)*4;d[j]=128;d[j+1]=128+s/l*127;d[j+2]=128+127/l;d[j+3]=255}}g.putImageData(im,0,0)},true,false))}}
+let _rl2=null,_rl3=null;const riel2=()=>_rl2||(_rl2=rielTex(2,.78)),riel3=()=>_rl3||(_rl3=rielTex(3,1.06));
 const texArmco=ctex(64,64,(g,w,h)=>{g.fillStyle='#7d828a';g.fillRect(0,0,w,h);for(const y of[10,34]){const gr=g.createLinearGradient(0,y,0,y+20);gr.addColorStop(0,'#d9dde2');gr.addColorStop(.5,'#9aa0a8');gr.addColorStop(1,'#cfd3d8');g.fillStyle=gr;g.fillRect(0,y,w,20)}g.fillStyle='#3a3e45';g.fillRect(30,0,4,h)},true);
 // tejido romboidal de alambre: FENU metros por repetición, rombos de 5 cm
 const FENU=.8,texFence=ctex(256,256,(g,w,h)=>{g.clearRect(0,0,w,h);for(const[c,l,o]of[['rgba(64,68,74,.8)',1.9,.6],['rgba(190,195,201,1)',1.25,0]]){g.strokeStyle=c;g.lineWidth=l;for(let i=-256;i<512;i+=16){g.beginPath();g.moveTo(i-4,-4+o);g.lineTo(i+260,260+o);g.stroke();g.beginPath();g.moveTo(i+260,-4+o);g.lineTo(i-4,260+o);g.stroke()}}},true);
-// público: cada casillero es una fila de butacas de 14 m. Gente sentada (algunos parados) con ropa de colores apagados, como en las fotos
-// de una tribuna: mucho blanco, gris, negro y azul, algo de rojo y amarillo de las hinchadas, y butacas vacías. De lejos el filtrado lo
-// promedia en un gris azulado con puntos claros (antes eran rectángulos de colores puros, tipo confeti)
-const texCrowd=ctex(512,64,(g,w,h)=>{const r=rng(911),pick=a=>a[(r()*a.length)|0];
- g.fillStyle='#2b2f36';g.fillRect(0,0,w,h);g.fillStyle='#868a90';g.fillRect(0,h-8,w,8);g.fillStyle='#1d2026';g.fillRect(0,h-11,w,3);
- const cloth=['#ecebe7','#e2e3e5','#c9ccd0','#c9ccd0','#9a9fa6','#6f747b','#2a2c30','#1e2024','#1e2024','#34425f','#2a3a5c','#4b6a94','#a8322a','#b8402e','#c9a227','#d9b43a','#3d6847','#8a5a34','#7a4a7a','#d8742e'];
- const skin=['#f0c8a8','#e2b08a','#c98f66','#a26a46','#6e472f'],hair=['#2a1f19','#3b2c22','#5a4330','#1a1a1a','#8a6a45','#bdbdbd'];
- const rr=(x,y,ww,hh,c)=>{g.fillStyle=c;g.beginPath();g.moveTo(x+2,y);g.lineTo(x+ww-2,y);g.quadraticCurveTo(x+ww,y,x+ww,y+2);g.lineTo(x+ww,y+hh);g.lineTo(x,y+hh);g.lineTo(x,y+2);g.quadraticCurveTo(x,y,x+2,y);g.fill()};
- for(let x=1;x<w-14;x+=16){const jx=x+(r()-.5)*3;
-  if(r()<.22){rr(jx+1,30,13,20,'#3b5585');rr(jx+1,30,13,3,'#4a66a0');continue}
-  const up=r()<.1?-7:0,c=pick(cloth),ty=27+up+(r()*3|0),tw=12+(r()*2|0);
-  rr(jx,ty,tw,52-ty,c);g.fillStyle='rgba(0,0,0,.28)';g.fillRect(jx,ty+14,tw,52-ty-14);
-  const hx=jx+tw/2,hy=ty-5;g.fillStyle=pick(skin);g.beginPath();g.arc(hx,hy,4.2,0,Math.PI*2);g.fill();
-  const cap=r();if(cap<.18){g.fillStyle=pick(['#c8302a','#f2f2f2','#1e2a44','#e0b020']);g.fillRect(hx-4.5,hy-5,9,3.4)}else if(cap<.8){g.fillStyle=pick(hair);g.beginPath();g.arc(hx,hy-1,4.3,Math.PI,0);g.fill()}
-  if(r()<.12){g.fillStyle=pick(skin);g.fillRect(jx+(r()<.5?-1:tw-2),ty-9,3,10)}}},true);
+// público: cuatro filas distintas de 10,24 m de largo por 1,28 de alto (100 píxeles por metro): dos llenas, una con lugares vacíos y una rala.
+// Gente sentada vista de frente, con ropa como la de las fotos (mucho blanco, gris, negro y azul; algo de rojo, naranja y amarillo de las hinchadas).
+// Entre cabeza y cabeza se ve la fila de atrás en sombra: así la tarjeta es opaca y no hace falta recortarla
+const texCrowd=ctex(1024,512,(g,w,h)=>{const r=rng(911),pick=a=>a[(r()*a.length)|0],PI=Math.PI;
+ const ropa=['#e6e5e1','#e2e2df','#dcdee0','#d2d4d6','#c6c9cd','#b9bdc2','#a3a8ae','#8f949b','#6b7077','#50555c','#2b2d31','#212327','#25282d','#1d1f23','#33405a','#2a3853','#3a4c6b','#54708f','#7f97ad','#9aaab8','#963a34','#8b2f2c','#a35234','#b0904a','#47684f','#73593e','#a99a80','#8a7f6d'];
+ const piel=['#e8c0a0','#d9aa85','#c08f69','#99684a','#6a4732'],pelo=['#2a1f19','#3b2c22','#5a4330','#1a1a1a','#8a6a45','#a9a7a3'],pant=['#2c3444','#23262c','#3c4a62','#6d6a62','#9d927d','#1c1e22'],gor=['#a5332d','#dfe0e0','#1e2a44','#232529','#c58a2c'];
+ const caja=(x,y,a,b,e,c)=>{g.fillStyle=c;g.beginPath();g.moveTo(x+e,y);g.lineTo(x+a-e,y);g.quadraticCurveTo(x+a,y,x+a,y+e);g.lineTo(x+a,y+b);g.lineTo(x,y+b);g.lineTo(x,y+e);g.quadraticCurveTo(x,y,x+e,y);g.fill()};
+ const elip=(x,y,a,b,c)=>{g.fillStyle=c;g.beginPath();g.ellipse(x,y,a,b,0,0,2*PI);g.fill()},linea=(P,a,c)=>{g.strokeStyle=c;g.lineWidth=a;g.lineCap='round';g.lineJoin='round';g.beginPath();P.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.stroke()};
+ const persona=(x,y0)=>{const c=pick(ropa),s=pick(piel),p=pick(pant),y=y0+37+(r()-.5)*9,a=40+r()*7,hy=y-16,m=r(),gx=x+(r()-.5)*3;
+  // piernas dobladas: rodillas al frente y pies en el escalón
+  for(const q of[-1,1]){caja(x+q*10-8,y+45,16,60,6,p);elip(x+q*10,y+50,8,6,'rgba(255,255,255,.08)')}
+  // pelo largo detrás de los hombros
+  const lar=r()<.24,pe=pick(pelo);if(lar)caja(gx-10.5,hy-8,21,30,9,pe);
+  caja(x-a/2+3,y,a-6,52,11,c);if(r()<.3){g.fillStyle=pick(['rgba(255,255,255,.34)','rgba(20,22,28,.4)','rgba(165,50,44,.6)']);g.fillRect(x-a/2+3,y+15+r()*8,a-6,5+r()*5)}
+  g.fillStyle='rgba(255,255,255,.13)';g.fillRect(x-a/2+8,y,a-16,3);
+  const man=r()<.6?s:c;// manga corta o larga
+  for(const q of[-1,1]){const hx=x+q*(a/2-2);if(m<.09||m<.17&&q>0){linea([[hx,y+7],[hx+q*7,y-9]],10,c);linea([[hx+q*7,y-9],[hx+q*4,y-29]],7.5,man);elip(hx+q*4,y-32,4.6,5,s)}
+   else if(m<.27&&q<0){linea([[hx,y+8],[hx+q*3,y+27]],10,c);linea([[hx+q*3,y+27],[gx-9,hy+8]],7.5,man);caja(gx-15,hy-4,8,14,2,'#15161a')}
+   else if(m<.42){linea([[hx,y+8],[hx+q*2,y+28]],10,c);linea([[hx+q*2,y+28],[x+q*4,y+20]],7.5,man);elip(x+q*3,y+18,4.5,5.5,s)}
+   else{linea([[hx,y+8],[hx+q*2,y+31]],10,c);linea([[hx+q*2,y+31],[x+q*8,y+46]],7.5,man);elip(x+q*7,y+47,4.6,4,s)}}
+  g.fillStyle=s;g.fillRect(gx-4,y-7,8,9);g.fillStyle='rgba(0,0,0,.26)';g.fillRect(gx-4,y-6,8,4);
+  elip(gx,hy,8.4,10.6,s);const k=r();
+  if(k<.34){const q=pick(gor);g.fillStyle=q;g.beginPath();g.ellipse(gx,hy-2,9.2,9.8,0,PI,0);g.fill();caja(gx-9.5,hy-4,19,3.6,1.6,q);g.fillStyle='rgba(0,0,0,.28)';g.fillRect(gx-8,hy-.6,16,2.2)}
+  else if(k<.94||lar){g.fillStyle=pe;g.beginPath();g.ellipse(gx,hy-2.5,8.9,8.8,0,PI*.94,PI*.06);g.fill()}
+  if(r()<.34)caja(gx-7,hy-1.5,14,4.2,1.8,'#17181c');else{g.fillStyle='rgba(20,14,10,.5)';g.fillRect(gx-5,hy-1,3,1.6);g.fillRect(gx+2,hy-1,3,1.6)}};
+ for(let f=0;f<4;f++){const y0=f*128,vac=[.03,.1,.36,.74][f],n=20,P=w/n;g.save();g.beginPath();g.rect(0,y0,w,128);g.clip();
+  g.fillStyle='#4a4e55';g.fillRect(0,y0,w,128);
+  const but=(x,y,c,d)=>{caja(x-21,y+52,42,42,7,c);g.fillStyle=d;g.fillRect(x-19,y+88,38,8)};
+  for(let i=0;i<=n;i++)if(i<n||true){const x=i*P;if(r()>vac&&i<n)persona(x+(i?0:0),y0-66);else but(x,y0-66,'#34486a','#50658a')}
+  g.fillStyle='rgba(16,19,25,.52)';g.fillRect(0,y0,w,128);
+  for(let i=0;i<n;i++)but((i+.5)*P,y0,'#3c5278','#5a7096');
+  for(let i=0;i<n;i++)if(r()>vac)persona((i+.5)*P+(r()-.5)*7,y0);
+  const s=g.createLinearGradient(0,y0+54,0,y0+128);s.addColorStop(0,'rgba(12,14,19,0)');s.addColorStop(1,'rgba(12,14,19,.66)');g.fillStyle=s;g.fillRect(0,y0+54,w,74);g.restore()}},false);
+texCrowd.wrapS=THREE.RepeatWrapping;
+// revés y costados de las tribunas, 12 × 12 m: abajo, los pasos abiertos entre columnas; arriba, el cerramiento de chapa con juntas, una banda de persianas y manchas de lluvia
+const texDorso=ctex(512,512,(g,w,h)=>{const r=rng(77),M=w/12,Y=v=>h-v*M,R4=(x,v0,v1,a,c)=>{g.fillStyle=c;g.fillRect(x*M,Y(v1),a*M,(v1-v0)*M)};
+ R4(0,0,12,12,'#b7bbbf');for(let x=0;x<12;x+=.3){R4(x,3.6,12,.05,'rgba(52,58,66,.13)');R4(x+.08,3.6,12,.05,'rgba(255,255,255,.16)')}
+ R4(0,8.25,9.05,12,'#6f757c');for(let v=8.28;v<9.05;v+=.13){R4(0,v,v+.05,12,'#9aa0a6');R4(0,v+.05,v+.075,12,'#3d4248')}
+ for(let v=5.1;v<12;v+=1.55){R4(0,v-.04,v,12,'rgba(40,45,52,.5)');R4(0,v,v+.03,12,'rgba(255,255,255,.35)')}for(const x of[0,3,6,9])R4(x,3.6,12,.05,'rgba(40,45,52,.42)');
+ for(let i=0;i<46;i++){const x=r()*12,v=[5.1,6.65,8.2,9.75,11.3][(r()*5)|0],l=.4+r()*1.1,q=g.createLinearGradient(0,Y(v),0,Y(v-l));q.addColorStop(0,'rgba(70,72,70,.16)');q.addColorStop(1,'rgba(70,72,70,0)');g.fillStyle=q;g.fillRect(x*M,Y(v),(.05+r()*.16)*M,l*M)}
+ {const q=g.createLinearGradient(0,Y(3.2),0,Y(0));q.addColorStop(0,'#15181d');q.addColorStop(.35,'#262b31');q.addColorStop(.8,'#3a3f45');q.addColorStop(1,'#565b60');g.fillStyle=q;g.fillRect(0,Y(3.2),w,3.2*M)}
+ R4(1.1,0,2.6,3.4,'#7f858b');for(let v=.1;v<2.6;v+=.2)R4(1.1,v,v+.05,3.4,'#646a70');R4(6.9,0,1.05,4.6,'#8d9297');R4(6.9,1.05,1.13,4.6,'#c3c7ca');
+ for(const x of[0,6]){R4(x+.6,0,3.2,.35,'rgba(10,12,16,.4)');R4(x,0,3.6,.6,'#a6aaae');R4(x,0,3.6,.1,'#c4c7ca');R4(x+.5,0,3.6,.1,'#83888d')}
+ R4(0,3.2,3.62,12,'#a2a6aa');R4(0,3.54,3.62,12,'#ced1d3');R4(0,3.02,3.2,12,'rgba(8,10,14,.55)');
+ {const q=g.createLinearGradient(0,Y(1),0,Y(0));q.addColorStop(0,'rgba(60,56,48,0)');q.addColorStop(1,'rgba(60,56,48,.34)');g.fillStyle=q;g.fillRect(0,Y(1),w,M)}},true);
+// un paño con esa textura: cuatro puntos en orden (abajo A, abajo B, arriba B, arriba A) y sus medidas en metros [largo, alto]
+const panoG=(P,U)=>{const g=new THREE.BufferGeometry(),p=[],u=[];for(const i of[0,1,2,0,2,3]){p.push(...P[i]);u.push(U[i][0]/12,Math.max(0,U[i][1])/12)}g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(u,2));g.computeVertexNormals();return g};
+// revés y dos costados de una tribuna de ln × dp con el escalón más alto en t (el muro de atrás sube 2,2 m más) y b metros de relleno bajo el piso
+const dorsoG=(ln,dp,h1,t,b,z0=0,ex=2.2)=>{const x=ln/2+.03,z=z0-dp-.24,q=Math.min(1,11.9/(t+ex)),o=[panoG([[x,-b,z],[-x,-b,z],[-x,t+ex,z],[x,t+ex,z]],[[0,-b],[2*x,-b],[2*x,(t+ex)*q],[0,(t+ex)*q]])];/* más de 12 m de alto: el dibujo se estira para que no vuelva a empezar */
+ for(const s of[-1,1]){const P=[[s*x,-b,z0+.02],[s*x,-b,z],[s*x,t+h1,z],[s*x,h1,z0+.02]],U=[[0,-b],[dp,-b],[dp,(t+h1)*q],[0,h1*q]];o.push(s>0?panoG(P,U):panoG([P[1],P[0],P[3],P[2]],[U[1],U[0],U[3],U[2]]))}return mergeGeos(o)};
+// cielorraso de las tribunas, 8 × 8 m: chapa acanalada, correas cada 2 m y una viga por paño, con la sombra de cada pieza
+const texCielo=ctex(256,256,(g,w,h)=>{g.fillStyle='#eceded';g.fillRect(0,0,w,h);for(let x=0;x<w;x+=8){g.fillStyle='rgba(60,66,74,.10)';g.fillRect(x,0,3,h);g.fillStyle='rgba(255,255,255,.28)';g.fillRect(x+4,0,1.5,h)}
+ for(let y=28;y<h;y+=64){g.fillStyle='rgba(38,42,48,.30)';g.fillRect(0,y-3,w,13);g.fillStyle='#b4b8bc';g.fillRect(0,y,w,6);g.fillStyle='#dfe2e4';g.fillRect(0,y,w,1.5)}
+ g.fillStyle='rgba(34,38,44,.36)';g.fillRect(114,0,28,h);g.fillStyle='#a4a9ae';g.fillRect(120,0,14,h);g.fillStyle='#d6d9dc';g.fillRect(120,0,2.5,h);g.fillStyle='#868b91';g.fillRect(125.5,0,3,h)},true);
 const texBlob=ctex(64,64,g=>{const r=g.createRadialGradient(32,32,2,32,32,32);r.addColorStop(0,'rgba(0,0,0,.62)');r.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=r;g.fillRect(0,0,64,64)},false,false);
 // fogonazo: núcleo blanco azulado, cuerpo naranja; chispa: punto caliente chico
 const texFlame=ctex(64,64,g=>{const r=g.createRadialGradient(32,32,1,32,32,31);r.addColorStop(0,'rgba(235,245,255,1)');r.addColorStop(.22,'rgba(150,190,255,.95)');r.addColorStop(.45,'rgba(255,150,60,.75)');r.addColorStop(1,'rgba(255,80,20,0)');g.fillStyle=r;g.fillRect(0,0,64,64)},false,false);
@@ -397,6 +501,8 @@ const trkQK=()=>['u','a','m','b'][S.set.q]||'m';
 function pbrTex(f,cb){if(PBR.t[f]){cb();return}if(PBR.cb[f]){PBR.cb[f].push(cb);return}PBR.cb[f]=[cb];const done=()=>{const q=PBR.cb[f]||[];delete PBR.cb[f];q.forEach(x=>x())};
  new THREE.TextureLoader().load('tex/'+f+'.jpg',t=>{t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(16,R.capabilities.getMaxAnisotropy());if(f.endsWith('_c'))t.encoding=THREE.sRGBEncoding;PBR.t[f]=t;done()},undefined,done)}
 function pbrNeed(fs,cb){let n=fs.length;fs.forEach(f=>pbrTex(f,()=>{if(--n===0)cb()}))}
+// fotos que faltan para la calidad elegida: la carrera las espera, porque si llegan después hay que compilar esos pisos de nuevo en plena vuelta
+const pbrFal=()=>{const o=[];if(S.set.q<3)for(const k in PBRDEF){const D=PBRDEF[k];for(const f of pbrOn()?[D.c,D.n,D.r]:[D.c])if(f&&!PBR.t[f])o.push(f)}return o},pbrPide=()=>new Promise(r=>{const f=pbrFal();f.length?pbrNeed(f,r):r()});
 function pbrApply(m){const D=PBRDEF[m.userData.pk],tc=PBR.t[D.c];if(!tc)return;m.map=tc;if(D.uv)tc.repeat.set(1,1);
  if(!m.userData.lam){m.normalMap=PBR.t[D.n]||null;m.normalScale.set(D.ns,-D.ns);if(D.r&&PBR.t[D.r])m.roughnessMap=PBR.t[D.r]}m.needsUpdate=true}
 function wsPatch(m,D){if(D.uv)return;m.onBeforeCompile=sh=>{sh.uniforms.uWS={value:D.s};sh.uniforms.uMac={value:texMacro};
@@ -452,7 +558,9 @@ const skyUV=(g,r)=>{const p=g.attributes.position,uv=g.attributes.uv;for(let i=0
 const skyGeoP=skyUV(new THREE.SphereGeometry(1100,64,32),1100);
 const skyMatV=sky.material,skyMatP=alFondo(new THREE.MeshBasicMaterial({side:THREE.BackSide,fog:false,depthWrite:false,toneMapped:false}));
 function skyLoad(k,cb){const o=SKY.t[k];if(o&&o.tex){if(cb)cb(o.tex);return}if(o){if(cb)o.cb.push(cb);return}
- const n=SKY.t[k]={tex:null,cb:cb?[cb]:[]};new THREE.TextureLoader().load('tex/sky_'+k+'.jpg',t=>{t.encoding=THREE.sRGBEncoding;t.minFilter=THREE.LinearMipmapLinearFilter;t.wrapS=THREE.RepeatWrapping;t.wrapT=THREE.ClampToEdgeWrapping;n.tex=t;const f=n.cb.splice(0);f.forEach(x=>x(t))},undefined,()=>{n.cb.length=0;delete SKY.t[k]})}
+ const n=SKY.t[k]={tex:null,cb:cb?[cb]:[],w:[]};new THREE.TextureLoader().load('tex/sky_'+k+'.jpg',t=>{t.encoding=THREE.sRGBEncoding;t.minFilter=THREE.LinearMipmapLinearFilter;t.wrapS=THREE.RepeatWrapping;t.wrapT=THREE.ClampToEdgeWrapping;n.tex=t;const f=n.cb.splice(0);f.forEach(x=>x(t));n.w.splice(0).forEach(x=>x())},undefined,()=>{n.cb.length=0;delete SKY.t[k];SKY.no=performance.now();n.w.splice(0).forEach(x=>x())})}
+// la carrera espera la foto del cielo de esa pista: si llega con los autos largados, hay que rehacer los reflejos y compilar en plena vuelta
+const skyFal=(T,tod)=>{const k=skyKey(envFor(T,tod??todOf(T)));return k&&!(SKY.t[k]&&SKY.t[k].tex)&&!(SKY.no>performance.now()-2e4)?k:null},skyPide=(T,tod)=>new Promise(r=>{const k=skyFal(T,tod);if(!k)return r();skyLoad(k);const o=SKY.t[k];o&&!o.tex?o.w.push(r):r()});
 // giro del cielo para que el sol de la foto quede del lado de donde viene la luz del juego
 function skyYaw(k){const ph=2*Math.PI*SKYS[k].u;return Math.atan2(Math.sin(ph),-Math.cos(ph))-Math.atan2(SUND.z,SUND.x)}
 function skyPlain(){SKY.k=null;sky.geometry=skyGeo;sky.material=skyMatV;sky.rotation.y=0;SUNV.copy(SUND)}
@@ -500,10 +608,27 @@ function buildEnvPhoto(E,tex){const es=new THREE.Scene(),gs=[],ms=[],L=h=>new TH
    En el estudio se ajusta aparte (drawScene) */
 const IBLD={value:.35},PAINTK={value:.58},PAINTE={value:.6},PAINTS={k:.72,e:1};
 const IBLC=THREE.ShaderChunk.lights_fragment_maps.replace('iblIrradiance += getLightProbeIndirectIrradiance( geometry, maxMipLevel );','iblIrradiance += getLightProbeIndirectIrradiance( geometry, maxMipLevel ) * uIblD;');
-const IBLCP=IBLC+'\n#if defined( RE_IndirectSpecular )\nradiance *= uPe;\n#ifdef CLEARCOAT\nclearcoatRadiance *= uPe;\n#endif\n#endif\n';
+const TUNU={a:{value:new THREE.Vector4()},b:{value:new THREE.Vector4(6,4,4.5,0)}};// túnel: origen y dirección; alto del techo, medio ancho entre filas de luces, paso, centro
+const TUNG=`uniform vec4 uTuA,uTuB;float tunLuz(vec3 p,vec3 r){if(r.y<.04)return 0.;float k=(uTuB.x-p.y)/r.y;vec2 q=p.xz+r.xz*k-uTuA.xy;float s=dot(q,uTuA.zw),l=abs(dot(q,vec2(-uTuA.w,uTuA.z))-uTuB.w)-uTuB.y,w=.26+.02*k;return smoothstep(w,w*.3,abs(l))*smoothstep(.33,.19,abs(fract(s/uTuB.z+.5)-.5))*exp(-k*.05);}
+ float tunPiso(vec3 p,vec3 r,float ro){float k=(uTuB.x-p.y)/max(r.y,.03);vec2 q=p.xz+r.xz*k-uTuA.xy;float l=abs(dot(q,vec2(-uTuA.w,uTuA.z))-uTuB.w)-uTuB.y,w=.30+k*(.03+.10*ro),c=.55+.45*cos(dot(q,uTuA.zw)/uTuB.z*6.2832);return exp(-l*l/(w*w))*mix(c*c*1.6,.62,smoothstep(.15,.6,ro+k*.012))*(.30/w)*exp(-k*.022);}
+`;
+const IBLCP=IBLC+`
+#if defined( RE_IndirectSpecular )
+radiance *= uPe;
+#ifdef SOMF
+float tuL=0.;if(somU>.01){tuL=somU*tunLuz(vSomW,inverseTransformDirection(reflect(-geometry.viewDir,geometry.normal),viewMatrix));radiance=mix(radiance,vec3(.085,.08,.07),somU*.85)+vec3(1.,.93,.78)*tuL*1.3;}
+#endif
+#ifdef CLEARCOAT
+clearcoatRadiance *= uPe;
+#ifdef SOMF
+if(somU>.01)clearcoatRadiance=mix(clearcoatRadiance,vec3(.085,.08,.07),somU*.85)+vec3(1.,.93,.78)*tuL*4.5;
+#endif
+#endif
+#endif
+`;
 function vehIbl(m){if(!m||!m.isMeshStandardMaterial||m.userData.ibl)return m;m.userData.ibl=1;const prev=m.onBeforeCompile,P0=THREE.Material.prototype.onBeforeCompile,pk=m.customProgramCacheKey,pt=!!m.userData.paint;
  m.onBeforeCompile=function(sh,r){if(prev&&prev!==P0)prev.call(this,sh,r);sh.uniforms.uIblD=IBLD;let fs=sh.fragmentShader.replace('#include <lights_fragment_maps>',pt?IBLCP:IBLC);
-  if(pt){sh.uniforms.uPk=PAINTK;sh.uniforms.uPe=PAINTE;fs='uniform float uPk,uPe;\n'+fs.replace('#include <map_fragment>','#include <map_fragment>\ndiffuseColor.rgb *= uPk;')}
+  if(pt){sh.uniforms.uPk=PAINTK;sh.uniforms.uPe=PAINTE;sh.uniforms.uTuA=TUNU.a;sh.uniforms.uTuB=TUNU.b;fs='uniform float uPk,uPe;\n'+fs.replace('void main() {',TUNG+'void main() {').replace('#include <map_fragment>','#include <map_fragment>\ndiffuseColor.rgb *= uPk;')}
   sh.fragmentShader='uniform float uIblD;\n'+fs};
  m.customProgramCacheKey=function(){return pk.call(this)+(pt?'|iblp':'|ibl')};m.needsUpdate=true;return m}
 
@@ -550,4 +675,4 @@ const lathe=(pts,seg=24)=>new THREE.LatheGeometry(pts.map(p=>new THREE.Vector2(p
 // geometrías con color por vértice (escenografía)
 function merge(parts){const pos=[],nor=[],col=[];for(const[g0,c]of parts){const g=g0.index?g0.toNonIndexed():g0;g.computeVertexNormals();const p=g.attributes.position.array,n=g.attributes.normal.array,cc=C(c);for(let i=0;i<p.length;i++){pos.push(p[i]);nor.push(n[i])}for(let i=0;i<p.length/3;i++)col.push(cc.r,cc.g,cc.b)}const G2=new THREE.BufferGeometry();G2.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));G2.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));G2.setAttribute('color',new THREE.Float32BufferAttribute(col,3));return G2}
 // une geometrías (posición, normal, uv) en una sola
-function mergeGeos(gs){let n=0;for(const g of gs)n+=g.attributes.position.count;const P=new Float32Array(n*3),N=new Float32Array(n*3),U=new Float32Array(n*2);let o=0;for(const g of gs){const c=g.attributes.position.count;P.set(g.attributes.position.array,o*3);N.set(g.attributes.normal.array,o*3);if(g.attributes.uv)U.set(g.attributes.uv.array,o*2);o+=c}const m=new THREE.BufferGeometry();m.setAttribute('position',new THREE.BufferAttribute(P,3));m.setAttribute('normal',new THREE.BufferAttribute(N,3));m.setAttribute('uv',new THREE.BufferAttribute(U,2));m.computeBoundingSphere();return m}
+function mergeGeos(gs){let n=0;for(const g of gs)n+=g.attributes.position.count;const P=new Float32Array(n*3),N=new Float32Array(n*3),U=new Float32Array(n*2),K=gs.length&&gs.every(g=>g.attributes.color)?new Float32Array(n*3):null;let o=0;for(const g of gs){const c=g.attributes.position.count;P.set(g.attributes.position.array,o*3);N.set(g.attributes.normal.array,o*3);if(g.attributes.uv)U.set(g.attributes.uv.array,o*2);if(K)K.set(g.attributes.color.array,o*3);o+=c}const m=new THREE.BufferGeometry();m.setAttribute('position',new THREE.BufferAttribute(P,3));m.setAttribute('normal',new THREE.BufferAttribute(N,3));m.setAttribute('uv',new THREE.BufferAttribute(U,2));if(K)m.setAttribute('color',new THREE.BufferAttribute(K,3));m.computeBoundingSphere();return m}

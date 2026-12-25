@@ -412,12 +412,12 @@ function makeVehicle(ci,c1,c2,num,seed,lo,pil){
  mk(T.stat,b);let drvM=null;if(T.drv&&!PK2){const n0=b.children.length;mk(T.drv,b);drvM=b.children.slice(n0)}
  let nose=null;if(T.nose&&Object.keys(T.nose).length){nose=new THREE.Group();nose.position.set(0,.22,T.noseZ);const ni=new THREE.Group();ni.position.set(0,-.22,-T.noseZ);mk(T.nose,ni);nose.add(ni);b.add(nose)}
  // ruedas delanteras: con mangueta, la rueda y la punta de eje giran juntas alrededor del perno (arco de un kart real)
- const fw=[];for(const s of[1,-1]){const sd=s>0?'l':'r',kp=T.kp&&T.kp[sd],pv=new THREE.Group(),w=new THREE.Group();mk(T.wf,w);if(s<0)w.rotation.y=Math.PI;
+ const RU=window.rueArma?rueArma(T,ci):null,fw=[];for(const s of[1,-1]){const sd=s>0?'l':'r',kp=T.kp&&T.kp[sd],pv=new THREE.Group(),w=new THREE.Group();if(!RU)mk(T.wf,w);if(s<0)w.rotation.y=Math.PI;
   if(kp){pv.position.set(kp.x,T.fr,kp.z);w.position.set(s*T.fx-kp.x,0,T.fz-kp.z);const kn=new THREE.Group();kn.position.set(-kp.x,-T.fr,-kp.z);mk(T.kn[sd],kn);pv.add(kn)}
   else pv.position.set(s*T.fx,T.fr,T.fz);pv.add(w);g.add(pv);fw.push({pv,w})}
  let tie=null;if(T.tr){tie=[];for(const sd of['l','r']){const{a,b}=T.tr[sd],d0=b.clone().sub(a),tg=new THREE.Group(),ti=new THREE.Group(),t2=new THREE.Group();
   tg.position.copy(a);ti.quaternion.setFromUnitVectors(V(1,0,0),d0.clone().normalize()).invert();t2.position.copy(a).negate();mk(T.trG[sd],t2);ti.add(t2);tg.add(ti);g.add(tg);tie.push({tg,a,b,kp:T.kp[sd],L:d0.length()})}}
- const rw=new THREE.Group();rw.position.set(0,T.rr,T.rz);mk(T.wr,rw);g.add(rw);
+ const rw=new THREE.Group();rw.position.set(0,T.rr,T.rz);if(!RU)mk(T.wr,rw);g.add(rw);
  const sw=new THREE.Group();sw.position.copy(T.swP);sw.quaternion.copy(T.swQ);const swi=new THREE.Group();sw.add(swi);mk(T.sw,swi,false);b.add(sw);
  const hd=new THREE.Group();hd.position.copy(T.hdP);
  // fórmula: conductor nuevo. Jugador (completo): con esqueleto, brazos y manos en el volante; rivales, fantasma y hangar: casco y HANS fijos
@@ -431,12 +431,12 @@ function makeVehicle(ci,c1,c2,num,seed,lo,pil){
   b.add(u,f,h);arms.push({u,f,h,s:i?-1:1,g:!!A})}}
  let flap=null;if(T.flap){flap=new THREE.Group();flap.position.copy(T.flapP);mk(T.flap,flap);flap.rotation.x=T.flapC??.55;b.add(flap)}
  const sh=new THREE.Mesh(G('blob',()=>new THREE.PlaneGeometry(1,1)),footMat(T));sh.rotation.x=-Math.PI/2;sh.scale.set(...sh.material.userData.sz,1);sh.position.y=.006;sh.userData.blob=1;sh.name='foot';g.add(sh);
- const m={g,b,fw,rw,sw:swi,swo:sw,hd,arms,flap,nose,M,T,ci,pil:pk,drvM,drv,tie,fijo:!!dst};if(arms)poseArms(m,0);kTie(m,0);
+ const m={g,b,fw,rw,sw:swi,swo:sw,hd,arms,flap,nose,M,T,ci,pil:pk,drvM,drv,tie,fijo:!!dst};if(RU)rueMonta(m,T,ci,mk);if(arms)poseArms(m,0);kTie(m,0,0);
  // todos los materiales del auto con el relleno corregido (los compartidos se marcan una sola vez)
  g.traverse(o=>{if(o.isMesh&&o.material)[].concat(o.material).forEach(vehIbl)});for(const k in M)if(M[k]&&M[k].isMaterial)vehIbl(M[k]);return m}
 // barras de dirección: la punta de la columna queda fija y la de la rótula gira con la mangueta alrededor del perno (vertical)
 const _tq=new THREE.Vector3(),_tY=new THREE.Vector3(0,1,0),_tX=new THREE.Vector3(1,0,0);
-function kTie(m,sa){if(!m.tie)return;for(const t of m.tie){_tq.copy(t.b).sub(t.kp).applyAxisAngle(_tY,sa).add(t.kp).sub(t.a);const L=_tq.length();t.tg.quaternion.setFromUnitVectors(_tX,_tq.multiplyScalar(1/L));t.tg.scale.x=L/t.L}}
+function kTie(m,sl,sr){if(!m.tie)return;for(const t of m.tie){_tq.copy(t.b).sub(t.kp).applyAxisAngle(_tY,t.kp.x>0?sl:sr).add(t.kp).sub(t.a);const L=_tq.length();t.tg.quaternion.setFromUnitVectors(_tX,_tq.multiplyScalar(1/L));t.tg.scale.x=L/t.L}}
 /* ================= kit de cabina (solo el auto del jugador, solo en las cámaras a bordo) =================
    En los fórmula el piloto es solo el casco: para la cabina y la cámara T se suman guantes en el aro, antebrazos con el color del buzo
    y una pantalla viva en el volante (luces de cambio, marcha y velocidad), como las tomas a bordo de televisión. Se dibuja solo a bordo. */

@@ -26,12 +26,12 @@ La sensibilidad va de 1 % a 100 %. El 50 % es el punto de partida recomendado.
 | `js/` | Lógica: física, pistas, carrera, clima, interfaz, sonido |
 | `lib/` | Three.js r128 y sus módulos de ejemplo (copias locales sin cambios) |
 | `models/` | Autos, karts, piloto y tribunas (glTF en formato compacto propio) |
-| `hor/` | Entorno real de cada circuito: relieve, bosques, edificios y luces |
+| `hor/` | Entorno real de cada circuito: desnivel, relieve, bosques, agua, edificios y luces |
 | `tex/`, `img/` | Texturas, logo, fotos del menú y banderas |
-| `snd/` | Música del menú |
+| `snd/` | Música del menú y sonido de motor de las ocho categorías |
 | `fonts/` | Tipografías Rise Display y Rise Text (derivadas de Saira) en formato web, con su licencia |
 | `licenses/` | Textos de licencia de componentes de terceros |
-| `tools/` | Herramientas de desarrollo. `tools/paisaje/` arma la carpeta `hor/` a partir de datos públicos |
+| `tools/` | Herramientas de desarrollo. `tools/paisaje/` explica de dónde sale la carpeta `hor/` y trae los scripts de su primera versión. `tools/motor/` es el simulador que genera los sonidos de motor |
 
 No hace falta compilar nada. Para probarlo en tu compu servís la carpeta con cualquier servidor estático, por ejemplo `python3 -m http.server`, y abrís `http://localhost:8000`.
 
@@ -52,13 +52,16 @@ El progreso queda en el navegador (localStorage). Desde **Ajustes › Datos** se
 | Texturas de superficie, cielos y modelos de árboles | Poly Haven | CC0 |
 | Relieve alrededor de los circuitos: Copernicus DEM | © DLR e.V. 2010-2014 y © Airbus Defence and Space GmbH 2014-2018, provisto en el marco de COPERNICUS por la Unión Europea y la ESA | Licencia Copernicus, ver `licenses/Copernicus-DEM.txt` |
 | Bosques, agua y color del suelo: ESA WorldCover 2021 | © ESA WorldCover project, con datos Copernicus Sentinel modificados (2021) | CC BY 4.0, ver `licenses/ESA-WorldCover-CC-BY-4.0.txt` |
-| Edificios alrededor de los circuitos | © colaboradores de OpenStreetMap, Overture Maps Foundation | ODbL, ver `licenses/Edificios-OpenStreetMap-Overture-ODbL.txt` |
+| Edificios, agua, muelles, calles y árboles alrededor de los circuitos | © colaboradores de OpenStreetMap, Overture Maps Foundation | ODbL, ver `licenses/Edificios-OpenStreetMap-Overture-ODbL.txt` |
+| Relieve, alturas de edificios y suelo de Mónaco; relieve de Le Castellet: RGE ALTI, LiDAR HD y BD ORTHO | IGN (Francia), consultados en diciembre de 2026 y modificados | Licence Ouverte Etalab 2.0, ver `licenses/Relieve-IGN-USGS-Mapzen.txt` |
+| Relieve de Austin, Miami y Las Vegas: 3DEP | U.S. Geological Survey | Dominio público |
+| Relieve de Montreal: Mapzen Terrain Tiles | Mapzen, Government of Canada, U.S. Geological Survey | Contiene información con licencia Open Government Licence – Canada, ver `licenses/Relieve-IGN-USGS-Mapzen.txt` |
 | Trazados de los circuitos de Fórmula: bacinger/f1-circuits | Tomislav Bacinger | MIT, ver `licenses/f1-circuits-MIT.txt` |
 | Trazados de kartódromos y tribunas | colaboradores de OpenStreetMap | ODbL |
 | Tipografías Rise Display y Rise Text (versiones modificadas de Saira) | © 2020 The Saira Project Authors | SIL Open Font License 1.1, ver `fonts/OFL-Saira.txt`. Los cortes modificados llevan otro nombre, como pide la licencia. |
 | Íconos (algunos adaptados) | Phosphor Icons | MIT, ver `img/LICENSE-Phosphor-Icons.txt` |
 
-La música, los modelos de los autos y karts, el logo y el resto del código son propios del juego.
+La música, los sonidos, los modelos de los autos y karts, el logo y el resto del código son propios del juego.
 
 Los nombres de circuitos y categorías se usan solo como referencia. El juego no tiene relación con la FIA, la Fórmula 1 ni ninguna otra organización.
 

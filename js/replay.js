@@ -21,7 +21,9 @@ function repTV(){if(REP.tv&&REP.tv.trk===trk)return REP.tv.c;const N=trk.N,ds=tr
   let best=null;for(const s of sides){for(const off of[Math.max(trk.W/2+8,Math.min(trk.W/2+14,trk.wall-1.6)),trk.W/2+8.5]){
    const x=trk.px[i]+trk.nx[i]*s*off,z=trk.pz[i]+trk.nz[i]*s*off;let ok=true;
    for(let o=-S*3;o<=S*3&&ok;o+=2){const q=(i+o+N)%N,dx=x-trk.px[q],dz=z-trk.pz[q];if(dx*dx+dz*dz<(trk.W/2+7)**2)ok=false}
-   if(ok){best={i,x,z,y:4.2+((i*7919)%3)*.8};break}}if(best)break}
+   if(ok&&cerDentro(x,z,1.2))ok=false;if(ok){best={i,x,z,y:trk.E(x,z)+4.2+((i*7919)%3)*.8};break}}if(best)break}
+  // entre edificios, o adentro del túnel, la cámara va sobre el guardarraíl
+  if(trk.tun&&i>=trk.tun[0]&&i<=trk.tun[1]||!best&&trk.T.urb){const s=sides[0],o=trk.wall+.55;best={i,x:trk.px[i]+trk.nx[i]*s*o,z:trk.pz[i]+trk.nz[i]*s*o,y:trk.H[i]+3.5}}
   if(best)c.push(best)}
  REP.tv={trk,c,S};return c}
 function repLoc(k){const N=trk.N;let bi=0,bd=1e18;for(let i=0;i<N;i++){const dx=k.x-trk.px[i],dz=k.z-trk.pz[i],d=dx*dx+dz*dz;if(d<bd){bd=d;bi=i}}k.idx=bi;k.idx=locate(k)}
@@ -59,23 +61,29 @@ function repSpeed(d){const i=REPSP.indexOf(REP.sp);REP.sp=REPSP[clamp(i+d,0,REPS
 function repToggle(){if(REP.pause&&REP.t>=repEnd()-.05)repSeek(REP.ts[0]);REP.pause=!REP.pause;if(REP.pause)audioQuiet();repUi()}
 // cámara
 const _rq=new THREE.Vector3(),_rl=new THREE.Vector3(),_rc=new THREE.Vector3();
-function repCam(dt){const k=karts[REP.ki]||player,T=k.T,F=T.type==='f',N=trk.N,cut=REP.st===-1;let mode=REP.cm,fov=50,size=F?30:20,instant=cut;
+function repCam(dt){const k=karts[REP.ki]||player,T=k.T,F=T.type==='f',N=trk.N,cut=REP.st===-1;let mode=REP.cm,fov=50,size=F?30:20,instant=cut;const by=pisoEje(k);
+ const enT=trk.tun&&k.idx>=trk.tun[0]-4&&k.idx<=trk.tun[1]+4;if(mode===3&&enT)mode=1;
  if(mode===0){const C=repTV(),S=REP.tv.S;// director: postes de TV y, cada tanto, un plano de helicóptero
-  if(REP.heli>0){REP.heli-=dt;mode=3;if(REP.heli<=0){REP.st=-1;instant=true}}
+  if(REP.heli>0){REP.heli-=dt;mode=enT?1:3;if(REP.heli<=0){REP.st=-1;instant=true}}
   if(mode===0){let cur=REP.st>=0?C[REP.st]:null;const ahead=c=>{let d=c.i-k.idx;if(d<-N/2)d+=N;if(d>N/2)d-=N;return d};
    if(!cur||ahead(cur)<-S*.5||ahead(cur)>S*2.2){let bi=0,bd=1e9;C.forEach((c,i)=>{const d=ahead(c);if(d>=-S*.3&&d<bd){bd=d;bi=i}});
+    // si una loma tapa el auto desde ese poste, lo muestra el helicóptero hasta que pase
+    if(trk.rel){const c=C[bi],n=Math.abs(ahead(c)),g=Math.sign(ahead(c)),y0=by+.9;let v=true;for(let q=3;q<n-3&&v;q+=3)if(trk.H[(k.idx+g*q+N)%N]+.15>y0+(c.y-y0)*q/n)v=false;if(!v){REP.heli=Math.min(4.5,Math.max(1.6,n*trk.ds/Math.max(25,Math.abs(k.vf))));mode=3}}
     if(cur){REP.cut++;if(REP.cut%5===4&&!cut){REP.heli=4.5;REP.st=bi;mode=3}}REP.st=bi;instant=true;cur=C[bi]}
-   if(mode===0){_rq.set(cur.x,cur.y,cur.z);_rl.set(k.x+Math.sin(k.h)*k.vf*.12,F?.7:.5,k.z+Math.cos(k.h)*k.vf*.12);
+   if(mode===0){_rq.set(cur.x,cur.y,cur.z);_rl.set(k.x+Math.sin(k.h)*k.vf*.12,by+(F?.7:.5),k.z+Math.cos(k.h)*k.vf*.12);
     const d=_rq.distanceTo(_rl);fov=clamp(2*Math.atan((F?13:7.5)/(2*d))*180/Math.PI,5,55);size=Math.min(60,d*.6+10)}}}
  if(mode===1){REP.ch=instant?k.h:REP.ch+(()=>{let d=k.h-REP.ch;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;return d})()*Math.min(1,dt*6);
-  const P=CAMP[F?'f':'kart'][0],fx=Math.sin(REP.ch),fz=Math.cos(REP.ch);_rq.set(k.x-fx*P[0],P[1],k.z-fz*P[0]);_rl.set(k.x+fx*P[2],F?.95:.62,k.z+fz*P[2]);fov=60}
+  const P=CAMP[F?'f':'kart'][0],fx=Math.sin(REP.ch),fz=Math.cos(REP.ch);const sl=pendCam(k,REP.ch,instant?0:dt);_rq.set(k.x-fx*P[0],by+P[1]-P[0]*sl,k.z-fz*P[0]);_rl.set(k.x+fx*P[2],by+(F?.95:.62)+P[2]*sl,k.z+fz*P[2]);fov=60}
  // a bordo: en fórmula, la misma vista de cabina que en carrera (ojos detrás del volante, halo arriba)
- else if(mode===2){const c=F?_rc.set(0,T.swP.y+.21,T.swP.z-.5):T.cam.cock,sh=Math.sin(k.h),ch=Math.cos(k.h);_rq.set(k.x+sh*c.z+ch*c.x,c.y,k.z+ch*c.z-sh*c.x);_rl.set(k.x+sh*24,c.y-(F?3:.3),k.z+ch*24);fov=F?59:72;instant=true}
- else if(mode===3){const a=REP.t*.07+REP.ki;_rq.set(k.x+Math.cos(a)*38-Math.sin(k.h)*18,32,k.z+Math.sin(a)*38-Math.cos(k.h)*18);_rl.set(k.x,0,k.z);fov=34;size=60}
+ else if(mode===2){const c=F?_rc.set(0,T.swP.y+OBC.ck[1],T.swP.z+OBC.ck[2]):T.cam.cock,sh=Math.sin(k.h),ch=Math.cos(k.h);_rq.set(k.x+sh*c.z+ch*c.x,c.y,k.z+ch*c.z-sh*c.x);_rl.set(k.x+sh*24,c.y-(F?OBC.ckPd:.3),k.z+ch*24);fov=F?59:72;instant=true;
+  // abulonada al auto: sube, cabecea y se inclina con él
+  const gy=k.gy??by;_gE.set(k.gp||0,k.h,k.gr||0,'YXZ');_gQ.setFromEuler(_gE).multiply(_gQ2.setFromAxisAngle(_gUp,-k.h));_gO.set(k.x,0,k.z);for(const v of[_rq,_rl]){v.sub(_gO).applyQuaternion(_gQ).add(_gO);v.y+=gy}}
+ else if(mode===3){const a=REP.t*.07+REP.ki;_rq.set(k.x+Math.cos(a)*38-Math.sin(k.h)*18,by+32,k.z+Math.sin(a)*38-Math.cos(k.h)*18);if(trk.rel)_rq.y=Math.max(_rq.y,trk.E(_rq.x,_rq.z)+14);_rl.set(k.x,by,k.z);fov=34;size=60}
+ if(trk.tun)tunCam(k,_rq,_rl);
  for(const o of karts)o.m.hd.visible=!(mode===2&&o===k);if(player)cockKitShow(player.m,F&&mode===2&&k===player);
  if(instant){REP.pos.copy(_rq);REP.look.copy(_rl);REP.fov=fov}else{const f=1-Math.exp(-dt*(mode===0?7:8));REP.pos.lerp(_rq,mode===0?1:f);REP.look.lerp(_rl,f);REP.fov+=(fov-REP.fov)*Math.min(1,dt*4)}
  if(cam.view&&cam.view.enabled)cam.clearViewOffset();cam.position.copy(REP.pos);cam.lookAt(REP.look);const asp=vpW/vpH;cam.fov=REP.fov*(asp<1?1.3:1);cam.updateProjectionMatrix();
- sunAt(k.x,k.z,size);sky.position.copy(cam.position);sunSpr.position.copy(cam.position).addScaledVector(SUNV,900)}
+ sunAt(k.x,k.z,size,by);sky.position.copy(cam.position);sunSpr.position.copy(cam.position).addScaledVector(SUNV,900)}
 // pantalla
 SCR.rp={ok(){repToggle()},back(){repExit()},move(c){if(c==='left'||c==='right'){repSeek(REP.t+(c==='left'?-10:10))}else repSpeed(c==='up'?1:-1)},
  key(c){if(c==='KeyC')repCamNext();else if(c==='KeyF'||c==='Tab')repFollow(1);else if(c==='KeyR')repFollow(-1)}};

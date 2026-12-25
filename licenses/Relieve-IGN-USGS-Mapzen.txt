@@ -1,0 +1,17 @@
+Otras fuentes de altura, edificios y suelo (carpeta hor/)
+Other sources of elevation, buildings and ground (hor/ folder)
+
+1. IGN (Francia) — Mónaco y Le Castellet
+   Source: Institut national de l'information géographique et forestière (IGN), RGE ALTI, LiDAR HD and BD ORTHO, accessed December 2026 at https://data.geopf.fr
+   Licence: Licence Ouverte / Open Licence version 2.0 (Etalab), https://www.etalab.gouv.fr/licence-ouverte-open-licence/
+   Used for: height of the Monaco and Le Castellet tracks; in Monaco also the terrain, the height of the buildings and quays, the position of trees and boats, and the colour of roofs and ground. The data have been modified: resampled, simplified and combined with OpenStreetMap / Overture Maps footprints. IGN does not endorse this game.
+
+2. U.S. Geological Survey, 3D Elevation Program (3DEP) — Austin, Miami y Las Vegas
+   Public domain. Data courtesy of the U.S. Geological Survey. Used for the height of those tracks.
+
+3. Mapzen Terrain Tiles (AWS Open Data) — Montreal
+   https://registry.opendata.aws/terrain-tiles/ , attribution: https://github.com/tilezen/joerd/blob/master/docs/attribution.md
+   Canada terrain data contains information licensed under the Open Government Licence – Canada.
+   United States 3DEP (formerly NED) and global GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey.
+   Global ETOPO1 terrain data: U.S. National Oceanic and Atmospheric Administration.
+   Used for the height of the Montreal track.

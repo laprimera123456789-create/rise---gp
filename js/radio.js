@@ -43,7 +43,7 @@ function radVivo(){const n=performance.now(),m=RAD.cur;RAD.rj+=clamp((n-(RAD.pn|
  const Q=RAD.q;for(let i=Q.length;i--;){const q=Q[i];if(raceT-q.at>RADV[q.pr]||q.ok&&!q.ok()){Q.splice(i,1);radNo(q)}}
  while(Q.length&&raceT-RAD.t>=radGap(Q[0].pr)){const q=Q.shift();if(radShow(q))break;radNo(q)}}
 // dónde saldrías si parás ahora (como la ventana de boxes): posición y si hay pista libre
-function radRejoin(k,v){const PL=typeof pitLoss==='function'?pitLoss():20;let pos=1,ahd=1e9,bhd=1e9;
+function radRejoin(k,v){const PL=pitLoss()+penPar(k);let pos=1,ahd=1e9,bhd=1e9;
  for(const o of karts){if(o===k||o.fin||o.dnf)continue;const dt=(k.prog-o.prog)*trk.ds/v;if(dt<PL){pos++;ahd=Math.min(ahd,PL-dt)}else bhd=Math.min(bhd,dt-PL)}
  return{pos,clean:ahd>2&&bhd>1.2}}
 /* ---- ¿para qué serviría parar ahora? ----
@@ -100,7 +100,7 @@ function radTick(dt){if(SIM||!player)return;if(RAD.p!==player)radReset();if(!RAD
  for(const o of karts){const p=RAD.ls.get(o);if(o.pitPh)o.radB=1;if(p===undefined){RAD.ls.set(o,o.ls);continue}if(o.ls!==p){if(o.radB)RAD.lt.delete(o);else if(o.lap>=3)RAD.lt.set(o,o.ls-p);o.radB=0;RAD.ls.set(o,o.ls)}}
  const v=RAD.v,N=trk.N,nm=radN;
  if(k.dnf){if(!RAD.dnf){RAD.dnf=true;RAD.q=[];radSay(L({es:'Tenemos que abandonar. Lo lamento, la próxima será.',en:'We have to retire. Sorry, next time.'}),4)}return}
- if(k.fin){if(!RAD.fin){RAD.fin=true;RAD.q=[];const rp=1+karts.filter(o=>o!==k&&o.fin&&o.ft<k.ft).length,g=RAD.grid-rp,pen=(k.pen||0)+(k.tlPen||0);
+ if(k.fin){if(!RAD.fin){RAD.fin=true;RAD.q=[];const rp=1+karts.filter(o=>o!==k&&o.fin&&o.ft<k.ft).length,g=RAD.grid-rp,pen=penDe(k);
    let t=pen?L({es:`Bandera a cuadros. Cruzamos ${rp}º, pero hay ${pen} s de penalización.`,en:`Chequered flag. We crossed P${rp}, but there is a ${pen} s penalty.`}):rp===1?L({es:'¡Ganamos! ¡Qué carrera!',en:'We won! What a race!'}):rp<=3?L({es:`¡Podio! Terminamos ${rp}º. Gran trabajo.`,en:`Podium! P${rp}. Great job.`}):L({es:`Bandera a cuadros: terminamos ${rp}º.`,en:`Chequered flag: P${rp}.`});
    if(!pen&&g>=3)t+=L({es:` Remontaste ${g} lugares.`,en:` You gained ${g} places.`});radSay(t,4)}return}
  if(state!=='race')return;if(k.off&&!k.pitPh)RAD.of=raceT;

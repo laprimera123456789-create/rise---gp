@@ -20,7 +20,7 @@ let rafN=0,rafA=0,rafHi=false,rafOdd=0,rafPrev=0;
    Acá se dibuja siempre cada N refrescos (60 Hz: 60 o 30; 90 Hz: 45 o 30; 120 Hz: 60, 40 o 30) con el N más chico que se sostiene.
    Si llegan tarde demasiados cuadros se prueba con menos nitidez; si eso no los mejora, el límite es el procesador y no los píxeles:
    se devuelve la nitidez y se baja el ritmo. Cada tanto, si sobra tiempo, vuelve a probar un escalón más rápido */
-const RIT={T:0,m:[],c:0,ct:0,pv:0,dv:0,ult:0,it:0,n:0,l:0,t:0,esp:1.2,mal:0,bien:0,prb:0,s0:1,f0:0,inu:0,su:8,ts:99,ru:25,tr:99,sd:1,cp:0,cf:0};// cp: milisegundos de procesador por cuadro; cf: los que había cuando se bajó el ritmo
+const RIT={T:0,m:[],c:0,ct:0,pv:0,dv:0,ult:0,it:0,n:0,l:0,t:0,esp:1.2,mal:0,bien:0,prb:0,np:0,s0:1,f0:0,inu:0,su:8,ts:99,ru:25,tr:99,sd:1,cp:0,cf:0};// cp: milisegundos de procesador por cuadro; cf: los que había cuando se bajó el ritmo
 const ritBase=T=>T>=13?1:Math.ceil(16/T-.12),ritMax=T=>Math.max(ritBase(T),Math.floor(34.5/T)),ritOn=()=>isTouch&&S.set.q===0&&RIT.T>0;
 function ritT(t){const p=RIT.T*RIT.dv;RIT.T=t;RIT.dv=p?clamp(Math.round(p/t),ritBase(t),ritMax(t)):ritBase(t);RIT.esp=.6;RIT.prb=0;RIT.c=0}
 // período de la pantalla: el intervalo más corto que se repite. Uno mayor se acepta recién si insiste y no es un múltiplo (eso son cuadros perdidos)
@@ -38,16 +38,19 @@ function ritMira(dt){if(dt>.4){RIT.n=RIT.l=RIT.t=0;RIT.esp=.6;return}if((RIT.esp
  RIT.n++;RIT.t+=dt;if(RIT.it>(RIT.dv+.5)*RIT.T)RIT.l++;if(RIT.t<2.5)return;
  // f: parte de los cuadros que llegó tarde. tol: cuántos conviene aguantar antes de pasar al ritmo siguiente (de 60 a 30 se pierde más que de 45 a 30)
  const f=RIT.l/RIT.n,d=RIT.dv,mx=ritMax(RIT.T),pr=RIT.prb,tol=d<mx?clamp((1-d/(d+1))*1.1-.17,.12,.38):9;RIT.n=RIT.l=RIT.t=0;RIT.prb=0;RIT.inu-=2.5;RIT.tr+=2.5;RIT.ts+=2.5;
- if(pr===1&&f>Math.max(RIT.f0*.72,.06)){/* menos nitidez no ayudó: no son los píxeles */RIT.inu=90;RIT.sd=1;if(f>tol)ritRit(d+1,1);else ritNit(RIT.s0);return}
+ if(pr===1&&f>Math.max(RIT.f0*.72,.06)){/* menos nitidez no ayudó. Un escalón puede ser poco: se prueba otro antes de decidir que no son los píxeles */
+  if(RIT.np<1&&d<mx&&dynS>.71&&!ritCpu()){RIT.np++;RIT.prb=1;ritNit(Math.max(.7,dynS-.1));return}
+  RIT.inu=90;RIT.sd=Math.min(RIT.s0,.9);if(f>tol)ritRit(d+1,.9);else ritNit(RIT.s0);return}
  if(pr===2&&f>.1){/* no da para más nitidez */ritNit(RIT.s0);RIT.bien=0;return}
- if(pr===3&&f>tol){/* no da para más ritmo */ritRit(d+1,1);return}
- if(f>.1){RIT.bien=0;if(++RIT.mal<2&&f<.3)return;RIT.mal=0;const min=d<mx?.8:.6,cpu=ritCpu();
-  if(cpu&&d>=mx){if(dynS<.995){RIT.inu=90;ritNit(1)}return}
-  if(!cpu&&RIT.inu<=0&&dynS>min+.01&&(d>=mx||f<.6)){RIT.f0=f;RIT.s0=dynS;RIT.prb=1;ritNit(Math.max(min,dynS-(f>.6?.2:.1)))}else if(f>tol){RIT.sd=RIT.inu>0?1:dynS;ritRit(d+1,1)}return}
+ if(pr===3&&f>tol){/* no da para más ritmo: la próxima vez, con menos nitidez */RIT.sd=Math.max(.7,Math.min(RIT.sd,dynS)-.1);ritRit(d+1,.9);return}
+ if(f>.1){RIT.bien=0;if(++RIT.mal<2&&f<.3)return;RIT.mal=0;const min=d<mx?.7:.6,cpu=ritCpu();
+  if(cpu&&d>=mx){if(dynS<.895){RIT.inu=90;ritNit(.9)}return}
+  if(!cpu&&RIT.inu<=0&&dynS>min+.01&&(d>=mx||f<.6||dynS>.85)){RIT.f0=f;RIT.s0=dynS;RIT.prb=1;RIT.np=f>.6?1:0;ritNit(Math.max(min,dynS-(f>.6?.2:.1)))}else if(f>tol){RIT.sd=RIT.inu>0?Math.min(dynS,.9):dynS;ritRit(d+1,.9)}return}
  RIT.mal=0;if(f>.045){RIT.bien=Math.max(0,RIT.bien-2.5);return}RIT.bien+=2.5;
- if(dynS<.995&&RIT.inu<=0&&RIT.bien>=RIT.su){RIT.bien=0;RIT.s0=dynS;RIT.prb=2;ritNit(Math.min(1,dynS+.1))}
+ const tp=d>ritBase(RIT.T)?.9:1;
+ if(dynS<tp-.005&&RIT.inu<=0&&RIT.bien>=RIT.su){RIT.bien=0;RIT.s0=dynS;RIT.prb=2;ritNit(Math.min(tp,dynS+.1))}
  /* más ritmo: si al procesador le alcanza el tiempo, y sin esperar si se alivió de golpe (el teléfono se enfrió) */
- else if(d>ritBase(RIT.T)&&dynS>=.995&&RIT.cp<(d-1)*RIT.T*.95&&(RIT.bien>=RIT.ru||RIT.bien>=5&&RIT.cp<RIT.cf*.75)){ritRit(d-1,RIT.sd);RIT.prb=3}}
+ else if(d>ritBase(RIT.T)&&dynS>=tp-.005&&RIT.cp<(d-1)*RIT.T*.95&&(RIT.bien>=RIT.ru||RIT.bien>=5&&RIT.cp<RIT.cf*.75)){ritRit(d-1,RIT.sd);RIT.prb=3}}
 // cuadros por segundo: se cuentan cada medio segundo en carrera. Con el ajuste Mostrar FPS se ven en pantalla;
 // el promedio y el peor valor de la última carrera van en el mensaje de Enviar comentario
 const FPS={a:0,n:0,cur:0,sum:0,cnt:0,min:0,el:null};
@@ -91,7 +94,7 @@ function frame(now){requestAnimationFrame(frame);ritQ=false;
 i18nStart();
 function boot(){$('#ldp').style.width='55%';$('#ldt').textContent='Armando la pista';
  if(S.car&&S.car.round>=4)S.car.round=3;
- applyQuality();
+ if(!GL2&&S.set.q===0)S.set.q=1;applyQuality();
  setTimeout(()=>{preview(homeCat(),homeTrack());state='menu';updCam(.016);snapCam();warmGPU();state='load';$('#ldp').style.width='100%';
   setTimeout(()=>{state='menu';renderMenu();requestAnimationFrame(t=>{lastT=t;frame(t);
    // el menú (y la salida de la pantalla de carga, que es opaca) recién cuando su fondo ya está dibujado: sin pantallazo de la pista que precalienta la GPU

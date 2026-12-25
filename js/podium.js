@@ -115,6 +115,8 @@ function podSite(){const b=trk.bldg,t=new THREE.Vector3(trk.tx[0],0,trk.tz[0]);
  if(b){const X=new THREE.Vector3(Math.cos(b.ry),0,-Math.sin(b.ry)),D=new THREE.Vector3(Math.sin(b.ry),0,Math.cos(b.ry)),el=!!b.f,
    xl=el&&b.w>20?clamp(12*X.dot(t),4.4-b.w*.3,b.w*.3-4.4):0,zl=el?-1.2:1.85;
   return{B:new THREE.Vector3(b.x+X.x*xl+D.x*zl,0,b.z+X.z*xl+D.z*zl),D,Y0:el?b.h+.325:0,el}}
+ /* kartódromos con entorno real: el lugar libre del paddock está medido en cada uno (T.pod: metros desde la línea y al costado del eje) */
+ if(trk.T.pod&&trk.hz){const[m,l]=trk.T.pod,i=((Math.round(m/trk.ds)%trk.N)+trk.N)%trk.N,s=Math.sign(l);return{B:new THREE.Vector3(trk.px[i]+trk.nx[i]*l,0,trk.pz[i]+trk.nz[i]*l),D:new THREE.Vector3(-trk.nx[i]*s,0,-trk.nz[i]*s),Y0:0,el:false}}
  const p=trk.pit,sd=p?p.s:1,N=trk.N,lapL=N*trk.ds,free=(x,z,cl)=>{for(let j=0;j<N;j+=2){const dx=trk.px[j]-x,dz=trk.pz[j]-z;if(dx*dx+dz*dz<cl*cl)return false}return true},DM=[12,24,0,36,-12,48,-24];
  /* primero cerca de la recta principal; si no hay lugar libre, se recorre toda la vuelta (cada 8 m) y se aceptan más metros de separación */
  for(let d=56;d<lapL/2;d+=8)DM.push(d,-d);
@@ -125,12 +127,14 @@ function podSite(){const b=trk.bldg,t=new THREE.Vector3(trk.tx[0],0,trk.tz[0]);
 function podStart(){if(POD.on)return;POD.on=true;state='podium';calm();
  const rk0=podRank().slice(0,3);POD.champ=champClinch();POD.only=POD.champ&&!rk0.includes(player);const rk=POD.only?[player]:rk0,p=trk.pit,ds=trk.ds,N=trk.N,i=Math.round(12/ds)%N;
  // marco: B centro del escenario (Y0 = altura del piso del podio), L hacia el fondo del escenario, D hacia donde miran los pilotos (la recta)
- const site=podSite(),B=site.B,D=site.D,L=D.clone().negate(),R=new THREE.Vector3(-D.z,0,D.x),Y0=site.Y0;
- POD.B=B;POD.L=L;POD.R=R;POD.Y0=Y0;
+ const site=podSite(),B=site.B,D=site.D,L=D.clone().negate(),R=new THREE.Vector3(-D.z,0,D.x);
+ // el escenario va a nivel: se apoya en la esquina más alta y la base baja lo que haga falta en la otra punta
+ let yA=-1e9,yB=1e9;if(trk.rel){for(const r of[-3.9,0,3.9])for(const l of[-1.5,2.7]){const y=trk.E(B.x+R.x*r+L.x*l,B.z+R.z*r+L.z*l);yA=Math.max(yA,y);yB=Math.min(yB,y)}}else yA=yB=0;const Y0=site.Y0+yA,bj=yA-yB;
+ POD.B=B;POD.L=L;POD.R=R;POD.Y0=Y0;POD.Ey=yA;
  const grp=new THREE.Group();POD.grp=grp;scene.add(grp);
  const yaw=Math.atan2(D.x,D.z),place=(o,r,l,y)=>{o.position.copy(B).addScaledVector(R,r).addScaledVector(L,l);o.position.y=Y0+y;o.rotation.y=yaw;grp.add(o);return o};
  const mStep=new THREE.MeshStandardMaterial({color:0x34383f,roughness:.55}),mTop=new THREE.MeshStandardMaterial({color:0x3b3f46,roughness:.5}),mBack=new THREE.MeshBasicMaterial({map:podBack(),color:C(trk.tod===3?0x9a9a9a:0xd2d2d2)}),mSide=new THREE.MeshStandardMaterial({color:0x1b1e23,roughness:.8}),mBar=new THREE.MeshStandardMaterial({color:0xc9ccd1,roughness:.35,metalness:.6});
- {const h=site.el?.14:.34;place(new THREE.Mesh(new THREE.BoxGeometry(7.6,h,4.2),new THREE.MeshStandardMaterial({color:0x26292e,roughness:.7})),0,.6,.14-h/2).receiveShadow=true}
+ {const h=(site.el?.14:.34)+(bj>.02?bj+.1:0);place(new THREE.Mesh(new THREE.BoxGeometry(7.6,h,4.2),new THREE.MeshStandardMaterial({color:0x26292e,roughness:.7})),0,.6,.14-h/2).receiveShadow=true}
  const H=[1.05,.72,.46],XO=[0,1.75,-1.75],AP=[],ap=(r,l,y,hx,hz,s,k)=>AP.push([B.x+R.x*r+L.x*l,Y0+y+.008,B.z+R.z*r+L.z*l,yaw,hx,hz,.02,s,k]);
  ap(0,1.6,.14,3.78,.08,.4,.7);if(site.el){ap(0,-1.48,.14,3.78,.01,.14,.5);for(const s of[-1,1])ap(s*3.8,.07,.14,.01,1.55,.14,.5)}else ap(0,.6,-.05,3.78,2.08,.6,.85);
  for(let j=0;j<3;j++){const g=new THREE.BoxGeometry(1.7,H[j],1.5),mf=new THREE.MeshStandardMaterial({map:podTex(j+1,H[j]/1.7),roughness:.6});
@@ -169,7 +173,7 @@ function podBot(){const g=new THREE.Group(),v=new THREE.MeshStandardMaterial({co
 // nombres que van sin barba: la cara sale del nombre de cada uno, siempre la misma
 const POD_SB=new Set('Valentina Agustina Camila Gabriela Mariana Giulia Chiara Lucía Marta Camille Léa Freya Isla Lena Mia Lotte Fleur Elise Lien Ximena Regina Madison Avery Yuna Chloe Ruby Aino Freja Zofia Oliwia Lara Elin Émilie Maya Valeria Isabella Florencia Javiera Inês Tove Priya Lin Nicha'.split(' '));
 function podCara(k,s){let x=(s%97)/100;const n=String(k.name||'').split(' ')[0];for(let i=0;i<97&&POD_SB.has(n)&&x*3.3%1>=.4;i++)x=(x+.17)%.97;return x}
-function podFig(rk,XO,H,yaw,place){const U=CUE,n=rk.length;if(!POD.ok||!POD.grp)return;const tx=POD.tx=U.huesos(n),mt=U.mat({tex:tx,b:4,team:1,civ:1}),sm=U.matS({tex:tx,b:4,civ:1});vehIbl(mt);
+function podFig(rk,XO,H,yaw,place){const U=CUE,n=rk.length;if(!POD.ok||!POD.grp)return;const tx=POD.tx=U.huesos(n),mt=U.mat({tex:tx,b:4,team:1,civ:1}),sm=U.matS({tex:tx,b:4,civ:1});vehIbl(mt).userData.gp={value:new THREE.Vector3(0,0,POD.Ey)};
  POD.bd=U.lote(POD.m,mt,n,sm);POD.hl={};for(const g in POD.h)POD.hl[g]=U.lote(POD.h[g],mt,n,sm);POD.grp.add(POD.bd,...Object.values(POD.hl));POD.hA=new Float32Array(n*32);POD.grp.add(POD.ap=APY.lote(n*6));
  // un gesto distinto para cada uno, y distintos de una ceremonia a la otra
  const mez=a=>a.map(x=>[rnd(),x]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]),g0=mez(['saluda','aplaude','dos']),g1=mez(['alto','beso','mano']);

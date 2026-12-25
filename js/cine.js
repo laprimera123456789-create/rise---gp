@@ -2,9 +2,9 @@
 /* ================= Ultra cine (prueba, solo en esta copia) =================
    Piso de pista escaneado con árido real y estela según la velocidad, goma con banda de rodamiento, luz ambiente de una sola fuente
    (el cielo) con oclusión contra el piso, y una pasada final de lente (foco, color, viñeta y grano). */
-const CINE={est:{value:0},noche:{value:0},tarde:{value:0},cielo:{t:{value:null},a:{value:new THREE.Vector4()}},wet:{value:0},time:{value:0},f:{value:4},ap:{value:0},gir:{value:0},n:5,T:{}};
+const CINE={est:{value:0},noche:{value:0},tarde:{value:0},cielo:{t:{value:null},a:{value:new THREE.Vector4()}},wet:{value:0},time:{value:0},f:{value:4},ap:{value:0},gpC:new THREE.Vector3(),gpN:-1,n:5,T:{}};
 {const L=new THREE.TextureLoader(),ld=(k,srgb)=>{const t=CINE.T[k]=L.load('tex/'+k+'.jpg');t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(k==='piso'?8:4,R.capabilities.getMaxAnisotropy());if(srgb)t.encoding=THREE.LinearEncoding;return t};
- ld('piso');ld('goma_s');for(const k of['lisa','inter','lluvia','kart','kartll','mini'])ld('g_'+k)}
+ ld('piso');ld('goma_s');CINE.T.perfil=L.load('tex/g_perfil.png');for(const k of['lisa','inter','lluvia','kart','kartll','mini'])ld('g_'+k)}
 // foco: los materiales opacos guardan en el alfa cuán fuera de foco están (.5 = nítido, 0 = muy cerca, 1 = muy lejos).
 // La distancia sale de gl_FragCoord.w, sin pasada de profundidad aparte
 THREE.ShaderChunk.dithering_pars_fragment+='\n#ifdef COC\nuniform float uFo,uAp;\nfloat cocA(){float z=1./gl_FragCoord.w;return clamp(.5+.5*uAp*(z-uFo)/max(z,.05),0.,1.);}\n#endif\n';
@@ -20,16 +20,17 @@ const CIRR={rt:null,env:null};function cineIrr(env){if(!env||CIRR.env===env)retu
  const q=new THREE.Mesh(new THREE.PlaneGeometry(2,2),m);q.frustumCulled=false;CIRR.sc.add(q);const t=R.getRenderTarget(),ac=R.autoClear;R.setRenderTarget(CIRR.rt);R.autoClear=true;R.render(CIRR.sc,CIRR.cam);R.setRenderTarget(t);R.autoClear=ac;CIRR.sc.remove(q);q.geometry.dispose();m.dispose();CINE.irr.value=CIRR.rt.texture}
 CINE.irr={value:null};
 function cineAsf(col,o={},pint){const m=new THREE.MeshStandardMaterial(Object.assign({color:0xffffff,roughness:.86,metalness:0},o));if(pint)m.userData.pint=1;m.defines=Object.assign({STANDARD:'',CSTD:'',COC:''},pint?{PINT:''}:{});m.userData.cine=1;
- m.onBeforeCompile=sh=>{cineU(sh);Object.assign(sh.uniforms,{tC:{value:CINE.T.piso},uMac:{value:texMacro},tIr:CINE.irr,uEst:CINE.est,uWet:CINE.wet,uNu:CLI.u.nu,uNo:CINE.noche,uTa:CINE.tarde,uPc:{value:C(col)},tCi:CINE.cielo.t,uCi:CINE.cielo.a,uCsC:CLI.u.sky},LSK);
+ m.onBeforeCompile=sh=>{cineU(sh);Object.assign(sh.uniforms,{tC:{value:CINE.T.piso},uMac:{value:texMacro},tIr:CINE.irr,uEst:CINE.est,uWet:CINE.wet,uNu:CLI.u.nu,uNo:CINE.noche,uTa:CINE.tarde,uPc:{value:C(col)},tCi:CINE.cielo.t,uCi:CINE.cielo.a,uCsC:CLI.u.sky,uTuA:TUNU.a,uTuB:TUNU.b},LSK);
   sh.vertexShader=sh.vertexShader.replace('void main() {','attribute vec3 sm;varying vec2 vWXZ;varying vec3 vSm;\nvoid main() {').replace('#include <uv_vertex>','#include <uv_vertex>\n vWXZ=(modelMatrix*vec4(position,1.)).xz;vSm=sm;');
   sh.fragmentShader=sh.fragmentShader.replace('void main() {',`uniform sampler2D tC,uMac,tIr,tCi;uniform float uEst,uWet,uNu,uNo,uTa;uniform vec3 uPc;uniform vec4 uCi;varying vec2 vWXZ;varying vec3 vSm;uniform vec3 uCsC;
-   float cRo=.86,cPu=0.;vec2 cNx=vec2(0.);
+   float cRo=.86,cPu=0.,cWt=0.;vec2 cNx=vec2(0.);
+   ${TUNG}
    ${LSKF}
    // reflejo sobre el agua: una lectura de la foto del cielo con el desenfoque que pide la rugosidad y, abajo, lo que de verdad hay parado alrededor
    vec3 cielo(vec3 d,float r){float el=asin(clamp(d.y,-1.,1.)),az=atan(d.z,d.x)*.1591549;vec3 c=textureLod(tCi,vec2(.5-az+uCi.x,clamp((el-uCi.y)*uCi.z,.004,.996)),uCi.w+1.6+log2(max(r*r,.004))).rgb;c*=c*(c*.305306+.682171)+.012523;float l=dot(c,vec3(.2126,.7152,.0722));c=mix(c,mix(vec3(l),c,.25)*vec3(.97,1.,1.05)*(min(l,.27+max(0.,l-.27)*.25)/max(l,.001)),uNu);c+=uNo*vec3(.40,.385,.355)*smoothstep(-.02,.10+.2*r,d.y)*smoothstep(.95,.18,d.y);float br,m=lskM(d,az,vSm,r,br);return mix(mix(uCsC*br,vec3(.12,.118,.11)*(.45+br),uNo),c,m);}
    void main() {`)
   .replace('#include <map_fragment>',`
-   {vec2 P=vWXZ;float mA=texture2D(uMac,P*.013).r,mB=texture2D(uMac,P*.0037+.31).r,mC=texture2D(uMac,P*.11).r;
+   {cWt=uWet*somW;vec2 P=vWXZ;float mA=texture2D(uMac,P*.013).r,mB=texture2D(uMac,P*.0037+.31).r,mC=texture2D(uMac,P*.11).r;
     // quieto: dos escalas giradas y mezcladas por una mancha grande (no se ve el mosaico). En marcha: la segunda lectura pasa a ser el mismo
     // árido estirado a lo largo de la pista, que es lo que ve el ojo a esa velocidad. Siempre son dos lecturas comunes
     mat2 rt=mat2(.7986,-.6018,.6018,.7986);bool mv=uEst>.3&&vSm.z>.5;vec3 s1=texture2D(tC,P*.5).rgb,s2=texture2D(tC,mv?vec2(vSm.x*.5,vSm.y*.0208):rt*P*.41+.37).rgb;
@@ -45,15 +46,20 @@ function cineAsf(col,o={},pint){const m=new THREE.MeshStandardMaterial(Object.as
     #endif
     #ifdef MOJA
     // agua: los huecos se llenan primero; charco = espejo, mojado = más oscuro y más liso
-    float lvl=uWet*1.05-.72+(mB-.5)*2.1+(mA-.5)*1.5+(mC-.5)*.55,film=smoothstep(0.,.5,uWet);cPu=smoothstep(.0,.42,lvl-h*.22);
+    float lvl=cWt*1.05-.72+(mB-.5)*2.1+(mA-.5)*1.5+(mC-.5)*.55,film=smoothstep(0.,.5,cWt);cPu=smoothstep(.0,.42,lvl-h*.22);
     dry*=mix(1.,.36,film);cRo=mix(cRo,mix(cRo*.60,.10,cPu),film);dry=mix(dry,dry*.6+vec3(.001,.0014,.0018),cPu);cNx*=mix(1.,.10,cPu);
     #endif
+    #ifndef PINT
+    dry*=1.+.95*somU;// las lámparas del túnel apuntan al piso
+    #endif
     diffuseColor.rgb=dry;}`)
-  .replace('#include <color_fragment>','').replace('#include <roughnessmap_fragment>','float roughnessFactor=cRo;{float z=1./gl_FragCoord.w;roughnessFactor=mix(roughnessFactor,max(roughnessFactor,mix(.93,.36,uWet)),smoothstep(3.,45.,z)*(1.-cPu));}')
+  .replace('#include <color_fragment>','').replace('#include <roughnessmap_fragment>','float roughnessFactor=cRo;{float z=1./gl_FragCoord.w;roughnessFactor=mix(roughnessFactor,max(roughnessFactor,mix(.93,.36,cWt)),smoothstep(3.,45.,z)*(1.-cPu));}')
   .replace('#include <normal_fragment_maps>','{vec2 q=cNx*NK;normal=normalize(normal+(viewMatrix*vec4(q.x,0.,q.y,0.)).xyz);}')
   .replace('#include <lights_fragment_maps>',`{vec3 ir=texture2D(tIr,vec2(.5)).rgb*envMapIntensity+vec3(.155,.153,.146)*uNo+vec3(1.,.9,.82)*uTa;iblIrradiance+=PI*ir;
    #ifdef MOJA
-   radiance+=cielo(inverseTransformDirection(reflect(-geometry.viewDir,geometry.normal),viewMatrix),roughnessFactor)*envMapIntensity;
+   {vec3 rR=inverseTransformDirection(reflect(-geometry.viewDir,geometry.normal),viewMatrix),rA=vec3(0.);if(somU<.99)rA=cielo(rR,roughnessFactor)*envMapIntensity;
+    // en el túnel no se refleja el cielo: el techo oscuro y, donde está húmedo, las dos hileras de lámparas
+    if(somU>.01)rA=mix(rA,(vec3(.085,.08,.07)+vec3(1.,.93,.78)*tunPiso(vSomW,rR,roughnessFactor)*smoothstep(.03,.4,cWt)*3.2)/max(somA,.25),somU);radiance+=rA;}
    #else
    radiance+=ir;// seco y rugoso: el reflejo es el promedio del cielo
    #endif
@@ -67,25 +73,36 @@ THREE.ShaderChunk.lights_fragment_begin=THREE.ShaderChunk.lights_fragment_begin.
    una banda por tipo de neumático. rep = repeticiones en la vuelta; agua = de lluvia; col = color de la marca del flanco.
    lisa: seco en todas las fórmulas · inter: solo Mundial · lluvia: Mundial, F2, F3, Regional y F4 · kart: seco de karting (con pocitos testigo) ·
    kartll: lluvia Junior y Senior · mini: lluvia Cadete */
-const GOMA={lisa:{t:'g_lisa',rep:4},inter:{t:'g_inter',rep:4,agua:1,col:0x1fae45},lluvia:{t:'g_lluvia',rep:4,agua:1,col:0x1f6fe0},kart:{t:'g_kart',rep:2},kartll:{t:'g_kartll',rep:2,agua:1},mini:{t:'g_mini',rep:2,agua:1}};
+// pf = franja de la banda en g_perfil: su promedio a lo largo de la vuelta, lo que se ve con la rueda girando
+const GOMA={lisa:{t:'g_lisa',rep:4,pf:0},inter:{t:'g_inter',rep:4,pf:1,agua:1,col:0x1fae45},lluvia:{t:'g_lluvia',rep:4,pf:2,agua:1,col:0x1f6fe0},kart:{t:'g_kart',rep:2,pf:3},kartll:{t:'g_kartll',rep:2,pf:4,agua:1},mini:{t:'g_mini',rep:2,pf:5,agua:1}};
 const cineRubs={};function cineRub(tipo,R0,W0,X0,dir=1,uso=0,col,lo){const key=[tipo,R0.toFixed(3),W0.toFixed(3),X0.toFixed(3),dir,uso,col,lo].join();if(cineRubs[key])return cineRubs[key];const Gm=GOMA[tipo],kt=tipo==='kart'||tipo==='kartll'||tipo==='mini';
  const m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.85,vertexColors:true});m.defines={STANDARD:'',CSTD:'',COC:''};if(Gm.agua)m.defines.AGUA='';if(lo)m.defines.LO='';else if(!kt)m.defines.LETRA='';m.name='goma_'+tipo;
- m.onBeforeCompile=sh=>{cineU(sh);Object.assign(sh.uniforms,{tA:{value:CINE.T[Gm.t]},tB:{value:CINE.T.goma_s},tTx:{value:decalTex2()},uTy:{value:new THREE.Vector4(R0,W0/2,X0,dir)},uRep:{value:Gm.rep},uUs:{value:uso},uCm:{value:C(col||Gm.col||0xe8e8e8)},uGir:CINE.gir,uWet:CINE.wet});
-  sh.vertexShader=sh.vertexShader.replace('void main() {','varying vec3 vOp,vAx,vRa;\nvoid main() {').replace('#include <begin_vertex>','#include <begin_vertex>\n vOp=position;vAx=normalMatrix*vec3(1.,0.,0.);vRa=normalMatrix*normalize(vec3(0.,position.y,position.z));');
-  sh.fragmentShader=sh.fragmentShader.replace('void main() {','uniform sampler2D tA,tB,tTx;uniform vec4 uTy;uniform vec3 uCm;uniform float uGir,uWet,uRep,uUs;varying vec3 vOp,vAx,vRa;float cRo=.85,cTr=0.,cMk=0.;vec2 cN=vec2(0.);\nvoid main() {')
+ m.onBeforeCompile=sh=>{cineU(sh);Object.assign(sh.uniforms,{tA:{value:CINE.T[Gm.t]},tB:{value:CINE.T.goma_s},tTx:{value:decalTex2()},uTy:{value:new THREE.Vector4(R0,W0/2,X0,dir)},uRep:{value:Gm.rep},uUs:{value:uso},uCm:{value:C(col||Gm.col||0xe8e8e8)},tP:{value:CINE.T.perfil},uPf:{value:(Gm.pf+.5)/8},uWet:CINE.wet});
+  sh.vertexShader=sh.vertexShader.replace('void main() {',(lo?'attribute float aR;':'')+RUEH+'varying vec3 vOp,vAx,vRa;varying float vGir;varying vec4 vArm;\nvoid main() {vGir='+RUEV+';vArm=vec4(rH(vGir),rH(2.*vGir),rH(3.*vGir),rH(5.*vGir));').replace('#include <begin_vertex>',(lo?RUEC:'#include <begin_vertex>')+'\n vOp=position;vAx=normalMatrix*vec3(1.,0.,0.);vRa=normalMatrix*normalize(vec3(0.,position.y+1e-6,position.z));');
+  sh.fragmentShader=sh.fragmentShader.replace('void main() {',RUEF+RUEM+'uniform sampler2D tA,tB,tTx,tP;uniform vec4 uTy;uniform vec3 uCm;uniform float uPf,uWet,uRep,uUs;varying vec3 vOp,vAx,vRa;varying float vGir;varying vec4 vArm;float cRo=.85,cTr=0.,cMk=0.;vec2 cN=vec2(0.);\nvoid main() {')
   .replace('#include <map_fragment>',`{float r=length(vOp.yz),rk=r/uTy.x,x=uTy.z>0.?(abs(vOp.x)-uTy.z):vOp.x,w=x/uTy.y;cTr=smoothstep(BT0,BT1,rk);
     float a1=atan(vOp.y,vOp.z*uTy.w)/6.2831853,a2=fract(a1),da=min(fwidth(a1),fwidth(a2)),dw=(abs(dFdx(vOp.x))+abs(dFdy(vOp.x)))/uTy.y*.5;
-    vec2 uv=vec2(a2*uRep,.5-w*.5*uTy.w),gu=vec2(max(da,uGir)*uRep,0.),gv=vec2(0.,dw);
-    vec3 s=textureGrad(tA,uv,gu,gv).rgb;
+    vec2 uv=vec2(a2*uRep,.5-w*.5*uTy.w),gu=vec2(max(da,min(vGir,.02))*uRep,0.),gv=vec2(0.,dw);
+    // quieta o casi: el dibujo; girando: su promedio a lo largo de la vuelta (y sale más barato: una lectura simple)
+    vec3 s=vec3(.5);float kb=smoothstep(.010,.045,vGir);
+    if(kb<1.){s=textureGrad(tA,uv,gu,gv).rgb;
     #ifndef AGUA
-    if(uUs>0.){vec3 g=textureGrad(tB,uv,gu,gv).rgb;s=mix(s,g,uUs);}
+    if(uUs>0.)s=mix(s,textureGrad(tB,uv,gu,gv).rgb,uUs);
     #endif
+    }
+    if(kb>0.){float lp=clamp(log2(max(dw*512.,1.)),0.,3.);vec3 p=textureLod(tP,vec2(uv.y,uPf),lp).rgb;
+    #ifndef AGUA
+    p=mix(p,textureLod(tP,vec2(uv.y,.8125),lp).rgb,uUs);
+    #endif
+    s=mix(s,p,kb);}
     cN=(s.xy-.5)*2.*cTr;float t=s.b;vec3 nueva=vec3(.040,.040,.042)*(t*2.),usada=vec3(.066,.064,.062)*(t*t*3.4+.06),al;
     #ifdef AGUA
     al=mix(usada*1.02,nueva,.15);cRo=mix(.95,.78,t);
     #else
     al=mix(nueva,usada,uUs);cRo=mix(mix(.62,.50,t),mix(.95,.76,t),uUs);
     #endif
+    // manchas de caucho y zonas más calientes: despacio se ven pasar, rápido se funden
+    if(vArm.x>0.){float mz=rM(a2,w,vArm);al*=1.+.20*mz;cRo=clamp(cRo-.07*mz,.2,1.);}
     al=mix(vec3(.020,.020,.0215),al,cTr);cRo=mix(.58,cRo,cTr);
     #ifdef LO
     // rueda liviana de los rivales (una sola pieza con colores): banda real afuera, anillo del color del compuesto en el flanco y lo demás como estaba
@@ -93,8 +110,8 @@ const cineRubs={};function cineRub(tipo,R0,W0,X0,dir=1,uso=0,col,lo){const key=[
     #endif
     #ifdef LETRA
     // marca del flanco de adentro (la de afuera ya está en el modelo): dos arcos de color y el texto
-    {float adentro=uTy.z>0.?step(w,0.):step(w,0.);float vv=(rk-.775)/.105;float ar=fract(a2*2.);float arc=smoothstep(.325,.335,abs(ar-.5))*smoothstep(.0,.06,vv-.30)*smoothstep(.0,.06,.70-vv);
-     float sg=uTy.z>0.?vOp.x:uTy.w;/* se lee derecho desde adentro del auto en las cuatro ruedas */float tx=texture2D(tTx,vec2(sg>0.?1.-a2:a2+.5,1.-vv)).a*step(0.,vv)*step(vv,1.);float mk=max(arc,tx*adentro)*(1.-cTr);al=mix(al,uCm*1.6,mk);cMk=mk;cRo=mix(cRo,.6,mk);}
+    {float adentro=uTy.z>0.?step(w,0.):step(w,0.);float vv=(rk-.775)/.105,dv=fwidth(rk)/.105,V=1.-vv;float arc=rB(a2*2.,.34,max(vGir,da)*2.)*smoothstep(.0,.06,vv-.30)*smoothstep(.0,.06,.70-vv);
+     float sg=uTy.z>0.?vOp.x:uTy.w;/* se lee derecho desde adentro del auto en las cuatro ruedas */float tx=mix(textureGrad(tTx,vec2(sg>0.?1.-a2:a2+.5,V),vec2(max(da,min(vGir,.02)),0.),vec2(0.,dv)).a,${RUET},smoothstep(.012,.045,vGir))*step(0.,vv)*step(vv,1.);float mk=max(arc,tx*adentro)*(1.-cTr);al=mix(al,uCm*1.6,mk);cMk=mk;cRo=mix(cRo,.6,mk);}
     #endif
     diffuseColor.rgb=al;cRo=mix(cRo,max(cRo*.42,.2),uWet);diffuseColor.rgb*=mix(1.,.62,uWet*(1.-cMk));}`.replace('BT0',kt?'.86':'.93').replace('BT1',kt?'.93':'.975'))
   .replace('#include <color_fragment>','#ifndef LO\ndiffuseColor.rgb*=mix(vColor.rgb,vec3(1.),cMk);\n#endif').replace('#include <roughnessmap_fragment>','float roughnessFactor=cRo;')
@@ -117,7 +134,7 @@ const CAO=`\n{float hy=max(vWh,0.);vec3 wn=normalize((vec4(normal,0.)*viewMatrix
  }\n`;
 {const v0=vehIbl;vehIbl=function(m){const was=m&&m.userData&&m.userData.ibl,r=v0(m);if(!m||was||!m.isMeshStandardMaterial||S.set.q!==0)return r;const prev=m.onBeforeCompile,pk=m.customProgramCacheKey;
   m.defines=Object.assign({},m.defines,{CSTD:''},m.transparent?{}:{COC:''});
-  m.onBeforeCompile=function(sh,rr){prev.call(this,sh,rr);cineU(sh);sh.uniforms.uIblD={value:1};sh.vertexShader=sh.vertexShader.replace('void main() {','varying float vWh;\nvoid main() {').replace('#include <project_vertex>','#include <project_vertex>\n #ifdef USE_INSTANCING\n vWh=(modelMatrix*instanceMatrix*vec4(transformed,1.)).y;\n #else\n vWh=(modelMatrix*vec4(transformed,1.)).y;\n #endif');
+  m.onBeforeCompile=function(sh,rr){prev.call(this,sh,rr);cineU(sh);sh.uniforms.uIblD={value:1};sh.uniforms.uGp=m.userData.gp||(m.userData.gp={value:CINE.gpC});sh.vertexShader=sh.vertexShader.replace('void main() {','uniform vec3 uGp;varying float vWh;\nvoid main() {').replace('#include <project_vertex>','#include <project_vertex>\n {vec4 wP=vec4(transformed,1.);\n #ifdef USE_INSTANCING\n wP=instanceMatrix*wP;\n #endif\n wP=modelMatrix*wP;vWh=wP.y-dot(uGp,vec3(wP.xz,1.));}');
    sh.fragmentShader='varying float vWh;\n'+sh.fragmentShader.replace('#include <lights_fragment_end>',CAO+'#include <lights_fragment_end>')};
   m.customProgramCacheKey=function(){return pk.call(this)+'|cine'};m.needsUpdate=true;return r}}
 {const mk0=makeVehicle;makeVehicle=function(ci,...a){const m=mk0(ci,...a),T=m.T;if(S.set.q===0&&T.type==='f'&&!T.lo){cinePone(m,CINE.tipo||'lisa',CINE.uso??.6)}return m}}
@@ -153,8 +170,8 @@ function cineRefl(on){if(!on||!player){if(CREF.o)CREF.o.visible=false;return}
   for(const q of['iA','iB'])g.setAttribute(q,new THREE.InstancedBufferAttribute(new Float32Array(128),4).setUsage(THREE.DynamicDrawUsage));
   const m=new THREE.ShaderMaterial({side:THREE.DoubleSide,transparent:true,depthWrite:false,premultipliedAlpha:true,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3,uniforms:{tR:{value:CREF.rt.texture},uMac:{value:texMacro},uWet:CINE.wet},
    vertexShader:`attribute vec4 iA,iB;varying vec2 vU,vP,vO;varying float vF,vG;
-    void main(){vG=floor(iB.w/8.)/15.;float an=mod(iB.w,8.),H=max(.3,cameraPosition.y-iA.y),D=iB.z,L=D*1.2/(H+1.2),s=(position.y+.5)*L,t=s*H/max(.01,D-s)/1.2;vec2 d=iB.xy;float x=position.x*2.4*an*(D-s)/D;
-     vec3 p=vec3(iA.x+d.x*s+d.y*x,iA.y,iA.z+d.y*s-d.x*x);vU=vec2(position.x+.5,t);vP=p.xz;vO=vec2(mod(iA.w,8.),floor(iA.w/8.));
+    void main(){vG=floor(iB.w/8.)/15.;float an=mod(iB.w,8.),sl=fract(iA.w)-.5,D=iB.z,H=max(.3,cameraPosition.y-iA.y-sl*D),L=D*1.2/(H+1.2),s=(position.y+.5)*L,t=s*H/max(.01,D-s)/1.2;vec2 d=iB.xy;float x=position.x*2.4*an*(D-s)/D;
+     vec3 p=vec3(iA.x+d.x*s+d.y*x,iA.y+sl*s,iA.z+d.y*s-d.x*x);vU=vec2(position.x+.5,t);vP=p.xz;float ii=floor(iA.w);vO=vec2(mod(ii,8.),floor(ii/8.));
      float c=H/length(vec2(H,D-s));vF=.02+.98*pow(1.-c,5.);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
    fragmentShader:`uniform sampler2D tR,uMac;uniform float uWet;varying vec2 vU,vP,vO;varying float vF,vG;
     void main(){float mA=texture2D(uMac,vP*.013).r,mB=texture2D(uMac,vP*.0037+.31).r,n1=texture2D(uMac,vP*.31).r-.5,n2=texture2D(uMac,vP*.93).r-.5;
@@ -167,10 +184,10 @@ function cineRefl(on){if(!on||!player){if(CREF.o)CREF.o.visible=false;return}
  if(o.parent!==scene)scene.add(o);const A=o.geometry.attributes.iA,B=o.geometry.attributes.iB;let n=0;
  for(let i=0;i<karts.length&&i<32;i++){const k=karts[i],g=k.m.g;if(!g.visible||k.cDs>170||k===player&&camOnb)continue;const p=g.position,dx=cam.position.x-p.x,dz=cam.position.z-p.z,D=Math.hypot(dx,dz),T=k.m.T;if(D<2.2)continue;
   const ux=dx/D,uz=dz/D,e=g.matrixWorld.elements,co=Math.abs(ux*e[8]+uz*e[10]),si=Math.sqrt(Math.max(0,1-co*co)),b=co*Math.abs(T.rz)+si*T.rx;if(D-b<1)continue;
-  k.cRf=(k.cRf??1)+((k.off?0:1)-(k.cRf??1))*.12;const fa=Math.round(k.cRf*15);if(!fa)continue;A.setXYZW(n,p.x+ux*b,Math.max(p.y,.03)+.036,p.z+uz*b,i);B.setXYZW(n,ux,uz,D-b,co+si*2.1+8*fa);n++}
+  k.cRf=(k.cRf??1)+((k.off?0:Math.min(1,tunW(k)*1.4))-(k.cRf??1))*.12;const fa=Math.round(k.cRf*15);if(!fa)continue;const q=k.idx,sl=trk.rel?clamp(trk.SL[q]*(ux*trk.tx[q]+uz*trk.tz[q]),-.4,.4):0;A.setXYZW(n,p.x+ux*b,Math.max(p.y,pisoEje(k)+.03)+.036+sl*b,p.z+uz*b,i+.5+sl);B.setXYZW(n,ux,uz,D-b,co+si*2.1+8*fa);n++}
  A.needsUpdate=B.needsUpdate=true;o.geometry.instanceCount=n;o.visible=n>0}
 // gotas gruesas que suelta la banda, solo de los autos cercanos; los chorros, el velo y las luces están en estela.js
-function cineMoja(ag){const on=ag>.12;estela(ag);for(const k of karts){if(!on&&!k.cAg)continue;const p=k.m.g.position,ds=k.cDs=Math.hypot(p.x-cam.position.x,p.y-cam.position.y,p.z-cam.position.z);if(ds>30&&!k.cAg)continue;const o=cineAgua(k)[0];o.visible=on&&k.m.g.visible&&ds<30;if(!o.visible)continue;const u=o.material.uniforms;u.uV.value=Math.abs(k.vf||0);u.uA.value=(k===player&&(S.set.cam<2||S.set.cam>3)&&!window.__libre?.3:1)*Math.min(1,ag*1.7);u.uPx.value=R.domElement.height/(2*Math.tan(cam.fov*Math.PI/360))*cam.zoom}}
+function cineMoja(ag){const on=ag>.12;estela(ag);for(const k of karts){if(!on&&!k.cAg)continue;const p=k.m.g.position,ds=k.cDs=Math.hypot(p.x-cam.position.x,p.y-cam.position.y,p.z-cam.position.z);if(ds>30&&!k.cAg)continue;const o=cineAgua(k)[0];o.visible=on&&k.m.g.visible&&ds<30;if(!o.visible)continue;const u=o.material.uniforms;u.uV.value=Math.abs(k.vf||0);u.uA.value=(k===player&&(S.set.cam<2||S.set.cam>3)&&!window.__libre?.3:1)*Math.min(1,ag*tunW(k)*1.7);u.uPx.value=R.domElement.height/(2*Math.tan(cam.fov*Math.PI/360))*cam.zoom}}
 /* pasto: menos verde puro, más oliva */
 // el pasto real tira al amarillo; cuánto, lo dice el satélite en cada circuito. La foto satelital promedia todo el año y en la fecha de la carrera está más verde: por eso el .72
 function cinePasto(){const D=trk&&HOR.d[trk.T.id],ts=D?clamp(D.h.gp[0]/D.h.gp[1]*.72,.66,1.05)/1.12:.6;
@@ -178,10 +195,14 @@ function cinePasto(){const D=trk&&HOR.d[trk.T.id],ts=D?clamp(D.h.gp[0]/D.h.gp[1]
 // anillo pintado del flanco: el color dice qué goma es (blanda roja, media amarilla, dura blanca; intermedia verde, lluvia azul)
 const cineMarcas={};function cineMarca(c){return cineMarcas[c]||(cineMarcas[c]=vehIbl(new THREE.MeshStandardMaterial({color:C(c),roughness:.6,vertexColors:true})))}
 function cinePone(m,tipo,uso,col){const T=m.T,cc=col||GOMA[tipo].col||0xe8e8e8,pon=(g,R0,W0,X0,dir)=>g.traverse(o=>{if(!o.isMesh)return;if(o.name==='rubber')o.material=cineRub(tipo,R0,W0,X0,dir,uso,col);else if(o.name==='vc'&&T.lo)o.material=cineRub(tipo,R0,W0,X0,dir,uso,col,1);else if(o.name==='tyreMark')o.material=cineMarca(cc)});
- m.fw.forEach((f,i)=>pon(f.w,T.fr,T.twF,0,i?-1:1));pon(m.rw,T.rr,T.twR,T.rx,1)}
+ m.fw.forEach((f,i)=>pon(f.w,T.fr,T.twF,0,i?-1:1));if(m.ru&&m.ru.length>3){pon(m.ru[2].w,T.rr,T.twR,0,1);pon(m.ru[3].w,T.rr,T.twR,0,-1)}else pon(m.rw,T.rr,T.twR,T.rx,1)}
 const ESP=vehIbl(new THREE.MeshStandardMaterial({color:new THREE.Color(.66,.52,.70),roughness:.09,metalness:1,side:THREE.DoubleSide}));
 function cineEspejo(){const k=player;if(!k||!k.m||!k.T.mir)return;if(!k.m.cMi){const a=mirMesh(k);if(!a)return;const g=a.geometry.clone();g.computeVertexNormals();const o=k.m.cMi=new THREE.Mesh(g,ESP);a.parent.add(o)}k.m.cMi.visible=!camOnb}
 // cada auto con la goma que corresponde a su categoría, al clima y, en el Mundial, al compuesto que tiene puesto
+// cada auto apoya en su propio plano; los materiales que comparten varios autos usan el del más cercano a la cámara (CINE.gpC)
+function cinePlano(){let n=karts.length!==CINE.gpN;for(const k of karts)if(k.gpM!==k.m){k.gpM=k.m;n=true}if(!n)return;CINE.gpN=karts.length;const D=new Map();for(const k of karts)k.m.g.traverse(o=>{if(o.isMesh)for(const m of[].concat(o.material))if(m.userData.gp||m.userData.ibl)D.set(m,D.has(m)&&D.get(m)!==k?null:k)});
+ for(const[m,k]of D){const g=m.userData.gp||(m.userData.gp={value:CINE.gpC});g.value=k&&k.gpv||CINE.gpC}}
+function cineCerca(){let b=null,bd=1e9;for(const k of karts){if(!k.gpv||k===player&&karts.length>1)continue;const p=k.m.g.position,d=(p.x-cam.position.x)**2+(p.z-cam.position.z)**2;if(d<bd){bd=d;b=k}}if(b)CINE.gpC.copy(b.gpv)}
 function cineGomas(){if(!RC)return;const ag=!CLI.on&&CINE.wet.value>.3;for(const k of karts){const f=k.m.T.type==='f';if(!f&&S.set.q)continue;const mj=ag||CLI.dec,tipo=!f?(mj?'kartll':k.ci===0?'mini':'kart'):CLI.on&&RC.pit?(k.tc===3?'inter':k.tc===4?'lluvia':'lisa'):mj?(k.ci===7?'inter':'lluvia'):'lisa',col=f&&tipo==='lisa'&&RC.pit&&TYRES[k.tc]?parseInt(TYRES[k.tc].c.slice(1),16):0,ke=tipo+col;if(k.cGo!==ke){k.cGo=ke;cinePone(k.m,tipo,CINE.uso??.6,col)}}}
 /* ---- lente ---- */
 /* Foco de las cámaras de televisión (boxes, festejo, podio, repetición). La escena se dibuja aparte y guarda en el alfa cuánto se sale de foco
@@ -242,7 +263,7 @@ function luzB(){if(--luzN||!luzS)return;sun.intensity=luzS;sun.color.copy(luzC);
 {const c0=cockMirror;cockMirror=function(){if(!cineOn()){luzA();try{c0()}finally{luzB()}return}const e=R.toneMappingExposure;R.toneMappingExposure=e*luzE();luzA();try{c0()}finally{luzB();R.toneMappingExposure=e}}}
 // manejando: directo a la pantalla. La pasada de foco solo existe en las tomas de cerca (CINE.radio>0)
 {const d0=drawScene;drawScene=function(){if(!cineOn()){if(R.toneMapping===THREE.CustomToneMapping){R.toneMapping=THREE.ACESFilmicToneMapping;cineRefl(false);cineVerde();for(const k of karts)if(k.cAg)k.cAg.forEach(o=>o.visible=false)}if(window.stuScene&&stuScene()!==scene){d0();return}cliCuadro();cineVerde();estela(CINE.wet.value,[1,.8,.6,.4][S.set.q]);if(CLI.on&&S.set.q<3&&cineN++%30===0)cineGomas();const e=R.toneMappingExposure;R.toneMappingExposure=e*luzE();luzA();try{d0()}finally{luzB();R.toneMappingExposure=e}return}
-  R.toneMapping=THREE.CustomToneMapping;cineFoco();if(cineN%30===0)cineGomas();if(cineN++%30===0&&(CINE.radio>0||cineT!==trk)){cineT=trk;cinePasa();cinePasto()}CINE.time.value=(CINE.reloj??performance.now()/1000)%1000;cineEspejo();const ag=CINE.wet.value>.1;CINE.est.value=CINE.fijo??sstep(6,32,Math.abs(player&&player.vf||0));cliCuadro();cineVerde();cinePisoAgua(ag||CLI.on);cineIrr(scene.environment);cineMoja(CINE.wet.value);if(!ag)cineRefl(false);if(CINE.vivo){const t=performance.now(),d=Math.min(.05,(t-(CINE.tl||t))/1000);CINE.tl=t;const vid=CINE.mano?CINE.radio>0:state==='replay'?REP.cm===2:(S.set.cam===2||S.set.cam===3)&&!CINE.radio;/* gotas solo en el visor y la cámara del auto */if((ag||CLI.vll>.03||LEN.g.length)&&vid&&state!=='paused')lenTick(d,CLI.vll,vpW/vpH,CINE.wet.value);else if(!vid)LEN.g.length=0}
+  R.toneMapping=THREE.CustomToneMapping;cineFoco();cinePlano();cineCerca();if(cineN%30===0)cineGomas();if(cineN++%30===0&&(CINE.radio>0||cineT!==trk)){cineT=trk;cinePasa();cinePasto()}CINE.time.value=(CINE.reloj??performance.now()/1000)%1000;cineEspejo();const ag=CINE.wet.value>.1;CINE.est.value=CINE.fijo??sstep(6,32,Math.abs(player&&player.vf||0));cliCuadro();cineVerde();cinePisoAgua(ag||CLI.on);cineIrr(scene.environment);cineMoja(CINE.wet.value);if(!ag)cineRefl(false);if(CINE.vivo){const t=performance.now(),d=Math.min(.05,(t-(CINE.tl||t))/1000);CINE.tl=t;const vid=CINE.mano?CINE.radio>0:state==='replay'?REP.cm===2:(S.set.cam===2||S.set.cam===3)&&!CINE.radio;/* gotas solo en el visor y la cámara del auto */if((ag||CLI.vll>.03||LEN.g.length)&&vid&&state!=='paused')lenTick(d,CLI.vll*(1-CER.dt),vpW/vpH,CINE.wet.value);else if(!vid)LEN.g.length=0}
   const e=R.toneMappingExposure;IBLD.value=1;PAINTK.value=.92;PAINTE.value=.5;R.toneMappingExposure=e*(CINE.exp||(e>1?1:sun.intensity<1.2||trk&&trk.tod===2?1.2:1.06))*luzE()*(state==='podium'&&POD.Y0>1.5?trk.tod===3?1.7:1.35:1);/* el balcón del podio está a la sombra: se expone para las caras */luzA();if(ag)cineRefl(true);const w=Math.floor(vpW*R.getPixelRatio()),h=Math.floor(vpH*R.getPixelRatio());
   if((CINE.radio||0)*h>.5){CPOST.t=performance.now();const rt=cineLente(w,h);if(LEN.g.length)CINE.nGot=lenDibuja(rt.texture,rt.width,rt.height)}
   else{if(CPOST.rt&&performance.now()-CPOST.t>2e4)cineSuelta();if(typeof FX!=='undefined'&&FX&&fxState==='on'&&fxWanted()){FX.comp.passes[0].scene=scene;FX.comp.render()}else R.render(scene,cam);if(LEN.g.length)CINE.nGot=lenDibuja(null,w,h)}
@@ -250,8 +271,8 @@ function luzB(){if(--luzN||!luzS)return;sun.intensity=luzS;sun.color.copy(luzC);
 
 /* ---- Árboles: fotos (Blender) de árboles escaneados CC0. Un solo plano por árbol, girado hacia la cámara en el vértice: menos píxeles
    repetidos que los tres planos cruzados y siempre se ve la foto entera. Cada uno toma una de tres vistas, derecha o espejada */
-const ARB={pine:[['firA',6.47,18.87],['firB',5.39,13.99],['firC',6.28,18.87]],broad:[['peqA',6.1,9.5],['peqB',8.55,9.5],['jacA',13.2,10.45]]};
-const ARBUV={firA:[.0009766,.171875,.0039063,.9980469,.4899],firB:[.1748047,.3662109,.0039063,.9980469,.471],firC:[.3691406,.534668,.0039063,.9980469,.5342],peqA:[.5375977,.6977539,.501953,.9980469,.4463],peqB:[.5375977,.7622070,.0019531,.4980469,.3026],jacA:[.7651367,.9985352,.6289063,.9980469,.5261]};
+const ARB={pine:[['firA',6.47,18.87],['firB',5.39,13.99],['firC',6.28,18.87]],broad:[['peqA',6.1,9.5],['peqB',8.55,9.5],['jacA',13.2,10.45]],palm:[['palB',3.91,14],['palA',7.39,9.2],['palC',6.54,11.2]]};
+const ARBUV={firA:[.0009766,.171875,.0039063,.9980469,.4899],firB:[.1748047,.3662109,.0039063,.9980469,.471],firC:[.3691406,.534668,.0039063,.9980469,.5342],peqA:[.5375977,.6977539,.501953,.9980469,.4463],peqB:[.5375977,.7622070,.0019531,.4980469,.3026],jacA:[.7651367,.9985352,.6289063,.9980469,.5261],palB:[.7006836,.7622070,.5585938,.9980469,.5352],palA:[.7651367,.8867188,.0019531,.3046875,.5035],palC:[.8901367,.9990234,.0019531,.3730469,.6375]};
 let arbT=null,arbP=null;const ARBM={};
 // se pide junto con los datos del circuito: cuando la pista se arma, las fotos ya están y nada se compila en carrera
 window.arbCarga=()=>arbP||(arbP=new Promise(ok=>{arbT=new THREE.TextureLoader().load('tex/arboles.webp',()=>{for(const q in ARBM)ARBM[q].m.visible=true;ok()},undefined,()=>{arbP=null;ok()});arbT.encoding=THREE.sRGBEncoding;arbT.anisotropy=1}));
@@ -266,8 +287,8 @@ window.cineArb=k=>{if(!ARB[k])return null;if(ARBM[k])return ARBM[k];
   ${n?'vec3 cp=-(transpose(mat3(modelViewMatrix))*modelViewMatrix[3].xyz);vec2 d2=normalize(cp.xz-ap.xz+1e-4);mr=vec3(d2.y,0.,-d2.x);':'mr=normalize(mr);'}
   aP=ap+mr*fl*(position.x-ad.z)*ad.x*es+vec3(0.,position.y*ad.y*instanceMatrix[1].y,0.);vUv=vec2(mix(av.x,av.y,position.x),mix(av.z,av.w,position.y));
   ${n?'aN=normalize(mr*fl*(position.x-ad.z)*1.5+vec3(d2.x,0.,d2.y)*.55+vec3(0.,.25+position.y*.75,0.));':''}}`,
- patch=(m,n)=>{m.onBeforeCompile=sh=>{sh.uniforms.uAv={value:uv};sh.uniforms.uAd={value:dm};let v=sh.vertexShader.replace('void main() {',PRE+'vec3 aP,aN;').replace('#include <uv_vertex>','').replace('#include <project_vertex>','vec4 mvPosition=modelViewMatrix*vec4(aP,1.);gl_Position=projectionMatrix*mvPosition;').replace('#include <worldpos_vertex>','vec4 worldPosition=vec4(aP,1.);');
-   v=n?v.replace('#include <beginnormal_vertex>',VX(1)+' vec3 objectNormal=aN;').replace('#include <defaultnormal_vertex>','vec3 transformedNormal=normalize((modelViewMatrix*vec4(aN,0.)).xyz);'):v.replace('#include <begin_vertex>',VX(0)+'\n#include <begin_vertex>');sh.vertexShader=v;if(n)sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n {vec2 tx=dFdx(vUv)*vec2(2048.,1024.),ty=dFdy(vUv)*vec2(2048.,1024.);diffuseColor.a*=1.+.34*max(0.,.5*log2(max(dot(tx,tx),dot(ty,ty))));}')};m.customProgramCacheKey=()=>'arb'+(n?1:0);return m};
+ patch=(m,n)=>{m.onBeforeCompile=sh=>{sh.uniforms.uAv={value:uv};sh.uniforms.uAd={value:dm};if(n)Object.assign(sh.uniforms,HU);let v=sh.vertexShader.replace('void main() {',(n?'varying vec3 vArb;':'')+PRE+'vec3 aP,aN;').replace('#include <uv_vertex>','').replace('#include <project_vertex>',(n?'vArb=aP;':'')+'vec4 mvPosition=modelViewMatrix*vec4(aP,1.);gl_Position=projectionMatrix*mvPosition;').replace('#include <worldpos_vertex>','vec4 worldPosition=vec4(aP,1.);');
+   v=n?v.replace('#include <beginnormal_vertex>',VX(1)+' vec3 objectNormal=aN;').replace('#include <defaultnormal_vertex>','vec3 transformedNormal=normalize((modelViewMatrix*vec4(aN,0.)).xyz);'):v.replace('#include <begin_vertex>',VX(0)+'\n#include <begin_vertex>');sh.vertexShader=v;if(n)sh.fragmentShader=sh.fragmentShader.replace('void main() {','uniform vec3 uHo,uHsd,uHsc;varying vec3 vArb;\nvoid main() {').replace('#include <aomap_fragment>','#include <aomap_fragment>\n {float aL=max(dot(normalize(vArb-uHo),uHsd),0.),aV=smoothstep(.0,.05,diffuseColor.g-diffuseColor.r*.82);aL*=aL;reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(1.25,1.2,.5)*(aV*(aL*.4+aL*aL*aL*2.6))*dot(uHsc,vec3(3.6))*somL;}').replace('#include <map_fragment>','#include <map_fragment>\n {vec2 tx=dFdx(vUv)*vec2(2048.,1024.),ty=dFdy(vUv)*vec2(2048.,1024.);diffuseColor.a*=1.+.34*max(0.,.5*log2(max(dot(tx,tx),dot(ty,ty))));}')};m.customProgramCacheKey=()=>'arb'+(n?1:0);return m};
  const m=patch(new THREE.MeshLambertMaterial({map:arbT,alphaTest:.4,color:new THREE.Color(1,1,1)}),1);m.alphaToCoverage=true;m.visible=!!arbT.image;
  const d=patch(new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map:arbT,alphaTest:.4,side:THREE.DoubleSide}),0);
  return ARBM[k]={g,m,d}};
@@ -277,8 +298,11 @@ window.cineArb=k=>{if(!ARB[k])return null;if(ARBM[k])return ARBM[k];
  if(ag){cineMoja(1);cineAgua(player);cineRefl(true);for(const k of karts)if(k.cAg)k.cAg.forEach(o=>o.visible=true);cliLluvia(1);LEN.g.length=0;lenGota(.5,.5,.01,{de:0,al:1});lenDibuja(null,Math.floor(vpW*R.getPixelRatio()),Math.floor(vpH*R.getPixelRatio()));LEN.g.length=0}}catch(e){if(window.errNote)errNote(e,'ultra')}p0();cineHorno()}}
 /* Un cuadro de verdad durante la carga, recortado a 2×2 píxeles y con todo a la vista, también lo que recién aparece más adelante (la lluvia, la
    estela, el humo, los mecánicos): se compilan todas las variantes y se suben texturas y mallas antes de largar, y no en plena carrera */
-function cineHorno(){if(SIM||!player||R.getContext().isContextLost())return;const V=[],F=[],w=CINE.wet.value,c=[CLI.nu,CLI.ll,CLI.vll],m=cam.layers.mask;
- try{if(CLI.on){CLI.nu=Math.max(CLI.nu,.6);CLI.ll=CLI.vll=.8;CINE.wet.value=Math.max(w,.6)}
-  if(S.set.q<3)esqArma();if(CLI.on)estela(CINE.wet.value,1);scene.traverse(o=>{if(!o.visible&&!o.isLight){V.push(o);o.visible=true}if(o.frustumCulled){F.push(o);o.frustumCulled=false}});R.setScissor(0,0,2,2);R.setScissorTest(true);drawScene();if(cineOn()){const r0=CINE.radio;CINE.radio=.01;cineLente(4,4);CINE.radio=r0;cineSuelta()}if(S.set.cam===2||camOnb)cockMirror()}
+function cineHorno(){if(SIM||!player||R.getContext().isContextLost())return;const V=[],F=[],w=CINE.wet.value,c=[CLI.nu,CLI.ll,CLI.vll],m=cam.layers.mask,gom=[];
+ try{if(S.set.q<3&&player.T.mir)mirMesh(player);/* los vidrios de los espejos nacían recién al pasar a la cámara de a bordo */if(CLI.on){CLI.nu=Math.max(CLI.nu,.6);CLI.ll=CLI.vll=.8;CINE.wet.value=Math.max(w,.6)}
+  // si en esta carrera se pueden cambiar las gomas por el clima, quedan listas las tres: lisa, intermedia y de lluvia, en el auto propio y en los rivales
+  if(S.set.q<3&&CLI.on&&RC.pit)for(const k of[player,karts.find(o=>o!==player)]){if(!k||!k.m.fw)continue;const T=k.m.T;let g=null;k.m.fw[0].w.traverse(o=>{if(!g&&o.isMesh&&(o.name==='rubber'||o.name==='vc'&&T.lo))g=o.geometry});
+   if(g)for(const t of['lisa','inter','lluvia']){const o=new THREE.Mesh(g,cineRub(t,T.fr,T.twF,0,1,CINE.uso??.6,0,T.lo?1:undefined));o.position.copy(player.m.g.position);scene.add(o);gom.push(o)}}
+  if(S.set.q<3)esqArma();if(CLI.on){estela(CINE.wet.value,1);for(const o of[EST.ve,EST.ch])if(o&&o.material.uniforms.tN.value.image)R.initTexture(o.material.uniforms.tN.value)/* con los autos quietos no hay agua en el aire y estas dos fotos se subían recién al largar */}scene.traverse(o=>{if(!o.visible&&!o.isLight){V.push(o);o.visible=true}if(o.frustumCulled){F.push(o);o.frustumCulled=false}});R.setScissor(0,0,2,2);R.setScissorTest(true);drawScene();if(cineOn()){const r0=CINE.radio;CINE.radio=.01;cineLente(4,4);CINE.radio=r0;cineSuelta()}if(S.set.cam===2||camOnb)cockMirror()}
  catch(e){if(window.errNote)errNote(e,'horno')}
- R.setScissorTest(false);cam.layers.mask=m;for(const o of V)o.visible=false;for(const o of F)o.frustumCulled=true;[CLI.nu,CLI.ll,CLI.vll]=c;CINE.wet.value=w;R.shadowMap.needsUpdate=true}
+ for(const o of gom)scene.remove(o);R.setScissorTest(false);cam.layers.mask=m;for(const o of V)o.visible=false;for(const o of F)o.frustumCulled=true;[CLI.nu,CLI.ll,CLI.vll]=c;CINE.wet.value=w;R.shadowMap.needsUpdate=true}

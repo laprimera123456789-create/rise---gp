@@ -21,23 +21,24 @@ function lluPaso(){const t=CINE.time.value,dt=t-LLU.t,p=cam.position,v=LLU.v;LLU
 function lluArma(){const M=LLU.N[0]+LLU.C[0]+LLU.S[0]+LLU.K[0],g=new THREE.InstancedBufferGeometry();
  g.setAttribute('position',new THREE.BufferAttribute(new Float32Array([-1,0,0,1,0,0,1,1,0,-1,1,0]),3));g.setIndex([0,1,2,0,2,3]);g.setAttribute('sd',new THREE.InstancedBufferAttribute(new Float32Array(M*4),4));
  // sd.w: 0 a 1 trazo · 1 a 2 trazo pegado al lente · 2 a 3 corona en la pista · 3 a 4 anillo en la pista · 4 a 5 sobre el auto (xyz: el punto)
- const u={uT:LLU.tm,uI:{value:1},uC:{value:new THREE.Color()},uP:{value:new THREE.Vector4(1,1,1,0)},uF:{value:LLU.d},uO:{value:LLU.O},uR:{value:LLU.R},uG:{value:LLU.G},uK:{value:new THREE.Matrix4()},uY:{value:0},uW:{value:new THREE.Vector4()},uN:{value:new THREE.Vector4()}},
+ const u={uT:LLU.tm,uI:{value:1},uC:{value:new THREE.Color()},uP:{value:new THREE.Vector4(1,1,1,0)},uF:{value:LLU.d},uO:{value:LLU.O},uR:{value:LLU.R},uG:{value:LLU.G},uK:{value:new THREE.Matrix4()},uY:{value:0},uSl:{value:new THREE.Vector2()},uW:{value:new THREE.Vector4()},uN:{value:new THREE.Vector4()},uB:{value:new THREE.Vector4()},uBh:{value:new THREE.Vector3()}},
  m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:u,
-  vertexShader:`attribute vec4 sd;uniform float uT,uI,uY;uniform vec4 uP;uniform vec3 uO,uR,uF;uniform vec2 uG;uniform mat4 uK;uniform vec4 uW,uN;varying float vA,vS,vT;varying vec2 vQ;
+  vertexShader:`attribute vec4 sd;uniform float uT,uI,uY;uniform vec4 uP;uniform vec3 uO,uR,uF;uniform vec2 uG,uSl;uniform mat4 uK;uniform vec4 uW,uN,uB;uniform vec3 uBh;varying float vA,vS,vT;varying vec2 vQ;
+   bool adn(vec3 p){vec2 q=p.xz-uB.xy;return uBh.z>.5&&p.y<uBh.x&&dot(q,uB.zw)>0.&&abs(q.x*uB.w-q.y*uB.z)<uBh.y;}
    float h1(float n){return fract(sin(n)*43758.5453);}
    void main(){vQ=position.xy;vS=0.;vA=0.;vT=0.;gl_Position=vec4(2.,2.,2.,1.);mat3 vm=mat3(viewMatrix);
     if(sd.w>=4.){// gota que revienta sobre el auto: el aire la corre para atrás
-     float ph=uT*(6.+2.*fract(sd.w*13.))+sd.w*91.,c=floor(ph),t=fract(ph);if(h1(sd.w*53.+c*3.1)>.25+.6*uI)return;vec3 p=vm*((uK*vec4(sd.xyz,1.)).xyz-cameraPosition+vec3(0.,.012+.05*t,0.)+uR*vec3(1.,0.,1.)*t*.012);
+     float ph=uT*(6.+2.*fract(sd.w*13.))+sd.w*91.,c=floor(ph),t=fract(ph);if(h1(sd.w*53.+c*3.1)>.25+.6*uI||adn((uK*vec4(sd.xyz,1.)).xyz-cameraPosition))return;vec3 p=vm*((uK*vec4(sd.xyz,1.)).xyz-cameraPosition+vec3(0.,.012+.05*t,0.)+uR*vec3(1.,0.,1.)*t*.012);
      float s=(.008+.011*h1(c+sd.w*7.))*(1.+1.4*t);p.xy+=vec2(position.x,position.y*2.-1.)*s;gl_Position=projectionMatrix*vec4(p,1.);vS=3.;vA=uP.z*.62*(1.-t*t)*smoothstep(.7,1.6,-p.z)*smoothstep(26.,12.,-p.z);return;}
     if(sd.w>=2.){bool an=sd.w>=3.;float ph=uT*(an?2.6:5.6)*(.8+.4*sd.x)+sd.x*17.,c=floor(ph),t=fract(ph);if(h1(sd.y*31.+c*5.3)>.15+.85*uI)return;
-     vec2 B=vec2(an?14.:26.),ce=uF.xz*(an?5.5:11.);vec3 p=vec3(0.,uY,0.);p.xz=mod(vec2(h1(sd.y*91.+c*7.1),h1(sd.z*57.+c*3.3))*B+uG-ce,B)-B*.5+ce;
+     vec2 B=vec2(an?14.:26.),ce=uF.xz*(an?5.5:11.);vec3 p=vec3(0.,uY,0.);p.xz=mod(vec2(h1(sd.y*91.+c*7.1),h1(sd.z*57.+c*3.3))*B+uG-ce,B)-B*.5+ce;p.y+=dot(uSl,p.xz);if(adn(p))return;
      vec3 rel=p+cameraPosition-uK[3].xyz;if(an&&abs(dot(rel,uK[0].xyz))>5.2)return;
      if(an){float s=.015+.075*sqrt(t)*(.5+.7*sd.z);p+=vec3(position.x,0.,position.y*2.-1.)*s;}
      vec2 l=p.xz-uW.xy;float ls=dot(l,vec2(-uN.y,uN.x)),en=smoothstep(uW.z+.9,uW.z-.1,abs(dot(l,uN.xy)-uN.z*ls*ls));if(an&&en<.5)return;
      vec3 q=vm*p;float d=-q.z;if(d<.3)return;if(!an){float s=.022+.030*sd.z*sd.z+.006*sd.y;q.xy+=vec2(position.x,position.y*1.5-.12)*s;}
      gl_Position=projectionMatrix*vec4(q,1.);vS=an?2.:1.+sd.y*.4;vT=t;vA=uP.z*(.16+.84*en)*(an?.30*(1.-t)*uP.w:.95)*smoothstep(an?12.:24.,an?6.:9.,d)*smoothstep(.6,1.5,d);return;}
     bool N=sd.w>=1.,L=sd.w>.42;vec3 B=N?vec3(5.,4.4,5.):L?vec3(30.,15.,30.):vec3(14.,9.,14.),ce=uF*(B.x*.5-(N?.3:L?3.:1.));ce.y=N?.1:L?2.4:1.;float k=.84+.32*sd.y;
-    vec3 p=mod(sd.xyz*B+uO*k-ce,B)-B*.5+ce,a=vm*p,b=vm*(p-uR*k*(N?.034:L?.068:.050));float d=-a.z,e=-b.z;if(d<.35||e<.35)return;
+    vec3 p=mod(sd.xyz*B+uO*k-ce,B)-B*.5+ce;if(adn(p))return;vec3 a=vm*p,b=vm*(p-uR*k*(N?.034:L?.068:.050));float d=-a.z,e=-b.z;if(d<.35||e<.35)return;
     // extremo de abajo y de arriba del trazo, ya en pantalla; el ancho nunca baja de lo que se ve en un teléfono
     vec4 A=projectionMatrix*vec4(a,1.),C=projectionMatrix*vec4(b,1.);vec2 s=(C.xy/C.w-A.xy/A.w)*vec2(uP.x,1.);float l=length(s);vec2 n=l>1e-5?vec2(-s.y,s.x)/l:vec2(1.,0.);
     float w=max(uP.y*(N?1.:.72+.5*sd.x),(N?.0040:.0036)/d*projectionMatrix[1][1])+(N?uP.y*3./d:0.);vec4 q=position.y<.5?A:C;q.xy+=n*position.x*w/vec2(uP.x,1.)*q.w;gl_Position=q;
@@ -78,12 +79,12 @@ function lluPista(u,k){const t=trk,p=cam.position;if(!t||!k){u.uW.value.z=99;ret
  let c=0;for(const s of[-1,1]){const n=Math.round(14/t.ds)*s,j=(i+n+N)%N,dx=t.px[j]-x,dz=t.pz[j]-z,l=dx*-b+dz*a;c+=(dx*a+dz*b)/Math.max(1,l*l)*.5}u.uW.value.set(x-p.x,z-p.z,t.W/2+.4,0);u.uN.value.set(a,b,c,0)}
 function lluNoche(nu,ll){const t=trk;if(!t||!t.night)return;if(LLU.nT!==t){LLU.nT=t;LLU.nP=[];LLU.nK=-1;t.group.traverse(o=>{if(o.isPoints&&(o.userData.sky||o.material.map===texFlood&&o.material.sizeAttenuation))LLU.nP.push([o,o.material.opacity,o.material.size])})}
  const k=Math.round(nu*50)+Math.round(ll*50)*100;if(LLU.nK===k)return;LLU.nK=k;for(const[o,a,z]of LLU.nP)if(o.userData.sky){o.material.opacity=a*Math.max(0,1-nu*1.15);o.visible=nu<.86}else o.material.size=z*(1+.35*nu+.75*ll)}
-function cliLluvia(int){lluPaso();lluLinea();lluNoche(CLI.u.nu.value,int);const no=int<.02||state==='play'&&!CLI.on;if(no){if(LLU.me)LLU.me.visible=LLU.ve.visible=false;return}if(!LLU.me)lluArma();
+function cliLluvia(int){if(CER.s>32)int=0;lluPaso();lluLinea();lluNoche(CLI.u.nu.value,int);const no=int<.02||state==='play'&&!CLI.on;if(no){if(LLU.me)LLU.me.visible=LLU.ve.visible=false;return}if(!LLU.me)lluArma();
  const o=LLU.me,c=LLU.ve,q=S.set.q,u=o.material.uniforms,k=player,f=scene.fog,n=trk&&trk.night?.70:0,I=clamp(.12+.95*int,0,1);if(o.parent!==scene){scene.add(o);scene.add(c)}o.visible=c.visible=true;
  cam.getWorldDirection(LLU.d);LLU.d.y=0;if(LLU.d.lengthSq()<1e-4)LLU.d.set(0,0,1);LLU.d.normalize();
  if(f)u.uC.value.setRGB(clamp(f.color.r*1.16+.17,n,1),clamp(f.color.g*1.16+.176,n,1),clamp(f.color.b*1.16+.185,n*1.04,1));
- u.uI.value=I;const px=Math.max(1.2,2.2/R.getPixelRatio());u.uP.value.set(vpW/vpH,px/vpH,(.55+.45*I)*Math.sqrt(1.2/px),1-sstep(4,22,Math.hypot(LLU.v.x,LLU.v.z)));u.uY.value=(k&&trk?trk.H[k.idx]||0:0)+.046-cam.position.y;if(k&&k.m){const g=k.m.g;u.uK.value.compose(g.position,g.quaternion,g.scale)}/* la del mundo todavía es la del cuadro anterior: a 300 km/h quedaría casi dos metros atrás */lluPista(u,k);
- c.material.uniforms.uD.value=LLU.D;c.material.uniforms.uV.value=(.45+.55*I)*(n?.9:1);
+ u.uI.value=I;const px=Math.max(1.2,2.2/R.getPixelRatio());u.uP.value.set(vpW/vpH,px/vpH,(.55+.45*I)*Math.sqrt(1.2/px),1-sstep(4,22,Math.hypot(LLU.v.x,LLU.v.z)));{const y0=k&&trk?pisoEje(k):0,i=k?k.idx:0,sx=k&&trk&&trk.rel?trk.SL[i]*trk.tx[i]:0,sz=k&&trk&&trk.rel?trk.SL[i]*trk.tz[i]:0;u.uSl.value.set(sx,sz);u.uY.value=y0+.046-cam.position.y+(k?sx*(cam.position.x-k.x)+sz*(cam.position.z-k.z):0)}if(k&&k.m){const g=k.m.g;u.uK.value.compose(g.position,g.quaternion,g.scale)}/* la del mundo todavía es la del cuadro anterior: a 300 km/h quedaría casi dos metros atrás */lluPista(u,k);
+ c.material.uniforms.uD.value=LLU.D;c.material.uniforms.uV.value=(.45+.55*I)*(n?.9:1)*(1-CER.dt);c.visible=CER.dt<1;{const t=trk&&trk.tun,B=CER.s>-45&&t,j=B?t[CER.bo]:0,g=CER.bo?-1:1;u.uBh.value.set(B?trk.H[j]+t[2]+.4-cam.position.y:0,trk.wall+TUNW+.8,B?1:0);if(B)u.uB.value.set(trk.px[j]-cam.position.x,trk.pz[j]-cam.position.z,trk.tx[j]*g,trk.tz[j]*g)}
  // las semillas se arman al cambiar de calidad o de auto. Menos lluvia, menos trazos: están mezclados al azar
  const N=LLU.N[q],C=LLU.C[q],s=LLU.S[q],K=LLU.K[q];if(LLU.q!==q||LLU.k!==(k&&k.m)){LLU.q=q;LLU.k=k&&k.m;const a=o.geometry.attributes.sd,A=a.array,r=rng(8),pt=K&&k&&k.m?lluAuto(k,K):[];let i=0;const pon=(x,y,z,w)=>{A[i*4]=x;A[i*4+1]=y;A[i*4+2]=z;A[i*4+3]=w;i++};
   for(let j=0;j<C;j++)pon(r(),r(),r(),1+r()*.98);for(let j=0;j<s;j++)pon(r(),r(),r(),(j%3===2?3:2)+r()*.98);for(let j=0;j<K;j++){const p=pt[j];if(p)pon(p[0],p[1],p[2],4+r()*.98);else pon(0,-90,0,4.5)}for(let j=0;j<N;j++)pon(r(),r(),r(),r()*.98);a.needsUpdate=true}
@@ -99,12 +100,13 @@ const LSK={tSk:{value:null},uSk:{value:new THREE.Vector3()}},LSKF=`uniform sampl
 function lluLinea(){const t=trk;if(t)LSK.uSk.value.set(1/(t.N*t.ds),player?player.idx/t.N:0,LLU.skT===t?1:0);if(!t||!CLI.on||LLU.skT===t)return;LLU.skT=t;LSK.uSk.value.z=1;
  const c=4,M=170,b=t.bounds,x0=b.minx-M,z0=b.minz-M,nx=Math.ceil((b.maxx+M-x0)/c),nz=Math.ceil((b.maxz+M-z0)/c),G=new Float32Array(nx*nz),K=new Uint8Array(nx*nz),v=new THREE.Vector3(),e=new THREE.Matrix4(),w=new THREE.Vector3(),
   pon=(x,y,z,k)=>{const i=Math.floor((x-x0)/c),j=Math.floor((z-z0)/c);if(i<0||j<0||i>=nx||j>=nz)return;const q=j*nx+i;if(y>G[q]){G[q]=y;K[q]=k}},disco=(x,y,z,r,k)=>{for(let a=-r;a<=r;a+=c*.75)for(let s=-r;s<=r;s+=c*.75)if(a*a+s*s<=r*r+.1)pon(x+a,y,z+s,k)};
+ if(t.rel){const s=3;for(let j=0;j<nz;j+=s)for(let i=0;i<nx;i+=s){const y=t.E(x0+(i+s/2)*c,z0+(j+s/2)*c);for(let b=j;b<Math.min(nz,j+s);b++)for(let a=i;a<Math.min(nx,i+s);a++){G[b*nx+a]=y;K[b*nx+a]=38}}}
  t.group.updateMatrixWorld(true);t.group.traverse(o=>{if(!o.isMesh||o.userData.sky||!o.geometry)return;const g=o.geometry,a=g.attributes;
   if(o.isInstancedMesh){if(!o.userData.nl&&!o.userData.keep)return;let h=0,rr=2;for(const q in ARBM)if(ARBM[q].g===g){h=q==='pine'?17.2:9.8;rr=q==='pine'?2.6:4.6}if(!h){g.boundingBox||g.computeBoundingBox();h=g.boundingBox.max.y;rr=Math.min(5,g.boundingBox.max.x)}
    const A=o.instanceMatrix.array;for(let i=0;i<o.count;i++){const j=i*16,sy=Math.hypot(A[j+4],A[j+5],A[j+6]),sx=Math.hypot(A[j],A[j+1],A[j+2]);disco(A[j+12],A[j+13]+h*sy*.93,A[j+14],rr*sx,28)}return}
   if(a.iA&&a.iB){const P=a.iA.array,Q=a.iB.array,n=g.instanceCount,ed=!!a.aK;if(!isFinite(n)||n>2e5)return;for(let i=0;i<n;i++){const j=i*4,x=P[j],y=P[j+1],z=P[j+2],co=Math.cos(P[j+3]),si=Math.sin(P[j+3]),l=Math.abs(Q[j])/2,h=y+Q[j+1],d=ed?Math.abs(Q[j+2])/2:0;if(Math.abs(l)>400)continue;
     for(let s=-l;s<=l+.01;s+=Math.max(.5,Math.min(3,l*2)))for(let q=-d;q<=d+.01;q+=Math.max(.5,Math.min(3,d*2)))ed?pon(x+s*co-q*si,h,z+s*si+q*co,92):pon(x+s*co,h*.94,z-s*si,30)}return}
-  if(!o.castShadow||!a.position||g.boundingSphere&&g.boundingSphere.radius>9e4)return;e.copy(o.matrixWorld);const p=a.position,ix=g.index,n=ix?ix.count:p.count;for(let i=0;i<n;i++){v.fromBufferAttribute(p,ix?ix.getX(i):i).applyMatrix4(e);if(v.y>.7){pon(v.x,v.y,v.z,64);if(i%3){const l=v.distanceTo(w);if(l>c&&l<200)for(let s=c;s<l;s+=c)pon(v.x+(w.x-v.x)*s/l,Math.min(v.y,w.y),v.z+(w.z-v.z)*s/l,64)}}w.copy(v)}});
+  if(!o.castShadow&&!o.userData.cer||!a.position||g.boundingSphere&&g.boundingSphere.radius>9e4)return;e.copy(o.matrixWorld);const p=a.position,ix=g.index,n=ix?ix.count:p.count;for(let i=0;i<n;i++){v.fromBufferAttribute(p,ix?ix.getX(i):i).applyMatrix4(e);if(t.rel||v.y>.7){pon(v.x,v.y,v.z,64);if(i%3){const l=v.distanceTo(w);if(l>c&&l<200)for(let s=c;s<l;s+=c)pon(v.x+(w.x-v.x)*s/l,Math.min(v.y,w.y),v.z+(w.z-v.z)*s/l,64)}}w.copy(v)}});
  // para cada tramo y cada rumbo, lo más alto que se ve
  const W=128,H=Math.min(512,Math.max(64,Math.round(t.N*t.ds/12))),T=new Float32Array(W*H),B=new Float32Array(W*H),D=[];for(let d=5;d<330;d*=1.105)D.push(d);
  for(let j=0;j<H;j++){const i=Math.round(j/H*t.N)%t.N,X=t.px[i],Z=t.pz[i],y=(t.H[i]||0)+.4;for(let a=0;a<W;a++){const f=(a+.5)/W*6.2831853,co=Math.cos(f),si=Math.sin(f);let m=.03,br=.75;for(const d of D){const p=Math.floor((X+co*d-x0)/c),q=Math.floor((Z+si*d-z0)/c);if(p<0||q<0||p>=nx||q>=nz)break;const o=q*nx+p,h=G[o];if(h>y){const s=(h-y)/d;if(s>m){m=s;const z=Math.exp(-d/420);br=K[o]/255*z+(1-z)*.8}}}T[j*W+a]=m;B[j*W+a]=br}}
@@ -116,11 +118,11 @@ function lluLinea(){const t=trk;if(t)LSK.uSk.value.set(1/(t.N*t.ds),player?playe
    ángulo; donde se juntan los charcos es un espejo. En seco no suma nada. osc: cuánto queda del color al mojarse; lej: hasta qué distancia */
 function cliPiso(m,osc=.34,lej=1e5){if(!m||m.userData.cli)return m;m.userData.cli=1;const p=m.onBeforeCompile,k0=m.customProgramCacheKey,ps=p?p.toString():'';
  m.onBeforeCompile=function(s,r){if(p)p.call(this,s,r);Object.assign(s.uniforms,{uAgC:CINE.wet,uCmC:CLI.u.cam,uCsC:CLI.u.sky,uMcC:{value:texMacro},uOsC:{value:new THREE.Vector2(osc,lej)}},LSK);
-  s.vertexShader=s.vertexShader.replace('void main() {','attribute vec3 sm;varying vec3 vCl,vCs;\nvoid main() {').replace('#include <project_vertex>','#include <project_vertex>\n vCl=(modelMatrix*vec4(transformed,1.)).xyz;vCs=sm;');
-  s.fragmentShader=s.fragmentShader.replace('void main() {',`uniform float uAgC;uniform vec2 uOsC;uniform vec3 uCmC,uCsC;uniform sampler2D uMcC;varying vec3 vCl,vCs;\n${LSKF}void main() {`).replace('#include <tonemapping_fragment>',`if(uAgC>.02){
-   vec3 vv=normalize(uCmC-vCl);float aa=texture2D(uMcC,vCl.xz*.013).r,bb=texture2D(uMcC,vCl.xz*.0037+.31).r,cc=texture2D(uMcC,vCl.xz*.17).r,fi=smoothstep(0.,.5,uAgC),pp=smoothstep(0.,.42,uAgC*1.05-.72+(bb-.5)*2.1+(aa-.5)*1.5+(cc-.5)*.5);
+  s.vertexShader=s.vertexShader.replace('void main() {','attribute vec3 sm;varying vec3 vCl,vCs,vCn;\nvoid main() {').replace('#include <project_vertex>','#include <project_vertex>\n vCl=(modelMatrix*vec4(transformed,1.)).xyz;vCs=sm;vCn=mat3(modelMatrix)*normal+vec3(0.,1e-3,0.);');
+  s.fragmentShader=s.fragmentShader.replace('void main() {',`uniform float uAgC;uniform vec2 uOsC;uniform vec3 uCmC,uCsC;uniform sampler2D uMcC;varying vec3 vCl,vCs,vCn;\n${LSKF}void main() {`).replace('#include <tonemapping_fragment>',`float uAg=uAgC*somW;if(uAg>.02){
+   vec3 vv=normalize(uCmC-vCl),nn=normalize(vCn);float aa=texture2D(uMcC,vCl.xz*.013).r,bb=texture2D(uMcC,vCl.xz*.0037+.31).r,cc=texture2D(uMcC,vCl.xz*.17).r,fi=smoothstep(0.,.5,uAg),pp=smoothstep(0.,.42,uAg*1.05-.72+(bb-.5)*2.1+(aa-.5)*1.5+(cc-.5)*.5);
    // mojado: rugoso, el reflejo se estira y se apaga un poco; charco: espejo
-   float ru=mix(.55,.12,pp),q=1.-pp,br;vec3 rf=reflect(-vv,normalize(vec3((cc-.5)*.10*q,1.,(aa-.5)*.08*q)));rf.y=abs(rf.y);float ff=(.02+.98*pow(1.-clamp(vv.y,0.,1.),5.))*mix(.62,.96,pp),cl=lskM(rf,atan(rf.z,rf.x)*.1591549,vCs,ru,br);
+   float ru=mix(.55,.12,pp),q=1.-pp,br;vec3 rf=reflect(-vv,normalize(nn+vec3((cc-.5)*.10*q,0.,(aa-.5)*.08*q)));rf.y=abs(rf.y);float ff=(.02+.98*pow(1.-clamp(dot(vv,nn),0.,1.),5.))*mix(.62,.96,pp),cl=lskM(rf,atan(rf.z,rf.x)*.1591549,vCs,ru,br);
    vec3 re=uCsC*mix(br,.92+.35*min(1.,rf.y*2.),cl);gl_FragColor.rgb=mix(gl_FragColor.rgb*mix(1.,uOsC.x,fi),re,ff*fi*smoothstep(1.,.3,distance(uCmC,vCl)/uOsC.y));}
    #include <tonemapping_fragment>`)};
  m.customProgramCacheKey=function(){return(k0===THREE.Material.prototype.customProgramCacheKey?ps:k0.call(this))+'|cli'};return m}
