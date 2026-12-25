@@ -24,8 +24,12 @@ const HINTS={
  pause:[['↑ ↓','Elegir'],['Enter','Confirmar'],['Esc','Seguir']],
  tutq:[['↑ ↓','Elegir'],['Enter','Confirmar'],['Esc','Volver']],
  results:[['Enter','Seguir'],['Esc','Menú']]};
+// con el telón cerrado, o con las animaciones del celu apagadas, no hay salida que mostrar: la pantalla anterior se va en el acto.
+// Borrarla solo con un temporizador la dejaba dibujada encima mientras los primeros cuadros de la carrera eran lentos
+const sinMov=window.matchMedia?matchMedia('(prefers-reduced-motion:reduce)'):{matches:false};
 function show(id){const prev=$('.frame.on:not(.leave)');
- if(prev&&prev.id!==id){prev.classList.add('leave');prev.classList.remove('enter');setTimeout(()=>{prev.classList.remove('leave');if(cur!==prev.id)prev.classList.remove('on')},170)}
+ if(prev&&prev.id!==id){if(thrN||sinMov.matches)prev.classList.remove('on','enter');
+  else{prev.classList.add('leave');prev.classList.remove('enter');setTimeout(()=>{prev.classList.remove('leave');if(cur!==prev.id)prev.classList.remove('on')},170)}}
  cur=id;$('#lights').classList.toggle('hid',id!=='hud');const f=$('#'+id);f.classList.remove('leave');f.classList.add('on','enter');clearTimeout(f._t);f._t=setTimeout(()=>f.classList.remove('enter'),1100);
  $$('#'+id+' [data-nav] .it').forEach((e,i)=>e.style.setProperty('--i',i));
  const kb=f.querySelector('.kb');if(kb&&HINTS[id])kb.innerHTML=HINTS[id].map(([k,t])=>`<span>${k.split(' ').map(x=>`<kbd>${x}</kbd>`).join('')}${t}</span>`).join('');
