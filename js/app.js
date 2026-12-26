@@ -32,10 +32,10 @@
  A.addListener('pause',()=>{
   try{pause()}catch(e){}
   try{if(AU.ac&&AU.ac.state==='running')AU.ac.suspend()}catch(e){}
-  try{if(MUS.el)MUS.el.pause()}catch(e){}
+  try{musPausa()}catch(e){}
  });
  A.addListener('resume',()=>{
   try{if(AU.ac&&AU.ac.state==='suspended')AU.ac.resume()}catch(e){}
-  try{if(MUS.el&&MUS.on&&(S.set.mus??5)>0)MUS.el.play().catch(()=>{})}catch(e){}
+  try{musDale()}catch(e){}
  });
 })();

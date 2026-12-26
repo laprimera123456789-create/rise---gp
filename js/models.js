@@ -499,7 +499,17 @@ function ckDentro(m){const T=m.T,out=[],P=new THREE.Vector3(),c=new THREE.Vector
   const mt=ckDentroM(o.material,N9.clone(),M.clone()),ni=new THREE.Mesh(sub(b),mt);ni.visible=false;ni.castShadow=false;ni.receiveShadow=o.receiveShadow;ni.renderOrder=o.renderOrder;ni.matrixAutoUpdate=o.matrixAutoUpdate;ni.matrix.copy(o.matrix);ni.position.copy(o.position);ni.quaternion.copy(o.quaternion);ni.scale.copy(o.scale);o.parent.add(ni);out.push({o,orig:ge,cut:sub(a),ni})});return out}
 /* almohadilla del borde de la cabina (en los autos de verdad es una espuma forrada que rodea al piloto): tira redondeada a cada lado, con su costura.
    Contorno medido en el modelo: metros desde el volante hacia adelante, medio ancho libre y altura del borde */
-const CKAL=[[.115,.1625,.030],[.06,.1585,.0335],[0,.1585,.0325],[-.06,.160,.0285],[-.12,.1635,.0235],[-.18,.1665,.020],[-.24,.169,.019],[-.31,.170,.019]];
+const CKLB=.1735,CKAL=[[.115,CKLB,.030],[.06,CKLB,.0335],[0,CKLB,.0325],[-.06,CKLB,.0285],[-.12,CKLB,.0235],[-.18,.170,.020],[-.24,.169,.019],[-.31,.170,.019]];
+// espesor de la almohadilla: entera al lado de los codos y apenas un forro a la altura de las manos, donde los puños giran con el volante
+const ckBul=z=>{const t=clamp((z+.25)/.1,0,1);return 1-.78*t*t*(3-2*t)};
+// labio del borde de la cabina a la altura de las manos: se abre hasta CKLB (en el modelo deja 153 a 159 mm por lado y los puños lo tocaban al girar).
+// Lo de afuera y lo de abajo quedan en su lugar. Se puede repetir sobre la misma malla: si ya está abierto, no cambia nada
+function ckLabio(m,ref){m.g.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(ref.matrixWorld).invert(),M=new THREE.Matrix4(),B=new THREE.Matrix4(),v=V(),sm=t=>{t=clamp(t,0,1);return t*t*(3-2*t)},L=[],ya=new Set();let w0=1,nP=0;
+ m.g.traverse(o=>{if(o.isMesh&&o.name==='paint')nP=Math.max(nP,o.geometry.attributes.position.count)});
+ m.g.traverse(o=>{if(!o.isMesh||o.isSkinnedMesh||o===ref)return;for(let q=o;q&&q!==m.g;q=q.parent)if(q===m.sw||(m.drv&&q===m.drv.P)||q.userData.kit)return;const a=o.geometry.attributes.position;const mn=o.name;if(!a||a.isInterleavedBufferAttribute||ya.has(a)||!(mn==='paint'||mn==='black'||!mn&&a.count===nP))return;ya.add(a);M.multiplyMatrices(inv,o.matrixWorld);const I=[];
+  for(let i=0;i<a.count;i++){v.fromBufferAttribute(a,i).applyMatrix4(M);const x=Math.abs(v.x);if(x>.14&&x<.2&&v.z>-.22&&v.z<.17&&v.y>-.06&&v.y<.075){I.push(i);if(v.y<.025&&v.y>-.02&&v.z>-.08&&v.z<.05)w0=Math.min(w0,x)}}if(I.length)L.push([a,I,M.clone()])});
+ const d=CKLB-w0;if(d<.001||d>.03)return;
+ for(const[a,I,T]of L){B.copy(T).invert();for(const i of I){v.fromBufferAttribute(a,i).applyMatrix4(T);const x=Math.abs(v.x),w=(1-sm((x-w0-.004)/(.196-w0)))*sm((v.z+.22)/.08)*sm((.17-v.z)/.07)*sm((.075-v.y)/.03);if(w>0){v.x+=Math.sign(v.x)*d*w;v.applyMatrix4(B);a.setXYZ(i,v.x,v.y,v.z)}}a.needsUpdate=true}}
 function ckAlmoTex(){if(CKM.at)return CKM.at;const W=256,H=128,cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d'),r=rng(77);g.fillStyle='#23262b';g.fillRect(0,0,W,H);
  for(let y=0;y<H;y+=2)for(let x=0;x<W;x+=2){const v=((x>>1)+(y>>1)&1?10:-6)+(r()-.5)*12;g.fillStyle=v>0?`rgba(255,255,255,${v/330})`:`rgba(0,0,0,${-v/60})`;g.fillRect(x,y,2,2)}
  const L=(y,a,w,c)=>{g.fillStyle=c||`rgba(0,0,0,${a})`;g.fillRect(0,y,W,w)};L(43,.62,3);L(46,0,1,'rgba(255,255,255,.10)');L(40,.22,3);L(49,.18,4);
@@ -507,8 +517,8 @@ function ckAlmoTex(){if(CKM.at)return CKM.at;const W=256,H=128,cv=document.creat
  const t=new THREE.CanvasTexture(cv);t.encoding=THREE.sRGBEncoding;t.wrapS=THREE.RepeatWrapping;t.anisotropy=8;return CKM.at=t}
 function ckAlmoGeo(){return G('ckAlmo',()=>{const S=[[-.006,-.001],[.006,.0035],[.016,.0025],[.0235,-.004],[.0275,-.0135],[.0285,-.028],[.0270,-.044],[.0215,-.057],[.0110,-.064],[-.006,-.066]],V0=[0];for(let i=1;i<S.length;i++)V0.push(V0[i-1]+Math.hypot(S[i][0]-S[i-1][0],S[i][1]-S[i-1][1]));
  const p=[],u=[],ix=[],c=new THREE.CatmullRomCurve3(CKAL.map(([z,x,y])=>new THREE.Vector3(x,y,z))),n=22,m=S.length,LL=c.getLength();
- for(const s of[1,-1]){const B=p.length/3;for(let i=0;i<=n;i++){const t=i/n,q=c.getPoint(t),d=c.getTangent(t),h=Math.hypot(d.x,d.z),nx=d.z/h,nz=-d.x/h,k=Math.pow(Math.min(1,Math.min(t,1-t)*n/1.6),.5);// nx,nz: hacia adentro de la cabina; k: puntas redondeadas
-   for(let j=0;j<m;j++){const a=S[j][0]*k-.004*(1-k),b=S[j][1]*(.35+.65*k)-.012*(1-k);p.push(s*(q.x+nx*a),q.y+b,q.z+nz*a);u.push(t*LL/.052,1-V0[j]/V0[m-1])}}
+ for(const s of[1,-1]){const B=p.length/3;for(let i=0;i<=n;i++){const t=i/n,q=c.getPoint(t),d=c.getTangent(t),h=Math.hypot(d.x,d.z),nx=d.z/h,nz=-d.x/h,k=Math.pow(Math.min(1,Math.min(t,1-t)*n/1.6),.5),bz=ckBul(q.z);// nx,nz: hacia adentro de la cabina; k: puntas redondeadas
+   for(let j=0;j<m;j++){const a=S[j][0]*k*(S[j][0]>0?bz:1)-.004*(1-k),b=S[j][1]*(.35+.65*k)-.012*(1-k);p.push(s*(q.x+nx*a),q.y+b,q.z+nz*a);u.push(t*LL/.052,1-V0[j]/V0[m-1])}}
   for(let i=0;i<n;i++)for(let j=0;j<m-1;j++){const a=B+i*m+j,b=a+1,e=a+m,f=e+1;s>0?ix.push(a,e,b,b,e,f):ix.push(a,b,e,b,f,e)}}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(u,2));g.setIndex(ix);g.computeVertexNormals();return g})}
 // volante real para la vista a bordo (swk): geometría en el marco del volante, cargada una vez y compartida (no se libera con cada auto)
@@ -567,12 +577,12 @@ function cockKit(m){const T=m.T;if(T.kvs&&!m.kd)kartDash(m);if(T.type!=='f'||m.c
  for(const[mt,list]of ib){const q=mergeColor(list);list.forEach(x=>x.dispose());geos.push(q);g.add(new THREE.Mesh(q,mt))}
  const arms=[];if(!m.drv)for(const sx of[1,-1]){const a=new THREE.Mesh(G('ckArm',()=>new THREE.CylinderGeometry(.027,.037,1,14).translate(0,.5,0)),arm);g.add(a);arms.push({a,s:sx})}
  const carve=ckCarve(m,[m.swo,m.hd,g,m.drv&&m.drv.P].filter(Boolean)).concat(m.M&&m.M.paint?ckDentro(m):[]);
- {const o=new THREE.Mesh(ckAlmoGeo(),K.alm||(K.alm=new THREE.MeshStandardMaterial({map:ckAlmoTex(),roughness:.86})));o.position.set(0,sp.y,sp.z);g.add(o)}
+ {const o=new THREE.Mesh(ckAlmoGeo(),K.alm||(K.alm=new THREE.MeshStandardMaterial({map:ckAlmoTex(),roughness:.86})));o.position.set(0,sp.y,sp.z);g.add(o);m.ckAl=o}
  const own=m.sw.children.filter(o=>o!==wh);if(DV)for(const o of own)o.visible=false;
  // la cabina recibe la sombra del auto. A bordo la cabeza no se dibuja, pero su sombra sigue: sin ella, con el sol bajo de atrás el volante se veía dorado
  for(const q of[g,wh])q.traverse(o=>{if(o.isMesh&&!o.material.isMeshBasicMaterial)o.receiveShadow=true});
  {const cs=new THREE.Mesh(G('ckSom',()=>new THREE.SphereGeometry(.14,14,10).scale(1,1.12,1.1)),CKM.som||(CKM.som=new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false})));cs.name='som';cs.position.set(0,T.swP.y+.11,T.swP.z-.47);cs.castShadow=true;g.add(cs)}
- m.b.add(g);m.ck={g,wh,whs,nw:DV?nw:null,dv:DV,vp,hands,arms,geos,carve,t:0,own}}
+ g.userData.kit=1;m.b.add(g);m.ck={g,wh,whs,nw:DV?nw:null,dv:DV,vp,hands,arms,geos,carve,t:0,own};if(m.ckAl)ckLabio(m,m.ckAl)}
 function cockKitShow(m,on){const c=m.ck;if(!c||c.on===on)return;c.on=on;c.g.visible=on;if(!c.dv){c.wh.visible=on;for(const o of c.own)o.visible=!on}for(const k of c.carve){k.o.geometry=on?k.cut:k.orig;if(k.ni)k.ni.visible=on}}
 // antebrazos: del guante a un codo fijo al costado del cuerpo (siguen al aro sin rotar con él)
 function cockKitTick(m,k,dt){if(m.kd)return kartTick(m,k,dt);const c=m.ck;if(!c||!c.g.visible&&!c.dv)return;

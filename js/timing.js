@@ -7,8 +7,10 @@
 /* ---------- medallas ---------- */
 const MEDALS=[{n:'Rise',f:1,c:'#ff5236'},{n:'Oro',f:1.03,c:'#e5b84a'},{n:'Plata',f:1.06,c:'#bfc5cc'},{n:'Bronce',f:1.1,c:'#c17a47'}];
 const medalIx=(t,ref)=>{if(!ref||!isFinite(t))return -1;for(let i=0;i<MEDALS.length;i++)if(t<=ref*MEDALS[i].f+5e-4)return i;return -1};
-// los tiempos de referencia cambiaron con el empuje real de cada categoría (el Mundial es un 4 % más rápido): las medallas ganadas antes quedan guardadas en S.md
-if((S.vl|0)<2){S.md={};const f={cad:1.054,jun:1.015,sen:1.017,f4:1.007,freg:1.016,f3:1.006,f2:1.007,fm:1.055};for(const k in S.best){const [t,c]=k.split('|'),m=medalIx(S.best[k],refT(t,c)*(f[c]||1));if(m>=0)S.md[k]=m}S.vl=2}
+// los tiempos de referencia cambiaron dos veces (el empuje real de cada categoría y, después, los tiempos reales de cada pista): las medallas ganadas
+// antes quedan guardadas en S.md, medidas con la tabla de su momento
+if((S.vl|0)<3){const v=S.vl|0,f=v<2?{cad:1.054,jun:1.015,sen:1.017,f4:1.007,freg:1.016,f3:1.006,f2:1.007,fm:1.055}:{};if(v<2||!S.md)S.md={};
+ for(const k in S.best){const m=medalIx(S.best[k],REF0[k]*(f[k.split('|')[1]]||1));if(m>=0)S.md[k]=S.md[k]>=0?Math.min(S.md[k],m):m}S.vl=3}
 const medalKy=(k,t)=>{const [d,c]=k.split('|'),a=medalIx(t,refT(d,c)),q=S.md?+S.md[k]:NaN,b=q>=0&&q<4?q|0:-1;return a<0?b:b<0?a:Math.min(a,b)};
 const medalOf=(tid,cid)=>medalKy(tid+'|'+cid,S.best[tid+'|'+cid]??Infinity);
 const medalSvg=(i,sz=18)=>i<0?'':`<svg class="medal m${i}" width="${sz}" height="${sz}" viewBox="0 0 20 20" role="img" aria-label="${tr(MEDALS[i].n)}"><path d="M4.5 0h4.2l2.3 6.2H6.8zM15.5 0h-4.2L9 6.2h4.2z" fill="${MEDALS[i].c}" opacity=".5"/><circle cx="10" cy="12.6" r="6.6" fill="${MEDALS[i].c}"/><circle cx="10" cy="12.6" r="4.4" fill="none" stroke="rgba(0,0,0,.3)" stroke-width="1.1"/>${i===0?'<path d="M10 9.6l.9 1.9 2 .2-1.5 1.4.4 2-1.8-1-1.8 1 .4-2-1.5-1.4 2-.2z" fill="rgba(0,0,0,.42)"/>':''}</svg>`;
@@ -111,8 +113,8 @@ function tmWhy(w){const en=LANG==='en',c='';
   if(w.dv>.9)return c+(L({es:'Entraste muy rápido y perdiste la salida',en:'Too fast on entry, you lost the exit',pt:'Entrou rápido demais e perdeu a saída',it:'Ingresso troppo veloce, hai perso l’uscita',fr:'Entrée trop rapide, tu as perdu la sortie',de:'Zu schnell rein, Ausgang verloren'}));
   return c+(L({es:'Perdiste en la trazada',en:'Lost on the line through the corner',pt:'Perdeu no traçado',it:'Perso nella traiettoria',fr:'Perdu sur la trajectoire',de:'Auf der Linie durch die Kurve verloren'}))}
  return c+(w.db>6?(L({es:`Frenaste ${Math.round(w.db)} m más tarde`,en:`You braked ${Math.round(w.db)} m later`,pt:`Freou ${Math.round(w.db)} m mais tarde`,it:`Hai frenato ${Math.round(w.db)} m dopo`,fr:`Tu as freiné ${Math.round(w.db)} m plus tard`,de:`Du hast ${Math.round(w.db)} m später gebremst`})):w.dv>.9?(L({es:`Pasaste ${kmhD(w.dv)} más rápido por el vértice`,en:`${kmhD(w.dv)} faster at the apex`,pt:`Passou ${kmhD(w.dv)} mais rápido pelo ápice`,it:`${kmhD(w.dv)} più veloce a centro curva`,fr:`${kmhD(w.dv)} plus rapide au point de corde`,de:`${kmhD(w.dv)} schneller am Scheitelpunkt`})):(L({es:'Mejor salida',en:'Better exit',pt:'Melhor saída',it:'Uscita migliore',fr:'Meilleure sortie',de:'Besserer Ausgang'})))}
-// vuelta modelo: la velocidad límite de cada punto (agarre y frenada, ya en vtFor) acotada además por la aceleración del auto
-function tmModelLap(){if(!player||!trk)return null;const N=trk.N,ds=trk.ds,st=player.st,vt=player.vt,v=new Float32Array(N),b=new Float32Array(N),tr=new Float32Array(N);
+// vuelta modelo: la velocidad límite de cada punto (agarre y frenada, ya en vtFor, con el agarre que da el tiempo de referencia) acotada además por la aceleración del auto
+function tmModelLap(){if(!player||!trk)return null;const N=trk.N,ds=trk.ds,st=player.st,vt=vtFor(stQ(st,rqDe(trk.ti,RC.ci)*(player.vq??1)),.8),v=new Float32Array(N),b=new Float32Array(N),tr=new Float32Array(N);
  let u=Math.min(vt[0],st.vmax*.8);for(let p=0;p<2;p++)for(let i=0;i<N;i++){u=Math.min(vt[i],Math.min(st.vmax,Math.sqrt(u*u+1.9*accOf(st,u)*ds)));v[i]=u}
  let t=0;for(let i=0;i<N;i++){tr[i]=t;t+=ds/Math.max(3,v[i]);b[i]=v[(i+3)%N]<v[i]-.4?1:0}
  // se lleva al tiempo de referencia del circuito para la categoría (el de la medalla más alta), así la vara es real

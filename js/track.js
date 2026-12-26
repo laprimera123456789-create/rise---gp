@@ -19,6 +19,18 @@ const PITX={};function pitTex(k){if(PITX[k])return PITX[k];const bl='#1f4fd6',F8
   g.save();g.translate(r?200:56,h/2);g.scale(r?1:-1,1);g.rotate(-Math.PI/4);g.beginPath();g.moveTo(-34,-9);g.lineTo(10,-9);g.lineTo(10,-24);g.lineTo(38,0);g.lineTo(10,24);g.lineTo(10,9);g.lineTo(-34,9);g.closePath();g.fill();g.restore()});
  return PITX[k]=t}
 const boardTex=n=>ctex(128,128,(g,w,h)=>{g.fillStyle='#16306e';g.fillRect(0,0,w,h);g.fillStyle='#fff';g.fillRect(6,6,w-12,h-12);g.fillStyle='#16306e';g.fillRect(12,12,w-24,h-24);g.fillStyle='#fff';g.font='700 55px '+FD;g.fontStretch='semi-expanded';g.textAlign='center';g.textBaseline='middle';g.fillText(n,w/2,h/2+4)});
+/* trazada de carrera: la curvatura varía en línea recta entre los puntos donde la línea toca el borde (método de Coulom, 1999).
+   px,pz: eje · nx,nz: normal · li,ld: margen a cada lado (−li ≤ o ≤ ld). Va de pasos grandes a chicos y entre pasos interpola la curvatura */
+function trzLinea(px,pz,nx,nz,li,ld,N,IT){const o=new Float32Array(N),x=Float64Array.from(px),z=Float64Array.from(pz);
+ const inv=(p,X,Z,q)=>{const a=x[q]-X,b=z[q]-Z,c=x[p]-X,d=z[p]-Z,e=x[q]-x[p],f=z[q]-z[p],n=Math.sqrt((a*a+b*b)*(c*c+d*d)*(e*e+f*f));return n>1e-9?2*(a*d-c*b)/n:0};
+ const aj=(p,i,q,t)=>{const dx=x[q]-x[p],dz=z[q]-z[p],cr=dx*nz[i]-dz*nx[i];let w=Math.abs(cr)<1e-9?o[i]:-(dx*(pz[i]-z[p])-dz*(px[i]-x[p]))/cr;w=Math.max(-li[i]*1.4,Math.min(ld[i]*1.4,w));
+  const X=px[i]+nx[i]*w,Z=pz[i]+nz[i]*w,c=inv(p,X+nx[i]*.002,Z+nz[i]*.002,q);if(Math.abs(c)>1e-12)w+=.002/c*t;w=Math.max(-li[i],Math.min(ld[i],w));o[i]=w;x[i]=px[i]+nx[i]*w;z[i]=pz[i]+nz[i]*w};
+ const ds=(a,b)=>Math.hypot(x[a]-x[b],z[a]-z[b]);
+ for(let S=64;S>=1;S>>=1){const u=S*Math.floor((N-S)/S);for(let it=Math.round(IT*Math.sqrt(S));it-->0;){let pp=u-S,p=u,n=S,nn=2*S;
+   // recorre los nodos hacia atrás, como el método original
+   for(let i=u;i>=0;i-=S){p=i-S<0?u:i-S;pp=p-S<0?u:p-S;n=i+S>u?0:i+S;nn=n+S>u?0:n+S;const a=inv(pp,x[p],z[p],i),b=inv(i,x[n],z[n],nn),lp=ds(i,p),ln=ds(i,n);aj(p,i,n,(ln*a+lp*b)/(ln+lp))}}
+  if(S>1)for(let i=0;i<=u;i+=S){const e=i+S>u?0:i+S,E=e||N,p=i-S<0?u:i-S,n=e+S>u?0:e+S,a=inv(p,x[i],z[i],e),b=inv(i,x[e],z[e],n);for(let k=E;--k>i;){const f=(k-i)/(E-i);aj(i,k,e,f*b+(1-f)*a)}}}
+ return o}
 function buildTrack(ti,tod){
  const T=TRACKS[ti];if(tod===undefined)tod=todOf(T);const E=envFor(T,tod),night=!!E.night,isF=T.type==='f',W=T.w,RUN=T.run,rr=rng(hashS(T.id)),oc=!!E.oc;
  if(trk){scene.remove(trk.group);trk.group.traverse(o=>{if(o.geometry&&!o.userData.keep)o.geometry.dispose();if(o.material)[].concat(o.material).forEach(m=>{if(m.map&&m.map.__own)m.map.dispose();if(!m.userData.keep)m.dispose()})})}
@@ -38,11 +50,9 @@ function buildTrack(ti,tod){
  const curv=(X,Z)=>{const o=F();for(let i=0;i<N;i++){const a=(i-3+N)%N,c=(i+3)%N,b=i;const ax=X[b]-X[a],az=Z[b]-Z[a],bx=X[c]-X[b],bz=Z[c]-Z[b];o[i]=Math.atan2(ax*bz-az*bx,ax*bx+az*bz)/(Math.hypot(ax,az)+Math.hypot(bx,bz))*2}return o};
  const smooth=(a,r,p)=>{for(let q=0;q<p;q++){const o=F();for(let i=0;i<N;i++){let s=0;for(let j=-r;j<=r;j++)s+=a[(i+j+N)%N];o[i]=s/(2*r+1)}a=o}return a};
  const k=smooth(curv(px,pz),3,3);
- // línea ideal: afuera-adentro-afuera
- const lim=W/2-1.6,K=smooth(k,isF?16:10,2),m=Math.round(T.lineM/ds),lo=F();
- for(let i=0;i<N;i++)lo[i]=clamp(T.lineG*(K[i]-0.5*(K[(i-m+N)%N]+K[(i+m)%N])),-lim,lim);
- const los=smooth(lo,isF?14:8,3),lx=F(),lz=F();for(let i=0;i<N;i++){lx[i]=px[i]+nx[i]*los[i];lz[i]=pz[i]+nz[i]*los[i]}
- const kl=smooth(curv(lx,lz),3,3);
+ // trazada de carrera: usa todo el ancho, con la curva más abierta posible (de ella salen la goma en el asfalto, la línea ideal y por dónde van los rivales)
+ const lim=F().fill(W/2-1.6),los=smooth(trzLinea(px,pz,nx,nz,lim,lim,N,36),2,2),lx=F(),lz=F();for(let i=0;i<N;i++){lx[i]=px[i]+nx[i]*los[i];lz[i]=pz[i]+nz[i]*los[i]}
+ const kl=smooth(curv(lx,lz),3,2);
  const kth=isF?[.0034,.0062]:[.011,.02],kerb=new Uint8Array(N),gravel=new Int8Array(N),kx=F();
  for(let i=0;i<N;i++){let mx=0;for(let j=-10;j<=10;j++){const v=k[(i+j+N)%N];if(Math.abs(v)>Math.abs(mx))mx=v}kx[i]=mx;kerb[i]=Math.abs(k[i])>kth[0]?1:0;gravel[i]=Math.abs(mx)>kth[1]?-Math.sign(mx):0}
  // pianos de corrido: se cierran los huecos de menos de 6 m de una misma curva y se sacan los pedacitos sueltos
@@ -52,7 +62,7 @@ function buildTrack(ti,tod){
  let best=[0,0],run0=-1;for(let q=0;q<2*N;q++){const i=q%N,st=Math.abs(k[i])<(isF?.0022:.006);if(st&&run0<0)run0=q;if((!st||q===2*N-1)&&run0>=0){if(q-run0>best[1]-best[0]&&q-run0<N)best=[run0,q];run0=-1}}
  const dz=[(best[0]+Math.round((best[1]-best[0])*.18))%N,(best[1]-Math.round((best[1]-best[0])*.12))%N];
  // entradas de curva fuerte después de una recta (carteles de frenado y tribunas)
- const brakeZ=[];{const hi=isF?.011:.03,loK=isF?.003:.009,back=Math.round((isF?220:50)/ds);for(let i=0;i<N;i++){const a=Math.abs(K[i]),p=Math.abs(K[(i-1+N)%N]);if(a>=hi&&p<hi){let st=0;for(let j=1;j<=back;j++)if(Math.abs(K[(i-j+N)%N])<loK)st++;if(st>back*.75)brakeZ.push({i,s:Math.sign(K[i]),a:0})}}
+ const brakeZ=[];{const K=smooth(k,isF?16:10,2),hi=isF?.011:.03,loK=isF?.003:.009,back=Math.round((isF?220:50)/ds);for(let i=0;i<N;i++){const a=Math.abs(K[i]),p=Math.abs(K[(i-1+N)%N]);if(a>=hi&&p<hi){let st=0;for(let j=1;j<=back;j++)if(Math.abs(K[(i-j+N)%N])<loK)st++;if(st>back*.75)brakeZ.push({i,s:Math.sign(K[i]),a:0})}}
   for(const b of brakeZ){let mx=0;for(let j=0;j<Math.round(80/ds);j++)mx=Math.max(mx,Math.abs(K[(b.i+j)%N]));b.a=mx}}
  // grilla espacial
  const GR=new Map(),CS=10;for(let i=0;i<N;i++){const kk=Math.floor(px[i]/CS)*100003+Math.floor(pz[i]/CS);if(!GR.has(kk))GR.set(kk,[]);GR.get(kk).push(i)}

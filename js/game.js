@@ -9,10 +9,13 @@ function applyQualityLive(full=true){applyQuality();
   if(state==='countdown'&&lastLight>=1&&lastLight<=3)setGantry(lastLight,false)}
  for(const k of karts)vehQuality(k.m);if(typeof HG!=='undefined'&&HG.pk)for(const m of Object.values(HG.pk))vehQuality(m);if(typeof HG!=='undefined'&&HG.g)hgCal();if(typeof STU!=='undefined'&&STU.sc)stuRefl()}
 function clearKarts(){cliCero();tmClear();if(window.crewClear)crewClear();if(window.festClear)festClear();if(window.debClear)debClear();karts.forEach(k=>{scene.remove(k.m.g);disposeVehicle(k.m)});karts=[];player=null}
+// velocidad límite de un auto en cada punto: q es el agarre del momento (1 en seco) y rq la parte del suyo que usa cada rival (ref.js)
+const stQ=(s,g)=>g>.98&&g<1.02?s:Object.assign({},s,{lat:s.lat*g,df:s.df*g,brk:s.brk*g});
+const vtK=(k,q=1)=>vtFor(stQ(k.st,q*(k.rq??1)),k.ai&&k!==player?DIF().bf:.8);
 function addKart(slot,o){const gp=gridPos(slot),m=makeVehicle(o.ci,o.c1,o.c2,o.num,o.seed,!!o.ai,o.ai?null:(PILD||S.pilot));scene.add(m.g);
  const en=CATS[o.ci].en,k={m,T:m.T,ci:o.ci,x:gp.x,z:gp.z,h:gp.h,vx:0,vz:0,vf:0,steer:0,idx:gp.i,d:0,lap:0,cp:true,prog:gp.i,prog0:gp.i,fin:false,ft:0,best:Infinity,ls:0,
   draft:0,slip:0,rb:1,dmg:0,dmgT:-9,dmgS:1,st:o.st,cc:o.cc||'',name:o.n,short:o.sh,color:o.c1,ai:o.ai,id:o.id,tm:o.tm,bx:0,wrongT:0,off:false,kerb:false,gv:false,rpm:en.idle,load:0,gear:1,cut:0,thr:0,brkIn:0,pthr:0,lock:false,drsOn:false,pit:0,pvf:0,dnf:false,tw:0,pitPh:0,pitReq:false,pitDone:false,pitT:0,tc:1,tu:0,tt:.7,used:[1],nextT:2,tcl:0,tq:1,shReq:0,lim:false,san:[],pnT:0,anc:CATS[o.ci].car?CATS[o.ci].car.Wd:1.2,eje:CATS[o.ci].car?CATS[o.ci].car.wb:1.05};
- dmReset(k);k.vt=vtFor(o.st,o.ai?DIF().bf:.8);k.idx=locate(k);karts.push(k);chpSale(k);syncKart(k,0);return k}
+ dmReset(k);if(o.ai)k.rq=rqDe(trk.ti,o.ci);k.vt=vtK(k);k.idx=locate(k);karts.push(k);chpSale(k);syncKart(k,0);return k}
 function locate(k){const N=trk.N;let bi=k.idx,bd=1e12;for(let o=-15;o<=30;o++){const i=(k.idx+o+N)%N,dx=k.x-trk.px[i],dz=k.z-trk.pz[i],d=dx*dx+dz*dz;if(d<bd){bd=d;bi=i}}
  k.d=(k.x-trk.px[bi])*trk.nx[bi]+(k.z-trk.pz[bi])*trk.nz[bi];const ad=Math.abs(k.d);k.kerb=!!trk.kerb[bi]&&ad>trk.kin&&ad<trk.kout&&!(trk.kpx[bi]&&k.d*trk.pit.s>0);k.off=ad>trk.W/2+.5&&!k.kerb;const eq=k.d>0?0:1;k.gv=k.off&&ad>trk.esc.g0[eq][bi]&&ad<trk.esc.g1[eq][bi]+.4;/* asfalto de escapatoria: afuera, pero frena y agarra */k.asf=k.off&&!k.gv&&ad<trk.esc.a[eq][bi];if(k.pitPh){k.off=k.gv=k.asf=k.kerb=false}else if(k.off&&trk.pit&&k.d*trk.pit.s>0){const P=trk.pit,r=P.road(bi),core=bi>=trk.N-P.n||bi<P.nf;if(r&&ad<r-.3&&(!core||ad>P.wo+.4))k.off=k.gv=k.asf=false}return bi}
 function stepKart(k,dt,inp){
@@ -90,8 +93,8 @@ function aiInput(k){
  const lm=lim*(1-clamp(Math.abs(kl[j])*(isF?45:16),0,.55)),cta=oA>-90||oB<90;let o=clamp(trk.lo[j]+clamp(a.off,-lm-trk.lo[j],lm-trk.lo[j]),-lim,lim);
  // con autos al costado: adentro del lugar que queda; si no hay lugar para los tres, al medio y levantando
  if(cta){const A=Math.max(-lim,oA),B=Math.min(lim,oB);if(A<=B)o=clamp(o,A,B);else{o=oA<-90?-lim:oB>90?lim:clamp((oA+oB)/2,-lim,lim);ced=Math.min(ced,Math.max(3,v-2))}a.off=clamp(o-trk.lo[j],-2*lim,2*lim)}
- // la dirección es proporcional al desvío y en curva larga se queda corta: el auto se abre e metros. Con alguien al lado se compensa entero; solo, la mitad
- {const q=(trk.k[k.idx]+trk.k[(k.idx+(nA>>1))%N]+trk.k[j])/3,e=clamp(dA*q*(v*v/(Q.dl*latOf(k.st,v)*(k.vq??1))-dA/2),-5,5)*(cta?1:.5);o=e*q<0?clamp(o+e,-lim,lim):o+e}
+ // la dirección es proporcional al desvío y en curva larga se queda corta: el auto se abre e metros. La trazada usa todo el ancho, así que se compensa entero
+ {const q=(kl[k.idx]+kl[(k.idx+(nA>>1))%N]+kl[j])/3,e=clamp(dA*q*(v*v/(Q.dl*latOf(k.st,v)*(k.vq??1))-dA/2),-5,5);o=e*q<0?clamp(o+e,-lim,lim):o+e}
  if(vie)o=Math.abs(k.d)>trk.W/2-.4?Math.sign(k.d)*(trk.W/2-.4):k.d;// se queda en su lugar, o en el borde, hasta que pasen
  const tx=trk.px[j]+trk.nx[j]*o,tz=trk.pz[j]+trk.nz[j]*o;
  let da=Math.atan2(tx-k.x,tz-k.z)-k.h;while(da>Math.PI)da-=2*Math.PI;while(da<-Math.PI)da+=2*Math.PI;
@@ -169,7 +172,7 @@ function debClear(){if(debG){scene.remove(debG);debA.geometry.dispose();debA.mat
 function physicsStep(dt){
  const N=trk.N;if(state==='countdown')return;
  for(const k of karts){k.x0=k.x;k.z0=k.z;k.h0=k.h}
- for(const k of karts){if(k.dnf&&state==='race'){dmPark(k,dt);continue}const bx=k.pitPh&&(state==='race'||state==='done'),inp=bx?pitInput(k):k===player&&RC.hold?{steer:0,thr:0,brk:.45}:(k===player&&!SIM&&!AUTOP&&!k.fin&&state==='race')?playerInput(dt):(k.ai?aiInput(k):{steer:0,thr:0,brk:0});stepKart(k,dt,inp);if(k.pitPh&&bx)pitRail(k,dt)}
+ for(const k of karts){if(k.dnf&&state==='race'){dmPark(k,dt);continue}const bx=k.pitPh&&(state==='race'||state==='done'||state==='results'),inp=bx?pitInput(k):k===player&&RC.hold?{steer:0,thr:0,brk:.45}:(k===player&&!SIM&&!AUTOP&&!k.fin&&state==='race')?playerInput(dt):(k.ai?aiInput(k):{steer:0,thr:0,brk:0});stepKart(k,dt,inp);if(k.pitPh&&bx)pitRail(k,dt)}
  // contactos: cada auto es una caja orientada (dmg.js)
  for(let a=0;a<karts.length;a++)for(let b=a+1;b<karts.length;b++){const A=karts[a],B=karts[b];if(Math.abs(A.x-B.x)>8||Math.abs(A.z-B.z)>8)continue;if(A.pitPh>=2&&B.pitPh>=2)continue;if(A.ghost>0||B.ghost>0)continue;carContact(A,B)}
  for(const k of karts){
@@ -416,7 +419,7 @@ function menuGap(dt){if(MF.s!==cur){MF.s=cur;MF.t=0}if((MF.t-=dt)>0&&MF.G)return
 const CAMP={f:[[5.55,1.48,10,-1.12,47.5,.3,4],[4.95,1.28,8,-1.02,47.5,.3,4],[12.5,5.4,18,-.1,56,0,9]],kart:[[4.6,1.25,7,-.2,48,.7,5],[3.7,1.05,5.5,-.18,48,.7,5],[7.8,3.7,10,.1,56,0,9]]},CAMN=['Cámara lejana','Cámara cercana','Cámara de cabina','Cámara de capó','Cámara alta'];
 const _hood=V(),_HF=V(0,.43,-.55),_HK=V(0,.46,-.8);
 /* cámaras a bordo de las fórmulas: cabina (respecto del volante) y cámara T (respecto de su punto en el modelo); pd = cuánto mira hacia abajo a 24 m */
-const OBC={ck:[0,.14,-.36],ckPd:1.5,tc:[0,0,-.06],tcPd:4.2,tcF:58},_tcO=new THREE.Vector3();
+const OBC={ck:[0,.14,-.36],ckPd:1.5,tc:[0,0,-.06],tcPd:4.2,tcF:58,kk:[0,.02,-.10],kkPd:4.6,kkF:70},_tcO=new THREE.Vector3();
 function updCam(dt){raceCam=false;viewOffYT=0;
  if(state==='replay'){repCam(dt);return}
  if(window.PHOTO||state==='podium'){const P=window.PHOTO||{p:POD.cp,t:POD.ct,f:34,s:14};if(cam.view&&cam.view.enabled)cam.clearViewOffset();cam.position.copy(P.p);cam.lookAt(P.t);cam.fov=P.f||40;cam.updateProjectionMatrix();sunAt(P.t.x,P.t.z,P.s||16,trk&&trk.rel?trk.E(P.t.x,P.t.z):0);sky.position.copy(cam.position);sunSpr.position.copy(cam.position).addScaledVector(SUNV,900);return}
@@ -447,15 +450,15 @@ function updCam(dt){raceCam=false;viewOffYT=0;
   const onb=cm===2||cm===3;
   // a bordo en fórmula: cabina detrás de los ojos con el volante (pantalla, luces y guantes) abajo al centro y el halo arriba;
   // cámara T sobre la toma de aire, alta y atrás, con el halo y la trompa abajo. En karting quedan como estaban.
-  if(onb){const c=F?(cm===2?_hood.set(0,T.swP.y+OBC.ck[1],T.swP.z+OBC.ck[2]):(Tc.tc?_hood.copy(Tc.tc):_hood.set(0,Tc.cock.y+.33,Tc.cock.z-.74)).add(_tcO.set(0,OBC.tc[1],OBC.tc[2]))):cm===2?Tc.cock:_hood.copy(Tc.cock).add(_HK),kh=k.h+(k.yO||0),sh=Math.sin(kh),ch=Math.cos(kh);tPos.set(k.x+sh*c.z+ch*c.x,c.y,k.z+ch*c.z-sh*c.x);
-   const pd=F?(cm===2?OBC.ckPd:OBC.tcPd):(cm===2?.3:.55);tLook.set(k.x+sh*24,c.y-pd,k.z+ch*24);
+  if(onb){const c=F?(cm===2?_hood.set(0,T.swP.y+OBC.ck[1],T.swP.z+OBC.ck[2]):(Tc.tc?_hood.copy(Tc.tc):_hood.set(0,Tc.cock.y+.33,Tc.cock.z-.74)).add(_tcO.set(0,OBC.tc[1],OBC.tc[2]))):cm===2?_hood.copy(Tc.cock).add(_tcO.set(...OBC.kk)):_hood.copy(Tc.cock).add(_HK),kh=k.h+(k.yO||0),sh=Math.sin(kh),ch=Math.cos(kh);tPos.set(k.x+sh*c.z+ch*c.x,c.y,k.z+ch*c.z-sh*c.x);
+   const pd=F?(cm===2?OBC.ckPd:OBC.tcPd):(cm===2?OBC.kkPd:.55);tLook.set(k.x+sh*24,c.y-pd,k.z+ch*24);
    // cabeza del piloto: se va hacia afuera de la curva con la carga lateral (suave; sin vibración aleatoria, que hace temblar el chasis en cuadro)
    const sp=Math.min(1,Math.abs(k.vf)/k.st.vmax),hl=cm===2?k.steer*Math.min(1,sp*1.6)*.013:0;k.hl=(k.hl||0)+(hl-(k.hl||0))*Math.min(1,dt*2.4);tPos.x+=ch*k.hl;tPos.z-=sh*k.hl}
   else{raceCam=true;// cámaras externas: miran un punto mezcla entre el frente del auto y la trazada más adelante, para ver la curva que viene
    const P=CAMP[F?'f':'kart'][cm===1?1:cm===4?2:0],dist=P[0]+Math.max(0,k.vf)/k.st.vmax*P[5],h=P[1],la=P[2];
    // en subida o bajada se inclina con la pista (suave): lo de adelante se sigue viendo igual
    const sl=pendCam(k,camH,dt);tPos.set(k.x-fx*dist,h-dist*sl,k.z-fz*dist);const ax=k.x+fx*la,az=k.z+fz*la;tLook.set(ax,P[3]+la*sl,az)}
-  raceCamT+=dt;camRate=raceCamT<1.8?1.6+raceCamT*4:onb?40:cm===4?6:10;viewOffT=0;{const P=CAMP[F?'f':'kart'][cm===1?1:cm===4?2:0];fovT=(onb?(F?(cm===2?59:OBC.tcF):cm===2?72:66):P[4])+Math.max(0,k.vf)/k.st.vmax*(onb?(F?6:10):P[6])}{const sb=(F?(cm===4?55:40):(cm===4?36:28)),fo=onb?.45:.38;if(SMB.ok)sunAt(k.x,k.z,sb,pisoEje(k),k,fx,fz);else sunAt(k.x+fx*sb*fo,k.z+fz*sb*fo,sb,pisoEje(k))}
+  raceCamT+=dt;camRate=raceCamT<1.8?1.6+raceCamT*4:onb?40:cm===4?6:10;viewOffT=0;{const P=CAMP[F?'f':'kart'][cm===1?1:cm===4?2:0];fovT=(onb?(F?(cm===2?59:OBC.tcF):cm===2?OBC.kkF:66):P[4])+Math.max(0,k.vf)/k.st.vmax*(onb?(F?6:10):P[6])}{const sb=(F?(cm===4?55:40):(cm===4?36:28)),fo=onb?.45:.38;if(SMB.ok)sunAt(k.x,k.z,sb,pisoEje(k),k,fx,fz);else sunAt(k.x+fx*sb*fo,k.z+fz*sb*fo,sb,pisoEje(k))}
   // base del auto: a bordo va abulonada (altura del apoyo y el mismo cabeceo/inclinación del piso que el auto: la cabina queda fija en cuadro);
   // afuera, altura del trazado + asfalto, sin seguir los saltos de los pianos
   if(onb){const by=(k.gy??k.y??0)+(k.bY||0),kh=k.h+(k.yO||0);tPos.y+=by;tLook.y+=by;

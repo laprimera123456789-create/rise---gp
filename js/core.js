@@ -29,31 +29,31 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 // F4: relaciones del reglamento italiano (juego largo). Mundial: telemetría pública de 2026. Regional, F3 y F2: estimadas, su caja no es pública
 const CATS=[
  {id:'cad',n:'Kart Cadete',sh:'Cadete',type:'kart',spec:'60 cc dos tiempos, unos 10 CV, chasis de 950 mm entre ejes',age:'De 8 a 12 años',kmh:106,drv:.8,ksc:.92,
-  st:{vmax:28,acc:6.5,pw:71,lat:13.8,brk:13.6,df:0},en:{fir:1,idle:3400,red:14000,gears:0,v:'2t'},mult:1,rim:'rimS'},
+  st:{vmax:28,acc:6.5,pw:71,lat:17,brk:15.5,df:0},en:{fir:1,idle:3400,red:14000,gears:0,v:'2t'},mult:1,rim:'rimS'},
  {id:'jun',n:'Kart Junior',sh:'Junior',type:'kart',spec:'125 cc sin caja, unos 23 CV',age:'De 12 a 14 años',kmh:120,drv:.9,ksc:1,
-  st:{vmax:31,acc:8.8,pw:273,lat:15.3,brk:15.6,df:0},en:{fir:1,idle:3800,red:14000,gears:0,v:'2t'},mult:1.4,rim:'rimG'},
+  st:{vmax:31,acc:8.8,pw:273,lat:18.7,brk:17.6,df:0},en:{fir:1,idle:3800,red:14000,gears:0,v:'2t'},mult:1.4,rim:'rimG'},
  {id:'sen',n:'Kart Senior',sh:'Senior',type:'kart',spec:'125 cc sin caja, unos 32 CV, frenos en las cuatro ruedas',age:'Desde 14 años',kmh:140,drv:1,ksc:1,fbrk:1,
-  st:{vmax:36.5,acc:9.92,pw:213,lat:16.6,brk:17.4,df:0},en:{fir:1,idle:4200,red:16000,gears:0,v:'2t'},mult:1.9,rim:'rimB'},
+  st:{vmax:36.5,acc:9.92,pw:213,lat:17.8,brk:18.2,df:0},en:{fir:1,idle:4200,red:16000,gears:0,v:'2t'},mult:1.9,rim:'rimB'},
  {id:'f4',n:'Fórmula 4',sh:'F4',type:'f',spec:'1.4 turbo de 180 CV, caja de 6, chasis de carbono con halo',age:'Desde 15 años',kmh:240,
-  st:{vmax:65.6,acc:7.96,pw:205,lat:13,brk:12.5,df:.0012},en:{fir:2,idle:2400,red:6300,gears:6,r:[87,116,145,181,209,250],cut:.055,lz:.72,v:'i4t'},reb:1.07,mult:2.6,
+  st:{vmax:65.6,acc:7.96,pw:205,lat:20.2,brk:13.8,df:.002},en:{fir:2,idle:2400,red:6300,gears:6,r:[87,116,145,181,209,250],cut:.055,lz:.72,v:'i4t'},reb:1.07,mult:2.6,
   car:{v:0,L:4.45,wb:2.75,Wd:1.75,tf:[.276,.2],tr:[.29,.25],rim:'rimB'}},
  {id:'freg',n:'Fórmula Regional',sh:'Regional',type:'f',spec:'1.6 turbo de tres cilindros, caja de 6, llantas de 15 pulgadas',age:'Desde 15 años',kmh:270,
-  st:{vmax:74.2,acc:8.6,pw:253,lat:14,brk:13.5,df:.0018},en:{fir:1.5,idle:2800,red:7600,gears:6,r:[101,139,177,214,249,284],cut:.05,lz:.75,v:'i3t'},reb:1.07,mult:3.3,
+  st:{vmax:74.2,acc:8.6,pw:253,lat:20.1,brk:14.9,df:.0028},en:{fir:1.5,idle:2800,red:7600,gears:6,r:[101,139,177,214,249,284],cut:.05,lz:.75,v:'i3t'},reb:1.07,mult:3.3,
   car:{v:1,L:4.75,wb:2.85,Wd:1.85,tf:[.29,.23],tr:[.3,.28],rim:'rimS'}},
  {id:'f3',n:'Fórmula 3',sh:'F3',type:'f',spec:'3.4 V6 atmosférico, unos 380 CV, DRS, llantas de 16 pulgadas',age:'Desde 16 años',kmh:300,drs:1,
-  st:{vmax:81.5,acc:9.13,pw:309,lat:15,brk:14.5,df:.0025},en:{fir:3,idle:3600,red:8000,gears:6,r:[112,154,195,235,274,312],cut:.05,lz:.8,v:'v6'},reb:1.09,mult:4.2,
+  st:{vmax:81.5,acc:9.13,pw:309,lat:21.1,brk:16,df:.0038},en:{fir:3,idle:3600,red:8000,gears:6,r:[112,154,195,235,274,312],cut:.05,lz:.8,v:'v6'},reb:1.09,mult:4.2,
   car:{v:2,L:4.97,wb:3,Wd:1.885,tf:[.3,.25],tr:[.31,.32],rim:'rimB'}},
  {id:'f2',n:'Fórmula 2',sh:'F2',type:'f',spec:'3.4 V6 turbo, unos 620 CV, DRS, llantas de 18 pulgadas',age:'Desde 17 años',kmh:335,drs:1,
-  st:{vmax:87.5,acc:9.35,pw:383,lat:16,brk:15.5,df:.0033},en:{fir:3,idle:4000,red:8750,gears:6,r:[118,163,208,253,297,340],cut:.05,lz:.85,v:'v6t'},reb:1.09,mult:5.2,
+  st:{vmax:87.5,acc:9.35,pw:383,lat:21.4,brk:17.1,df:.0048},en:{fir:3,idle:4000,red:8750,gears:6,r:[118,163,208,253,297,340],cut:.05,lz:.85,v:'v6t'},reb:1.09,mult:5.2,
   car:{v:3,L:5.28,wb:3.135,Wd:1.9,tf:[.36,.27],tr:[.36,.35],rim:'rimS'}},
  {id:'fm',n:'Fórmula Mundial',sh:'Mundial',type:'f',spec:'1.6 V6 turbo híbrido con la mitad de la potencia eléctrica y aerodinámica activa',age:'Superlicencia',kmh:350,ovt:1,pit:1,
-  st:{vmax:95,acc:10.87,pw:776,lat:18,brk:17,df:.0045},en:{fir:3,idle:4500,red:12500,gears:8,r:[88,142,170,205,247,279,323,361],cut:.012,lz:.95,d1:.85,v:'v6h'},reb:1.045,mult:6.5,
+  st:{vmax:95,acc:10.87,pw:776,lat:23.3,brk:18.7,df:.0063},en:{fir:3,idle:4500,red:12500,gears:8,r:[88,142,170,205,247,279,323,361],cut:.012,lz:.95,d1:.85,v:'v6h'},reb:1.045,mult:6.5,
   car:{v:4,L:5.4,wb:3.4,Wd:1.9,tf:[.36,.29],tr:[.36,.37],rim:'rimB'}}];
 const CATI=Object.fromEntries(CATS.map((c,i)=>[c.id,i]));
 
 // Circuitos reales (trazados en js/circuits.js). Nombres por localidad.
-const TT={kart:{w:10,run:4.5,kerb:1.5,grav:3.4,lineM:26,lineG:200,grid:6.5,gx:2.5,fog:[160,900],tree:260},
-          f:{ps:1,w:14,run:14,kerb:2.2,grav:12,lineM:70,lineG:600,grid:9.5,gx:3.3,fog:[420,3000],tree:900}};
+const TT={kart:{w:10,run:4.5,kerb:1.5,grav:3.4,grid:6.5,gx:2.5,fog:[160,900],tree:260},
+          f:{ps:1,w:14,run:14,kerb:2.2,grav:12,grid:9.5,gx:3.3,fog:[420,3000],tree:900}};
 // ps: lado de los boxes (1 = a la derecha del piloto, -1 = a la izquierda). pitf: metros de calle antes y después de la línea, de salida y de
 // entrada, y dónde va el primer box (metros desde la línea): el edificio queda donde está el verdadero, medido en el mapa
 const TRACKS=[
@@ -278,7 +278,7 @@ function formOf(cfg,r){const c=S.car;let s;if(cfg&&cfg.mode==='career'&&c)s=hash
  const g=rng((hashS(r.n)^s)>>>0),z=(g()+g()+g()+g()-2)*1.7320508;return clamp(z,-FORM.cap,FORM.cap)*FORM.sd*(r.nem?FORM.nem:1)}
 // ritmo de un rival en la dificultad elegida (carrera, clasificación y clasificación simulada usan la misma cuenta)
 function aiLvl(r,cfg){const d=DIF();return{sk:clamp(NEM.sk+(r.sk-NEM.sk)*d.cf+formOf(cfg,r)+d.sk,.8,d.cap),lv:clamp(NEM.lv+(r.lv-NEM.lv)*d.cf+d.lv,0,5)}}
-const DEF={vl:2,tut:0,coins:600,ups:{},color:0,det:0,best:{},bs:{},qs:{cat:0,tr:0,mode:'race',tod:-1,quali:1,pd:1,clima:-1},qups:{},gcat:0,maxCat:0,car:null,set:DSET,pilot:DPIL};
+const DEF={vl:3,tut:0,coins:600,ups:{},color:0,det:0,best:{},bs:{},qs:{cat:0,tr:0,mode:'race',tod:-1,quali:1,pd:1,clima:-1},qups:{},gcat:0,maxCat:0,car:null,set:DSET,pilot:DPIL};
 let S;
 try{let o=JSON.parse(localStorage.getItem(KEY)||'null');
  if(!o){const v3=JSON.parse(localStorage.getItem('risegp.v3')||'{}');o={coins:v3.coins,ups:v3.ups,color:v3.color,det:v3.det,gcat:v3.gcat,maxCat:v3.maxCat,set:v3.set};for(const k in o)if(o[k]===undefined)delete o[k]}
@@ -314,10 +314,10 @@ function catStats(ci,u){const c=CATS[ci],s=c.st;u=u||{motor:0,trans:0,tires:0,br
  return{ci,type:c.type,vmax:s.vmax*(1+.008*u.motor),acc:s.acc*(1+.05*u.trans+(c.type==='kart'?.04*u.motor:0)),pw:s.pw*(1+.09*u.motor+.02*u.trans),lat:s.lat*(1+.042*u.tires),brk:s.brk*(1+.065*u.brakes),df:s.df,yawMax:c.type==='kart'?2.3:1.45,drs:!!c.drs}}
 // empuje (m/s²) a la velocidad v: abajo manda el agarre de las ruedas motrices (crece con la carga aerodinámica), arriba la potencia por kilo, y el aire resta
 // con el cuadrado de la velocidad hasta igualarla en la punta vm. Da los 0 a 100 y 0 a 200 oficiales de F4, F3 y F2 y la largada medida del Mundial 2026
-const empOf=(st,v)=>Math.min(st.acc+.45*st.df*v*v,st.pw/Math.max(v,.1)),accOf=(st,v,vm=st.vmax)=>Math.max(.03*st.acc,empOf(st,v)-empOf(st,vm)*v*v/(vm*vm));
+const empOf=(st,v)=>Math.min(st.acc+.32*st.df*v*v,st.pw/Math.max(v,.1)),accOf=(st,v,vm=st.vmax)=>Math.max(.03*st.acc,empOf(st,v)-empOf(st,vm)*v*v/(vm*vm));
 // velocidad (m/s) de la marcha g en el corte, y punta real de la categoría, llevadas al auto con sus mejoras
 const gTop=(st,g)=>CATS[st.ci].en.r[g-1]/3.6*st.vmax/CATS[st.ci].st.vmax,vPun=st=>CATS[st.ci].kmh/3.6*st.vmax/CATS[st.ci].st.vmax;
-const latOf=(st,v)=>st.lat+st.df*v*v,brkOf=(st,v)=>st.brk+st.df*.9*v*v;
+const latOf=(st,v)=>st.lat+st.df*v*v,brkOf=(st,v)=>st.brk+st.df*.7*v*v;
 // los mecánicos salen la mitad (y un cuarto donde solo cambian la nariz): rinden menos por carrera que una mejora del auto
 const costOf=(ci,l,k)=>Math.round(COST[l]*CATS[ci].mult*(teamOf(ci)?.upg??1)*(k==='crew'?CATS[ci].pit?.5:.25:1)/10)*10;
 

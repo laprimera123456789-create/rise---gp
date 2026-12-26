@@ -75,7 +75,7 @@ function repCam(dt){const k=karts[REP.ki]||player,T=k.T,F=T.type==='f',N=trk.N,c
  if(mode===1){REP.ch=instant?k.h:REP.ch+(()=>{let d=k.h-REP.ch;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;return d})()*Math.min(1,dt*6);
   const P=CAMP[F?'f':'kart'][0],fx=Math.sin(REP.ch),fz=Math.cos(REP.ch);const sl=pendCam(k,REP.ch,instant?0:dt);_rq.set(k.x-fx*P[0],by+P[1]-P[0]*sl,k.z-fz*P[0]);_rl.set(k.x+fx*P[2],by+(F?.95:.62)+P[2]*sl,k.z+fz*P[2]);fov=60}
  // a bordo: en fórmula, la misma vista de cabina que en carrera (ojos detrás del volante, halo arriba)
- else if(mode===2){const c=F?_rc.set(0,T.swP.y+OBC.ck[1],T.swP.z+OBC.ck[2]):T.cam.cock,sh=Math.sin(k.h),ch=Math.cos(k.h);_rq.set(k.x+sh*c.z+ch*c.x,c.y,k.z+ch*c.z-sh*c.x);_rl.set(k.x+sh*24,c.y-(F?OBC.ckPd:.3),k.z+ch*24);fov=F?59:72;instant=true;
+ else if(mode===2){const c=F?_rc.set(0,T.swP.y+OBC.ck[1],T.swP.z+OBC.ck[2]):_rc.copy(T.cam.cock).add(_tcO.set(...OBC.kk)),sh=Math.sin(k.h),ch=Math.cos(k.h);_rq.set(k.x+sh*c.z+ch*c.x,c.y,k.z+ch*c.z-sh*c.x);_rl.set(k.x+sh*24,c.y-(F?OBC.ckPd:OBC.kkPd),k.z+ch*24);fov=F?59:72;instant=true;
   // abulonada al auto: sube, cabecea y se inclina con él
   const gy=k.gy??by;_gE.set(k.gp||0,k.h,k.gr||0,'YXZ');_gQ.setFromEuler(_gE).multiply(_gQ2.setFromAxisAngle(_gUp,-k.h));_gO.set(k.x,0,k.z);for(const v of[_rq,_rl]){v.sub(_gO).applyQuaternion(_gQ).add(_gO);v.y+=gy}}
  else if(mode===3){const a=REP.t*.07+REP.ki;_rq.set(k.x+Math.cos(a)*38-Math.sin(k.h)*18,by+32,k.z+Math.sin(a)*38-Math.cos(k.h)*18);if(trk.rel)_rq.y=Math.max(_rq.y,trk.E(_rq.x,_rq.z)+14);_rl.set(k.x,by,k.z);fov=34;size=60}

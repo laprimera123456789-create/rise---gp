@@ -53,15 +53,15 @@ const cliTr=(k,sp,g)=>CLI.on&&cliAgK(k)>.04?Math.min(1,g*1.08+.6*sp/k.st.vmax):1
 // la goma de agua sobre pista seca se destruye; la lisa sobre agua casi no se gasta
 const cliUso=k=>!CLI.on?1:k.tc>2?1+4*(1-clamp(CLI.ag/.22,0,1)):1-.5*Math.min(1,CLI.ag*2);
 // los rivales (y la línea de frenada del jugador) calculan sus velocidades con el agarre del momento
-function cliVt(k){const q=Math.round(cliG(k,1)/.04)*.04,o=k.vq??1;if(Math.abs(q-o)<.02)return;k.vq=q;const s=k.st,bf=k.ai&&k!==player?DIF().bf:.8;k.vt=q>.98?vtFor(s,bf):vtFor(Object.assign({},s,{lat:s.lat*q,df:s.df*q,brk:s.brk*q}),bf);
- if(k===player&&!SIM&&trk.lineMesh)paintLine(q>.98?s:Object.assign({},s,{lat:s.lat*q,df:s.df*q,brk:s.brk*q}))}
+function cliVt(k){const q=Math.round(cliG(k,1)/.04)*.04,o=k.vq??1;if(Math.abs(q-o)<.02)return;k.vq=q;k.vt=vtK(k,q);
+ if(k===player&&!SIM&&trk.lineMesh)paintLine(stQ(k.st,q))}
 /* ---- neumáticos en la Fórmula Mundial: 3 = intermedia, 4 = lluvia ----
    La cuenta es la de un muro de boxes: con el pronóstico del agua y lo que pierde cada goma en este circuito se busca el plan más rápido de acá a la
    bandera, contando lo que cuesta cada parada. Así no se manda a poner intermedias una vuelta antes de que ya vayan las lisas */
 const cliFr=k=>((k.prog%trk.N)+trk.N)%trk.N/trk.N;
 /* segundos que se pierden por vuelta según el agarre (de 0,4 a 1,08), en este circuito: distancia sobre velocidad objetivo, comparada con pista seca.
    Contra autos corriendo en Spa, Monza y Silverstone, con 10 a 90 % de agua y las tres clases de goma, acierta dentro del 15 % */
-function cliTabla(k){const s=k.st,N=trk.N,ds=trk.ds,kl=trk.kl,v=new Float32Array(N),vm=s.vmax*1.05,A=[];
+function cliTabla(k){const s=stQ(k.st,k.rq??1),N=trk.N,ds=trk.ds,kl=trk.kl,v=new Float32Array(N),vm=s.vmax*1.05,A=[];
  for(let j=0;j<18;j++){const q=.4+j*.04,la=s.lat*q,df=s.df*q,st=Object.assign({},s,{lat:la,df,brk:s.brk*q});for(let i=0;i<N;i++){const c=Math.abs(kl[i]);v[i]=c<=df+1e-5?vm:Math.min(vm,Math.sqrt(la/(c-df)))}
   for(let p=0;p<2;p++)for(let i=N-1;i>=0;i--){const n=v[(i+1)%N];v[i]=Math.min(v[i],Math.sqrt(n*n+2*brkOf(st,n)*ds))}let t=0;for(let i=0;i<N;i++)t+=ds/v[i];A.push(t)}
  return A.map(t=>(t-A[15])*1.06)}

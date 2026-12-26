@@ -125,7 +125,7 @@ function audioInit(){
    for(let i=0;i<m;i++){let y=0;for(const q of A){const z=q[0]*q[1]-q[2];q[2]=q[1];q[1]=z;y+=z}d[i]=y*.4}
    const w=ac.createBufferSource(),wg=gainN(0);w.buffer=b;w.loop=true;chain(w,filt('bandpass',1800,.7),wg,AU.sfx);w.start();AU.wh=wg;AU.who=w}
   AU.rv=[];setVolumes();musicInit()}catch(e){AU.ac=null}}
-function setVolumes(){if(!AU.ac)return;const t=AU.ac.currentTime,s=S.set;AU.eng.gain.setTargetAtTime(s.eng/10*.55,t,.05);AU.sfx.gain.setTargetAtTime(s.sfx/10*.8,t,.05);AU.ui.gain.setTargetAtTime(s.sfx/10*.7,t,.05);AU.amb.gain.setTargetAtTime(s.amb/10*.6,t,.05);AU.mus.gain.setTargetAtTime(MUS.on?musVol():0,t,.05);if(MUS.el){if(MUS.on&&s.mus>0&&MUS.el.paused)MUS.el.play().catch(()=>{});else if(s.mus===0)MUS.el.pause()}}
+function setVolumes(){if(!AU.ac)return;const t=AU.ac.currentTime,s=S.set;AU.eng.gain.setTargetAtTime(s.eng/10*.55,t,.05);AU.sfx.gain.setTargetAtTime(s.sfx/10*.8,t,.05);AU.ui.gain.setTargetAtTime(s.sfx/10*.7,t,.05);AU.amb.gain.setTargetAtTime(s.amb/10*.6,t,.05);AU.mus.gain.setTargetAtTime(MUS.on?musVol():0,t,.05);if(MUS.el){if(MUS.on&&s.mus>0)musDale();else if(s.mus===0)musPausa()}}
 // voces: la del jugador y tres para los rivales más cercanos
 function audioVehicle(ci){if(!AU.ac)return;const c=CATS[ci],en=c.en;if(AU.pv&&AU.pvk===c.id)return;if(AU.pv)AU.pv.stop();AU.rv.forEach(r=>r.stop());const M=motPide(c.id),ok=M&&!M.mal;
  const mk=sim=>{if(ok)return mkMotor(M,en,AU.eng,sim);const r=mkVoice(en.v,AU.eng,sim);r.fir=en.fir;return r};AU.pvk=c.id;AU.pv=mk(false);AU.rv=[0,1,2].map(()=>mk(true));
@@ -171,7 +171,7 @@ function audioFrame(dt,pl,others,camPos,camRight,camFwd,crowdBoost){
 function bell(fq,d,vol,delay=0){if(!auSuena())return;const ac=AU.ac,t=ac.currentTime+delay,o=ac.createOscillator(),o2=ac.createOscillator(),g=ac.createGain(),g2=ac.createGain(),f=filt('lowpass',5200,.5);
  o.type='sine';o2.type='sine';o.frequency.value=fq;o2.frequency.value=fq*2.76;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.004);g.gain.exponentialRampToValueAtTime(.0003,t+d);
  g2.gain.setValueAtTime(0,t);g2.gain.linearRampToValueAtTime(vol*.35,t+.002);g2.gain.exponentialRampToValueAtTime(.0002,t+d*.35);o.connect(g);o2.connect(g2);g.connect(f);g2.connect(f);f.connect(AU.ui);o.start(t);o2.start(t);o.stop(t+d+.05);o2.stop(t+d+.05)}
-document.addEventListener('visibilitychange',()=>{if(!MUS.el)return;if(document.hidden)MUS.el.pause();else if(MUS.on&&(S.set.mus??5)>0)MUS.el.play().catch(()=>{})});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)musPausa();else musDale()});
 function tone(fq,d,vol,type='square',f2,dest){if(!auSuena())return;const ac=AU.ac,o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.setValueAtTime(fq,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.004);g.gain.exponentialRampToValueAtTime(.0005,t+d);o.connect(g);g.connect(dest||AU.ui);o.start(t);o.stop(t+d+.03)}
 function burst(d,f,q,vol,type='bandpass',dest,delay=0){if(!auSuena())return;const ac=AU.ac,t=ac.currentTime+delay,s=noiseSrc(),b=filt(type,f,q),g=ac.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.003);g.gain.exponentialRampToValueAtTime(.0004,t+d);chain(s,b,g,dest||AU.sfx);s.stop(t+d+.05)}
 function snd(n){if(!AU.ac)return;({
@@ -203,12 +203,20 @@ function thud(v,kind){if(!AU.ac||performance.now()-thudT<120)return;thudT=perfor
  else{burst(.22,420,.7,.75*v,'lowpass');tone(70,.2,.4*v,'sine',40,AU.sfx);if(v>.5)burst(.1,1200,1,.25*v)}}
 
 /* ================= música de menús =================
-   Pista grabada (nu-jazz a 100 bpm, renderizada offline con Rhodes, vibráfono, bajo y batería) que se reproduce
-   en streaming por un elemento de audio: no ocupa decenas de MB decodificados en el celular. El final de la pista
-   desemboca en la intro, así que el loop del elemento es natural. Durante la carrera se pausa. */
-const MUS={on:false,el:null,node:null};
-function musicInit(){if(MUS.el||!AU.ac)return;try{const el=new Audio();el.src='snd/menu.mp3';el.loop=true;el.preload='auto';el.crossOrigin='anonymous';
-  MUS.node=AU.ac.createMediaElementSource(el);MUS.node.connect(AU.mus);MUS.el=el;if(MUS.on)el.play().catch(()=>{})}catch(e){MUS.el=null}}
+   Cuatro temas de drum & bass, electro y bass de «Of Far Different Nature» (CC BY 4.0), cortados en frases enteras, ecualizados para parlante de
+   celular y nivelados. Suenan uno detrás del otro en orden sorteado; el siguiente entra encima del final del anterior. Van por elementos de audio en
+   streaming: no ocupan decenas de MB decodificados. Durante la carrera se pausan y al volver al menú siguen donde estaban. */
+const MUSL=['rush','gain','what','dnb'],MUS={on:false,el:null,ot:null,q:[],ul:'',er:0};
+// pasan los cuatro antes de que se repita uno, y nunca suena dos veces seguidas el mismo
+function musSig(){if(!MUS.q.length){const l=MUSL.slice();for(let i=l.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1)),x=l[i];l[i]=l[j];l[j]=x}if(l[0]===MUS.ul)l.push(l.shift());MUS.q=l}
+ return'snd/mus_'+(MUS.ul=MUS.q.shift())+'.mp3'}
+const musDale=()=>{if(MUS.on&&musVol()>0&&MUS.el&&MUS.el.paused)MUS.el.play().catch(()=>{})};
+function musPausa(){for(const e of[MUS.el,MUS.ot])if(e)e.pause()}
+function musPasa(){const e=MUS.el,o=MUS.ot;if(!o._t)o.src=musSig();o._t=0;MUS.el=o;MUS.ot=e;musDale()}
+function musicInit(){if(MUS.el||!AU.ac)return;try{const hace=()=>{const el=new Audio();el.preload='auto';el.crossOrigin='anonymous';AU.ac.createMediaElementSource(el).connect(AU.mus);
+   el.ontimeupdate=()=>{if(el!==MUS.el||!(el.duration>20)||MUS.er>3)return;const r=el.duration-el.currentTime,o=MUS.ot;if(r<14&&!o._t){o._t=1;o.src=musSig()}if(r<2.3)musPasa()};
+   el.onended=()=>{if(el===MUS.el)musPasa()};el.onplaying=()=>{MUS.er=0};el.onerror=()=>{el._t=0;if(++MUS.er<4&&el===MUS.el)musPasa()};return el};
+  MUS.el=hace();MUS.ot=hace();MUS.ot.load();/* habilita el segundo elemento con el mismo toque que inició el audio */MUS.el.src=musSig();musDale()}catch(e){MUS.el=null}}
 function musicWant(on){MUS.on=on;if(!AU.ac)return;const t=AU.ac.currentTime,g=AU.mus.gain;g.cancelScheduledValues(t);g.setTargetAtTime(on?musVol():0,t,on?.8:.3);
- const el=MUS.el;if(!el)return;clearTimeout(MUS.pt);if(on&&(S.set.mus??5)>0){if(el.paused)el.play().catch(()=>{})}else MUS.pt=setTimeout(()=>{if(!MUS.on)el.pause()},1400)}
-const musVol=()=>(S.set.mus??5)/10*.5;
+ if(!MUS.el)return;clearTimeout(MUS.pt);if(on&&musVol()>0)musDale();else MUS.pt=setTimeout(()=>{if(!MUS.on||!(musVol()>0))musPausa()},1400)}
+const musVol=()=>(S.set.mus??5)/10*.56;
