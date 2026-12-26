@@ -54,11 +54,11 @@ function mkVoice(vk,dest,simple){
 const MOTP=2400,MOTD={cad:{t:2,l:[[125,105920,1],[82,54880,1],[103,54880,1],[130,55040,1],[163,55200,1],[203,55200,1],[253,55200,1],[125,105920,0],[61,40800,0],[76,40480,0],[96,40640,0],[120,40640,0],[150,40800,0],[187,40800,0]],r:[0,2,4,6,8,12],e:[],c:[0.24,0.11]},
  jun:{t:2,l:[[139,105280,1],[92,55200,1],[115,55200,1],[144,55360,1],[178,55200,1],[220,55040,1],[268,55200,1],[139,105280,0],[68,40800,0],[85,40800,0],[106,40640,0],[132,40800,0],[163,40800,0],[198,40800,0]],r:[0,2,4,6,8,12],e:[],c:[0.24,0.15]},
  sen:{t:2,l:[[154,105600,1],[100,55360,1],[125,55360,1],[155,55040,1],[194,55360,1],[241,55040,1],[299,55200,1],[154,105600,0],[74,40960,0],[92,40800,0],[115,40960,0],[143,40800,0],[178,40640,0],[221,40800,0]],r:[0,2,4,6,8,12],e:[],c:[0.22,0.24]},
- f4:{t:4,l:[[44,105600,1],[29,55680,1],[35,54560,1],[43,55040,1],[52,55520,1],[60,54880,1],[44,105600,0],[21,40320,0],[26,40480,0],[32,40960,0],[38,40480,0],[45,41120,0]],r:[0,2,4,5,7,10],e:[14400,14400,14400,14400],c:[0.65,0.66]},
- freg:{t:4,l:[[51,104960,1],[34,56000,1],[41,54880,1],[51,55360,1],[61,54880,1],[73,55360,1],[51,104960,0],[25,41120,0],[30,40160,0],[38,41280,0],[45,40480,0],[54,40960,0]],r:[0,2,4,5,7,10],e:[14400,14400,14400,14400],c:[0.66,0.64]},
- f3:{t:4,l:[[66,105600,1],[41,54880,1],[49,55360,1],[57,54720,1],[67,55200,1],[77,55360,1],[66,105600,0],[30,40160,0],[36,40640,0],[42,40320,0],[50,41120,0],[57,40960,0]],r:[0,2,4,5,7,10],e:[14400,14400,14400,14400],c:[0.65,0.66]},
- f2:{t:4,l:[[73,105120,1],[46,55200,1],[55,55520,1],[64,55040,1],[74,55360,1],[84,55360,1],[73,105120,0],[34,40800,0],[40,40480,0],[47,40480,0],[55,41120,0],[62,40800,0]],r:[0,2,4,5,7,10],e:[14400,14400,14400,14400],c:[0.72,0.74]},
- fm:{t:4,l:[[82,104960,1],[54,55520,1],[66,55040,1],[80,54880,1],[98,55360,1],[119,55200,1],[82,104960,0],[40,41120,0],[49,40960,0],[60,41120,0],[72,40640,0],[88,40800,0]],r:[0,2,4,5,7,10],e:[14400,14400,14400,14400],c:[0.56,0.59]}};
+ f4:{t:4,l:[[44,105600,1],[29,55680,1],[35,54560,1],[43,55040,1],[52,55520,1],[60,54880,1],[44,105600,0],[21,40320,0],[26,40480,0],[32,40960,0],[38,40480,0],[45,41120,0]],r:[0,2,4,5,7,10],e:[14400,14400,14400,14400],c:[0.65,0.64],x:1},
+ freg:{t:4,l:[[51,104960,1],[34,56000,1],[41,54880,1],[51,55360,1],[61,54880,1],[73,55360,1],[51,104960,0],[25,41120,0],[30,40160,0],[38,41280,0],[45,40480,0],[54,40960,0]],r:[0,2,4,5,7,10],e:[14400,14400,14400,14400],c:[0.66,0.62],x:1},
+ f3:{t:4,l:[[66,105600,1],[41,54880,1],[49,55360,1],[57,54720,1],[67,55200,1],[77,55360,1],[66,105600,0],[30,40160,0],[36,40640,0],[42,40320,0],[50,41120,0],[57,40960,0]],r:[0,2,4,5,7,10],e:[14400,14400,14400,14400],c:[0.65,0.66],x:1},
+ f2:{t:4,l:[[73,105120,1],[46,55200,1],[55,55520,1],[64,55040,1],[74,55360,1],[84,55360,1],[73,105120,0],[34,40800,0],[40,40480,0],[47,40480,0],[55,41120,0],[62,40800,0]],r:[0,2,4,5,7,10],e:[14400,14400,14400,14400],c:[0.72,0.72],x:1},
+ fm:{t:4,l:[[82,104960,1],[54,55520,1],[66,55040,1],[80,54880,1],[98,55360,1],[119,55200,1],[82,104960,0],[40,41120,0],[49,40960,0],[60,41120,0],[72,40640,0],[88,40800,0]],r:[0,2,4,5,7,10],e:[14400,14400,14400,14400],c:[0.56,0.59],x:1}};
 const MOT={},MOTG=4.2;/* volumen de los tramos frente al resto de los sonidos */
 function motPide(id){const D=MOTD[id],ac=AU.ac;if(!D||!ac||!ac.createConstantSource)return null;let M=MOT[id];if(M&&M.mal&&performance.now()-M.us>2e4){delete MOT[id];M=null}if(M){M.us=performance.now();return M}
  M=MOT[id]={id,D,ok:false,mal:false,us:performance.now()};
@@ -73,7 +73,7 @@ function motPide(id){const D=MOTD[id],ac=AU.ac;if(!D||!ac||!ac.createConstantSou
 function motCruce(S,rpm,niv,c,t){const x=Math.log(Math.max(200,rpm)),n=S.length;let i=0;while(i<n-2&&x>S[i+1].lr)i++;const f=n>1?clamp(((x-S[i].lr)/(S[i+1].lr-S[i].lr)-.12)/.76,0,1)*Math.PI/2:0,a=Math.cos(f),b=Math.sin(f),k=niv/Math.sqrt(1+2*c*a*b);
  for(let j=0;j<n;j++){const s=S[j],v=j===i?a*k:j===i+1?b*k:0;if(Math.abs(v-s.v)>.004||v<.002&&s.v>=.002){s.v=v<.002?0:v;s.g.setTargetAtTime(s.v,t,.016)}}}
 function mkMotor(M,en,dest,simple){const ac=AU.ac,D=M.D,out=gainN(0),lp=filt('lowpass',16000,.5),pan=panN(dest),lo=simple?null:filt('lowshelf',700);lo?chain(lp,lo,out,pan):chain(lp,out,pan);
- const v={p:VOICE[en.v],nuevo:true,M,out,lp,pan,tb:null,hy:null,fir:en.fir,S:null,bl:0,vg:0,tp:ac.currentTime,sp:0,ob:-1,src:[],
+ const v={p:VOICE[en.v],nuevo:true,M,out,lp,pan,tb:null,hy:null,fir:en.fir,S:null,bl:0,ld:0,vg:0,tp:ac.currentTime,sp:0,ob:-1,src:[],
   arma(){if(this.fin||!M.ok)return;const L=simple?D.r.map(i=>M.L[i]):M.L,t0=ac.currentTime+.03,j=simple?rnd()*8|0:0,cs=this.cs=ac.createConstantSource(),bus=this.bus=gainN(1);cs.offset.value=en.idle/1000;
    const S=L.map(q=>{const s=ac.createBufferSource(),k=gainN(1000/q.r),g=gainN(0);s.buffer=simple?q.m:q.b;s.loop=true;s.playbackRate.value=0;cs.connect(k);k.connect(s.playbackRate);chain(s,g,bus);s.start(t0,j*q.T);this.src.push(s);return{lr:Math.log(q.r),on:q.on,g:g.gain,v:0}});
    cs.start(t0);this.src.push(cs);this.A=S.filter(q=>q.on);this.B=S.filter(q=>!q.on);
@@ -82,11 +82,11 @@ function mkMotor(M,en,dest,simple){const ac=AU.ac,D=M.D,out=gainN(0),lp=filt('lo
   // desde dónde se escucha: 0 afuera, 1 en la cabina
   lado(ob,t){if(!this.S||this.ob===ob)return;this.ob=ob;this.ga.gain.setTargetAtTime(ob?.2:1,t,.05);this.gc.gain.setTargetAtTime(ob?1:0,t,.05)},
   set(rpm,load,vol,pn=0,dop=1){const t=ac.currentTime,dt=clamp(t-this.tp,0,.1);this.tp=t;out.gain.setTargetAtTime(vol*MOTG,t,.02);pan.pan.setTargetAtTime(clamp(pn,-1,1),t,.05);if(!this.S)return;
-   this.bl*=Math.exp(-dt/.08);load=Math.max(load,this.bl);this.vg+=((rnd()-.5)*.03-this.vg)*Math.min(1,dt*9);/* las vueltas nunca están clavadas */
+   this.bl*=Math.exp(-dt/.09);this.ld=D.x&&load<this.ld?this.ld+(load-this.ld)*Math.min(1,dt/.13):load;load=Math.max(this.ld,this.bl);this.vg+=((rnd()-.5)*.03-this.vg)*Math.min(1,dt*9);/* las vueltas nunca están clavadas */
    this.cs.offset.setTargetAtTime(Math.max(600,rpm)*dop*(1+this.vg)/1000,t,.012);
    const r=clamp((rpm-en.idle)/(en.red-en.idle),0,1.05),q=sstep(.05,.7,load)*Math.PI/2;
-   motCruce(this.A,rpm,Math.sin(q)*(.42+.58*Math.pow(r,.7)),D.c[0],t);/* sin gas el motor queda bien atrás y sin los graves que rugen; parado, en ralentí, se oye igual que siempre */motCruce(this.B,rpm,Math.cos(q)*(simple?.15+.11*r+.15*Math.max(0,1-r*4):.2+.15*r+.1*Math.max(0,1-r*4)),D.c[1],t);
-   if(lo){lp.frequency.setTargetAtTime(9000+8500*load,t,.05);lo.gain.setTargetAtTime(-7*(1-Math.min(1,load*1.6))*Math.min(1,r*4),t,.05)}},
+   motCruce(this.A,rpm,Math.sin(q)*(.42+.58*Math.pow(r,.7)),D.c[0],t);/* al soltar sigue el mismo motor, apenas más oscuro, y se cierra de a poco; parado, en ralentí, se oye igual que siempre */motCruce(this.B,rpm,Math.cos(q)*(simple||!D.x?.15+.11*r+.15*Math.max(0,1-r*4):.3+.16*r),D.c[1],t);
+   if(lo){lp.frequency.setTargetAtTime(9000+8500*load,t,.05);lo.gain.setTargetAtTime((D.x?-1:-7)*(1-Math.min(1,load*1.6))*Math.min(1,r*4),t,.05)}},
   // soplido del escape, al soltar a muchas vueltas y al subir una marcha alta: entra de a poco y sin agudos, para que no suene a explosión
   pop(vol,rt=1,dl=0){if(!this.S||!M.e.length||!auSuena())return;const s=ac.createBufferSource(),g=gainN(0),t=ac.currentTime+dl;g.gain.setTargetAtTime(vol,t,.018);s.buffer=M.e[rnd()*M.e.length|0];s.playbackRate.value=rt*(.9+rnd()*.22);chain(s,filt('lowpass',1100,.5),g,this.bus);s.start(t)},
   stop(){this.fin=true;for(const s of this.src)try{s.stop()}catch(e){}if(this.tb){this.tb.stop();this.tb.nz.stop()}if(this.hy)this.hy.stop();out.disconnect()}};
@@ -187,7 +187,7 @@ function snd(n,alta){if(!AU.ac)return;({
  light:()=>tone(440,.26,.16,'square',null,AU.sfx),
  go:()=>tone(880,.5,.18,'square',null,AU.sfx),
  shift:()=>{if(AU.pv&&AU.pv.nuevo){if(alta)AU.pv.pop(.12+rnd()*.04,.92);return}burst(.035,2600,4,.3);burst(.05,900,2,.3,'bandpass',AU.sfx,.01);burst(.06,120,1,.5,'lowpass')},
- down:()=>{if(AU.pv&&AU.pv.nuevo){AU.pv.bl=alta?.24:.16;return}burst(.04,700,2,.28);for(let i=0;i<2;i++)burst(.03,260+rnd()*160,1.6,.5,'bandpass',AU.sfx,.05+i*.06)},
+ down:()=>{if(AU.pv&&AU.pv.nuevo){AU.pv.bl=AU.pv.M.D.x?alta?.42:.34:alta?.24:.16;/* rebaje con un toque de acelerador */return}burst(.04,700,2,.28);for(let i=0;i<2;i++)burst(.03,260+rnd()*160,1.6,.5,'bandpass',AU.sfx,.05+i*.06)},
  pitgo:()=>{tone(1320,.12,.12,'triangle',null,AU.sfx)},
  pop:()=>{if(AU.pv&&AU.pv.nuevo){if(rnd()<.6)AU.pv.pop(.32,1,.02);if(rnd()<.25)AU.pv.pop(.2,.95,.16+rnd()*.2);return}for(let i=0;i<2+(rnd()*3|0);i++)burst(.035,220+rnd()*200,1.4,.55,'bandpass',AU.sfx,i*.07+rnd()*.04)},
  bov:()=>{if(AU.pv&&AU.pv.nuevo){if(!auSuena()||AU.pv.p.hyb)return;const t=AU.ac.currentTime+.03,s=noiseSrc(),f=filt('bandpass',4600,1.1),g=gainN(0);f.frequency.setValueAtTime(4600,t);f.frequency.exponentialRampToValueAtTime(1500,t+.26);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.26,t+.012);g.gain.exponentialRampToValueAtTime(.0005,t+.3);chain(s,f,g,AU.sfx);s.stop(t+.35);return}burst(.28,3200,.8,.2,'highpass')},

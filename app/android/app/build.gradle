@@ -21,7 +21,7 @@ android {
     defaultConfig {
         applicationId "com.risegp.game"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 19
+        versionCode 20
         versionName "1.9.6"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
