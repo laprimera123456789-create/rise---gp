@@ -1,0 +1,11 @@
+Sonido de la pistola neumática de boxes (snd/pistola.mp3)
+
+Hecho a partir de dos grabaciones de freesound.org publicadas bajo Creative Commons Zero (CC0 1.0, dominio público):
+
+- "mmm pit crew 1.aif", de Bobby Beck: https://freesound.org/s/32267/
+- "Air Impact Wrench", de sevenbsb: https://freesound.org/s/349398/
+
+Licencia: https://creativecommons.org/publicdomain/zero/1.0/
+
+Cambios: recorte de cada ráfaga, filtro de graves para sacar el motor de fondo, un poco más agudas, unión del giro con el martilleo y una reflexión corta de pared.
+CC0 no obliga a citar a los autores; se los nombra igual.

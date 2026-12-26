@@ -91,8 +91,8 @@ function mkMotor(M,en,dest,simple){const ac=AU.ac,D=M.D,out=gainN(0),lp=filt('lo
    const r=clamp((rpm-en.idle)/(en.red-en.idle),0,1.05),q=sstep(.05,.7,load)*Math.PI/2;
    motCruce(this.A,rpm,Math.sin(q)*(.42+.58*Math.pow(r,.7))+Math.cos(q)*(.05+.11*r)*Math.min(1,r*4),D.c[0],t);/* sin gas sigue el mismo motor limpio, bajito y apagado; las tomas sin gas (con explosiones) quedan solo para el ralentí */motCruce(this.B,rpm,Math.cos(q)*.3*Math.max(0,1-r*4),D.c[1],t);
    if(lo){lp.frequency.setTargetAtTime(4000+13500*load,t,.05);lo.gain.setTargetAtTime(-5*(1-Math.min(1,load*1.6))*Math.min(1,r*4),t,.05)}},
-  // explosión del escape: al subir una marcha con el encendido cortado
-  pop(vol,rt=1,dl=0){if(!this.S||!M.e.length||!auSuena())return;const s=ac.createBufferSource(),g=gainN(vol);s.buffer=M.e[rnd()*M.e.length|0];s.playbackRate.value=rt*(.9+rnd()*.22);chain(s,g,this.bus);s.start(ac.currentTime+dl)},
+  // soplido del escape al subir una marcha alta con el encendido cortado: entra de a poco y sin agudos, para que no suene a explosión
+  pop(vol,rt=1,dl=0){if(!this.S||!M.e.length||!auSuena())return;const s=ac.createBufferSource(),g=gainN(0),t=ac.currentTime+dl;g.gain.setTargetAtTime(vol,t,.018);s.buffer=M.e[rnd()*M.e.length|0];s.playbackRate.value=rt*(.9+rnd()*.22);chain(s,filt('lowpass',1100,.5),g,this.bus);s.start(t)},
   lim(on,rpm,t){if(!gt)return;if(on&&!this.lb){const s=this.lb=ac.createBufferSource();this.lg=gainN(0);s.buffer=limBuf(ac);s.loop=true;s.connect(this.lg);this.lg.connect(gt.gain);s.start()}if(!this.lb)return;
    this.lg.gain.setTargetAtTime(on?1:0,t,on?.015:.04);if(on){this.lt=t;this.lb.playbackRate.setTargetAtTime(clamp(rpm/520,13,18)/16,t,.06)}else if(t-this.lt>.6){this.lb.stop();this.lg.disconnect();this.lb=null}},
   stop(){this.fin=true;if(this.lb)this.lb.stop();for(const s of this.src)try{s.stop()}catch(e){}if(this.tb){this.tb.stop();this.tb.nz.stop()}if(this.hy)this.hy.stop();out.disconnect()}};
@@ -134,7 +134,7 @@ function audioInit(){
   AU.rv=[];setVolumes();musicInit()}catch(e){AU.ac=null}}
 function setVolumes(){if(!AU.ac)return;const t=AU.ac.currentTime,s=S.set;AU.eng.gain.setTargetAtTime(s.eng/10*.55,t,.05);AU.sfx.gain.setTargetAtTime(s.sfx/10*.8,t,.05);AU.ui.gain.setTargetAtTime(s.sfx/10*.7,t,.05);AU.amb.gain.setTargetAtTime(s.amb/10*.6,t,.05);AU.mus.gain.setTargetAtTime(MUS.on?musVol():0,t,.05);if(MUS.el){if(MUS.on&&s.mus>0)musDale();else if(s.mus===0)musPausa()}}
 // voces: la del jugador y tres para los rivales más cercanos
-function audioVehicle(ci){if(!AU.ac)return;const c=CATS[ci],en=c.en;if(AU.pv&&AU.pvk===c.id)return;if(AU.pv)AU.pv.stop();AU.rv.forEach(r=>r.stop());const M=motPide(c.id),ok=M&&!M.mal;
+function audioVehicle(ci){if(!AU.ac)return;const c=CATS[ci],en=c.en;if(c.type!=='kart')pisPide();if(AU.pv&&AU.pvk===c.id)return;if(AU.pv)AU.pv.stop();AU.rv.forEach(r=>r.stop());const M=motPide(c.id),ok=M&&!M.mal;
  const mk=sim=>{if(ok)return mkMotor(M,en,AU.eng,sim);const r=mkVoice(en.v,AU.eng,sim);r.fir=en.fir;return r};AU.pvk=c.id;AU.pv=mk(false);AU.rv=[0,1,2].map(()=>mk(true));
  if(ok&&!M.ok)M.p.then(()=>{if(AU.pvk!==c.id||AU.pv.M!==M)return;if(M.ok){AU.pv.arma();AU.rv.forEach(r=>r.arma())}else{AU.pvk=null;audioVehicle(ci)}})}
 let quietT=0;
@@ -150,7 +150,7 @@ function audioFrame(dt,pl,others,camPos,camRight,camFwd,crowdBoost){
  // en la grilla los motores suben de vueltas cuando se prenden las luces rojas y quedan esperando el verde
  const pg=nv&&state==='countdown'&&RC&&RC.mode!=='quali'&&RC.mode!=='prac'?sstep(3.1,1.7,cdT):0,vu=(k,i)=>pg?lerp(k.rpm,CATS[k.ci].en.red*(.54+.05*Math.sin(t*(3.3+i*.41)+i*2.1)+.03*Math.sin(t*(7.9+i*.6)+i)),pg):k.rpm,/* en la calle de boxes, a la velocidad límite */lm=nv&&!!pl.pitPh&&pl.pitPh!==3&&pl.T.type!=='kart'&&v>PITV-3&&v<PITV+1.8,cg=(k,i)=>lm&&k===pl?.8:pg?Math.max(k.load,pg*(.42+.2*Math.sin(t*(4.1+i*.5)+i))):k.load;
  if(ext){const dx=pl.x-camPos.x,dy=pisoEje(pl)-camPos.y,dz=pl.z-camPos.z,d=Math.max(1,Math.hypot(dx,dy,dz)),rel=(pl.vx*dx+pl.vz*dz)/d;vp=1.1/(1+Math.pow(d/42,1.5));P.set(vu(pl,0),cg(pl,0),vp,(dx*camRight.x+dz*camRight.z)/d*.8,clamp(343/(343+rel),.74,1.4));if(nv)P.lado(0,t)}
- else{if(nv)P.lado(ob?1:0,t);P.set(vu(pl,0),cg(pl,0),pl.cut>0?nv?.45:.25:lm?1.3:1)}
+ else{if(nv)P.lado(ob?1:0,t);P.set(vu(pl,0),cg(pl,0),pl.cut>0?nv?.72:.25:lm?1.3:1)}
  /* al soltar, el motor propio baja y los rivales quedaban más fuertes que él: un rugido sucio de fondo. Ahora bajan con él */
  {const q=lm||pl.load>.3||v<12?1:0;AU.dk=AU.dk===undefined?q:AU.dk+(q-AU.dk)*Math.min(1,dt*(q?7:9))}
  if(nv){P.lim(lm,pl.rpm,t);const r=pl.rpm/CATS[pl.ci].en.red,c=ext?vp*.5:ob?1:.55;if(P.gr)P.gr.gain.setTargetAtTime((ob?.1:.2)+.75*CER.dt,t,.15);/* en el túnel rebota */
@@ -182,8 +182,10 @@ function bell(fq,d,vol,delay=0){if(!auSuena())return;const ac=AU.ac,t=ac.current
  g2.gain.setValueAtTime(0,t);g2.gain.linearRampToValueAtTime(vol*.35,t+.002);g2.gain.exponentialRampToValueAtTime(.0002,t+d*.35);o.connect(g);o2.connect(g2);g.connect(f);g2.connect(f);f.connect(AU.ui);o.start(t);o2.start(t);o.stop(t+d+.05);o2.stop(t+d+.05)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)musPausa();else musDale()});
 function tone(fq,d,vol,type='square',f2,dest){if(!auSuena())return;const ac=AU.ac,o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.setValueAtTime(fq,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.004);g.gain.exponentialRampToValueAtTime(.0005,t+d);o.connect(g);g.connect(dest||AU.ui);o.start(t);o.stop(t+d+.03)}
-function burst(d,f,q,vol,type='bandpass',dest,delay=0){if(!auSuena())return;const ac=AU.ac,t=ac.currentTime+delay,s=noiseSrc(),b=filt(type,f,q),g=ac.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.003);g.gain.exponentialRampToValueAtTime(.0004,t+d);chain(s,b,g,dest||AU.sfx);s.stop(t+d+.05)}
-function snd(n){if(!AU.ac)return;({
+/* el volumen nace en cero: si no, un golpe programado para más tarde deja pasar el ruido a todo volumen hasta que llega su momento */
+function burst(d,f,q,vol,type='bandpass',dest,delay=0){if(!auSuena())return;const ac=AU.ac,t=ac.currentTime+delay,s=noiseSrc(),b=filt(type,f,q),g=gainN(0);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.003);g.gain.exponentialRampToValueAtTime(.0004,t+d);chain(s,b,g,dest||AU.sfx);s.stop(t+d+.05)}
+// alta: en los cambios, si es una marcha de la mitad de la caja para arriba
+function snd(n,alta){if(!AU.ac)return;({
  move:()=>{burst(.012,1900,1.2,.16,'bandpass',AU.ui);bell(1174.7,.05,.035)},
  ok:()=>{bell(880,.32,.07);bell(1318.5,.42,.06,.06)},
  back:()=>{bell(987.8,.22,.05);bell(659.3,.3,.05,.05)},
@@ -192,19 +194,27 @@ function snd(n){if(!AU.ac)return;({
  tab:()=>{burst(.016,2200,1.4,.2,'bandpass',AU.ui);bell(1568,.06,.025)},
  light:()=>tone(440,.26,.16,'square',null,AU.sfx),
  go:()=>tone(880,.5,.18,'square',null,AU.sfx),
- shift:()=>{if(AU.pv&&AU.pv.nuevo){burst(.018,3100,3,.16);AU.pv.pop(.4+rnd()*.25,1.12);return}burst(.035,2600,4,.3);burst(.05,900,2,.3,'bandpass',AU.sfx,.01);burst(.06,120,1,.5,'lowpass')},
- down:()=>{if(AU.pv&&AU.pv.nuevo){burst(.02,1500,2,.16);AU.pv.bl=.34;return}burst(.04,700,2,.28);for(let i=0;i<2;i++)burst(.03,260+rnd()*160,1.6,.5,'bandpass',AU.sfx,.05+i*.06)},
+ shift:()=>{if(AU.pv&&AU.pv.nuevo){if(alta)AU.pv.pop(.12+rnd()*.04,.92);return}burst(.035,2600,4,.3);burst(.05,900,2,.3,'bandpass',AU.sfx,.01);burst(.06,120,1,.5,'lowpass')},
+ down:()=>{if(AU.pv&&AU.pv.nuevo){AU.pv.bl=alta?.24:.16;return}burst(.04,700,2,.28);for(let i=0;i<2;i++)burst(.03,260+rnd()*160,1.6,.5,'bandpass',AU.sfx,.05+i*.06)},
  pitgo:()=>{tone(1320,.12,.12,'triangle',null,AU.sfx)},
  pop:()=>{if(AU.pv&&AU.pv.nuevo)return;for(let i=0;i<2+(rnd()*3|0);i++)burst(.035,220+rnd()*200,1.4,.55,'bandpass',AU.sfx,i*.07+rnd()*.04)},
  bov:()=>{if(AU.pv&&AU.pv.nuevo){if(!auSuena()||AU.pv.p.hyb)return;const t=AU.ac.currentTime+.03,s=noiseSrc(),f=filt('bandpass',4600,1.1),g=gainN(0);f.frequency.setValueAtTime(4600,t);f.frequency.exponentialRampToValueAtTime(1500,t+.26);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.26,t+.012);g.gain.exponentialRampToValueAtTime(.0005,t+.3);chain(s,f,g,AU.sfx);s.stop(t+.35);return}burst(.28,3200,.8,.2,'highpass')},
  flag:()=>{[880,660,880,660].forEach((f,i)=>setTimeout(()=>tone(f,.12,.1),i*120))},
  cheer:()=>{if(AU.crowd){const t=AU.ac.currentTime;AU.crowd.gain.cancelScheduledValues(t);AU.crowd.gain.setTargetAtTime(.55,t,.2)}}})[n]?.()}
 // pistola neumática: ruido del aire cortado por los golpes del martillo (rt por segundo) más el zumbido del motor
-function gunS(at,d,f,vol,rt=26){if(!auSuena()||d<=.03)return;const ac=AU.ac,t=ac.currentTime+at,s=noiseSrc(),b=filt('bandpass',f,1.6),am=ac.createGain(),g=ac.createGain(),o=ac.createOscillator(),og=ac.createGain(),w=ac.createOscillator(),wf=filt('lowpass',1500,.7),wg=ac.createGain();
+function gunS(at,d,f,vol,rt=26){if(!auSuena()||d<=.03)return;const ac=AU.ac,t=ac.currentTime+at,s=noiseSrc(),b=filt('bandpass',f,1.6),am=ac.createGain(),g=gainN(0),o=ac.createOscillator(),og=ac.createGain(),w=ac.createOscillator(),wf=filt('lowpass',1500,.7),wg=ac.createGain();
  am.gain.value=.55;o.type='square';o.frequency.setValueAtTime(rt*1.5,t);o.frequency.linearRampToValueAtTime(rt,t+d);og.gain.value=.45;o.connect(og);og.connect(am.gain);w.type='sawtooth';w.frequency.setValueAtTime(190,t);w.frequency.linearRampToValueAtTime(330,t+d*.5);w.frequency.linearRampToValueAtTime(240,t+d);wg.gain.value=.16;
  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.02);g.gain.setValueAtTime(vol,t+Math.max(.025,d-.05));g.gain.exponentialRampToValueAtTime(.0004,t+d);chain(s,b,am,g);w.connect(wf);wf.connect(wg);wg.connect(am);g.connect(AU.sfx);o.start(t);w.start(t);o.stop(t+d+.05);w.stop(t+d+.05);s.stop(t+d+.05)}
+// pistola de boxes grabada de verdad (CC0), en snd/pistola.mp3. [principio,duración] de cada ráfaga: 0-3 aflojar, 4-7 ajustar, 8-9 la tuerca que se resiste
+const PISV=1.35,PISD=[[0.05,0.468],[0.688,0.496],[1.354,0.383],[1.906,0.404],[2.481,0.449],[3.1,0.459],[3.729,0.467],[4.366,0.441],[4.977,0.3],[5.447,0.29]];
+function pisPide(){const ac=AU.ac;if(!ac||AU.pis)return;const P=AU.pis={};fetch('snd/pistola.mp3').then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()}).then(b=>new Promise((s,n)=>{const q=ac.decodeAudioData(b,s,n);if(q&&q.catch)q.catch(n)})).then(b=>{P.b=b}).catch(()=>{if(AU.pis===P)AU.pis=null})}
+// ráfaga i dentro de at segundos, con d de duración; si el mecánico tarda más que la grabación, aprieta el gatillo de nuevo
+function pisT(i,at,d,vol,pan){const ac=AU.ac,[o,n]=PISD[i],m=Math.max(1,Math.round(d/n)),v=clamp(n*m/d,.88,1.2);for(let j=0;j<m;j++){const s=ac.createBufferSource(),p=panN(AU.sfx);s.buffer=AU.pis.b;s.playbackRate.value=v;p.pan.value=pan;chain(s,gainN(vol),p);s.start(ac.currentTime+at+j*d/m,o,n+.11)}}
 // sonido de la parada, al ritmo de los mecánicos: aflojar, ajustar, la tuerca que se resiste y el auto que cae de los gatos
-function pitSnd(k){if(!AU.ac)return;const q=k.pitB/2.5,E=k.pitE;if(RC.pit){for(let i=0;i<3;i++){gunS(.03*q+i*.035,.4*q,3300+i*420,.17,25+i*2);gunS(1.18*q+i*.03,.47*q,3000+i*380,.17,24+i*2)}if(E)for(const[a,b]of[[0,.3],[.4,.7],[.8,1]])gunS(1.68*q+E*a,E*(b-a),4100,.24,31)}
+function pitSnd(k){if(!AU.ac)return;const q=k.pitB/2.5,E=k.pitE;
+ /* cuatro pistolas, una por rueda: apenas desparejas, cada una con su lado y su distancia */
+ if(RC.pit&&AU.pis&&AU.pis.b&&auSuena()){for(let i=0;i<4;i++){const z=(q*37+i*.618)%1*.08*q,v=PISV*[1,.8,.7,.6][i],p=[-.55,.55,-.3,.35][i];pisT(i,.03*q+z,.4*q,v,p);pisT(4+i,1.18*q+z,.47*q,v,p)}if(E)[0,.4,.8].forEach((a,i)=>pisT(8+i%2,1.68*q+E*a,E*.26,PISV,.2))}
+ else if(RC.pit){for(let i=0;i<3;i++){gunS(.03*q+i*.035,.4*q,3300+i*420,.17,25+i*2);gunS(1.18*q+i*.03,.47*q,3000+i*380,.17,24+i*2)}if(E)for(const[a,b]of[[0,.3],[.4,.7],[.8,1]])gunS(1.68*q+E*a,E*(b-a),4100,.24,31)}
  const z=Math.max(.2,k.pitT0-.42);burst(.16,110,1,.9,'lowpass',AU.sfx,z);burst(.05,1700,2,.22,'bandpass',AU.sfx,z)}
 let thudT=0;
 function thud(v,kind){if(!AU.ac||performance.now()-thudT<120)return;thudT=performance.now();

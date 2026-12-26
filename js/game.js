@@ -48,11 +48,11 @@ function updEngine(k,dt){const en=CATS[k.ci].en,v=Math.max(0,k.vf),vm=k.st.vmax;
  if(!en.gears)rpm=Math.max(en.red*v/(vm*1.05),k.thr>.05?lerp(en.idle,en.red*.5,k.thr):en.idle);
  else{const G=en.gears,top=g=>gTop(k.st,g),cu=en.cut;let g=k.gear;const me=k===player&&!SIM,man=me&&manualBox()&&!AUTOP&&!k.pitPh&&!k.fin;
   if(man){if(k.shReq){const w=g+k.shReq;k.shReq=0;
-    if(w>=1&&w<=G){if(w<g&&en.red*v/top(w)>en.red*1.02){snd('deny');flash('Rebaje muy pasado de vueltas',900)}else{const up=w>g;g=w;k.cut=up?cu:0;snd(up?'shift':'down');if(!up)k.rpm=Math.min(en.red,en.red*v/top(g))}}}
+    if(w>=1&&w<=G){if(w<g&&en.red*v/top(w)>en.red*1.02){snd('deny');flash('Rebaje muy pasado de vueltas',900)}else{const up=w>g;g=w;k.cut=up?cu:0;snd(up?'shift':'down',(up?w:w+1)>G/2);if(!up)k.rpm=Math.min(en.red,en.red*v/top(g))}}}
    const r0=en.red*v/top(g);k.tq=g===1?1:clamp(.35+r0/en.red*1.08,.35,1);k.lim=r0>=en.red*.995&&k.thr>.3;if(k.lim&&k.cut<=0)k.cut=.045}
   else{k.tq=1;k.lim=false;
-   if(v>top(g)*.965&&g<G&&k.thr>.3){g++;k.cut=cu;if(me)snd('shift')}
-   else if(g>1&&v<top(g-1)*(g===2?en.d1||.62:.85)){g--;if(me&&k.brkIn>.2)snd('down')}}
+   if(v>top(g)*.965&&g<G&&k.thr>.3){g++;k.cut=cu;if(me)snd('shift',g>G/2)}
+   else if(g>1&&v<top(g-1)*(g===2?en.d1||.62:.85)){g--;if(me&&k.brkIn>.2)snd('down',g+1>G/2)}}
   // largada: el embrague patina desde el régimen de largada y termina de cerrar al 45 % de la primera (medido en las largadas de 2026: 11.800 rpm quieto, 5.700 a 40 km/h)
   const vc=top(1)*.45;k.gear=g;rpm=Math.max(en.idle,en.red*v/top(g)+(g===1&&k.thr>.05&&v<vc?k.thr*en.lz*en.red*Math.pow(1-v/vc,1.5):0))}
  k.rpm+=(Math.min(rpm,en.red*1.01)-k.rpm)*Math.min(1,dt*(en.gears?24:14));

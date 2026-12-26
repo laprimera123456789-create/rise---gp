@@ -28,7 +28,7 @@ La sensibilidad va de 1 % a 100 %. El 50 % es el punto de partida recomendado.
 | `models/` | Autos, karts, piloto y tribunas (glTF en formato compacto propio) |
 | `hor/` | Entorno real de cada circuito: desnivel, relieve, bosques, agua, edificios y luces |
 | `tex/`, `img/` | Texturas, logo, fotos del menú y banderas |
-| `snd/` | Música del menú y sonido de motor de las ocho categorías |
+| `snd/` | Música del menú, sonido de motor de las ocho categorías y pistola neumática de boxes |
 | `fonts/` | Tipografías Rise Display y Rise Text (derivadas de Saira) en formato web, con su licencia |
 | `licenses/` | Textos de licencia de componentes de terceros |
 | `tools/` | Herramientas de desarrollo. `tools/paisaje/` explica de dónde sale la carpeta `hor/` y trae los scripts de su primera versión. `tools/motor/` es el simulador que genera los sonidos de motor |
@@ -57,13 +57,14 @@ El progreso queda en el navegador (localStorage). Desde **Ajustes › Datos** se
 | Relieve de Austin, Miami y Las Vegas: 3DEP | U.S. Geological Survey | Dominio público |
 | Relieve de Montreal: Mapzen Terrain Tiles | Mapzen, Government of Canada, U.S. Geological Survey | Contiene información con licencia Open Government Licence – Canada, ver `licenses/Relieve-IGN-USGS-Mapzen.txt` |
 | Música de los menús: «Gain» (álbum ESCAPE), «Focus», «What We Do», «EZDNB2» y «EZDNB3» (LOOP BOX #2), cortadas y remasterizadas | Of Far Different Nature, fardifferent.carrd.co | CC BY 4.0, ver `licenses/Musica-Of-Far-Different-Nature-CC-BY-4.0.txt` |
+| Pistola neumática de boxes: «mmm pit crew 1.aif» y «Air Impact Wrench», recortadas y mezcladas | Bobby Beck y sevenbsb (freesound.org) | CC0, ver `licenses/Sonido-pistola-de-boxes-CC0.txt` |
 | Medidas de las escapatorias, tomadas sobre fotos aéreas oficiales (las fotos no se distribuyen) | los organismos que figuran en el archivo de licencias | ver `licenses/Escapatorias-fotos-aereas.txt` |
 | Trazados de los circuitos de Fórmula: bacinger/f1-circuits | Tomislav Bacinger | MIT, ver `licenses/f1-circuits-MIT.txt` |
 | Trazados de kartódromos y tribunas | colaboradores de OpenStreetMap | ODbL |
 | Tipografías Rise Display y Rise Text (versiones modificadas de Saira) | © 2020 The Saira Project Authors | SIL Open Font License 1.1, ver `fonts/OFL-Saira.txt`. Los cortes modificados llevan otro nombre, como pide la licencia. |
 | Íconos (algunos adaptados) | Phosphor Icons | MIT, ver `img/LICENSE-Phosphor-Icons.txt` |
 
-Los sonidos, los modelos de los autos y karts, el logo y el resto del código son propios del juego.
+Los demás sonidos, los modelos de los autos y karts, el logo y el resto del código son propios del juego.
 
 Los nombres de circuitos y categorías se usan solo como referencia. El juego no tiene relación con la FIA, la Fórmula 1 ni ninguna otra organización.
 
