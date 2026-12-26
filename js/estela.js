@@ -49,11 +49,12 @@ function estChorro(){const g=estQuad(),n=ESTC*ESTH,A=new Float32Array(n*4),I=new
 const LUZP={f4:[.33,-2.13],freg:[.33,-2.13],f3:[.33,-2.13],f2:[.33,-2.13],fm:[.33,-2.13]},LUZN=400;
 function estLuz(){const g=estQuad(),at=n=>{const a=new THREE.InstancedBufferAttribute(new Float32Array(LUZN*4),4);a.setUsage(THREE.DynamicDrawUsage);g.setAttribute(n,a);return a};EST.lA=at('iA');EST.lB=at('iB');g.instanceCount=0;
  return EST.lu=estMalla(g,new THREE.ShaderMaterial({side:THREE.DoubleSide,blending:THREE.AdditiveBlending,
-  vertexShader:`attribute vec4 iA,iB;varying vec2 vQ;varying float vI,vK,vG;
+  uniforms:{uGy:{value:0}},
+  vertexShader:`attribute vec4 iA,iB;uniform float uGy;varying vec2 vQ;varying float vI,vK,vG;
    void main(){float k=floor(iA.w+.5);vec3 p=iA.xyz;vQ=position.xy;vK=k;vI=iB.z;vG=1.;vec4 mv;
     if(k<1.5){vec2 h=k<.5?vec2(${LUZL[0]},${LUZL[1]}):vec2(${LUZL[2]},${(LUZH/LUZS/2).toFixed(5)});vec3 rt=vec3(iB.y,0.,-iB.x);p+=rt*(position.x*h.x+position.y*iB.w)+vec3(0.,position.y*h.y,0.);vec3 vd=normalize(cameraPosition-iA.xyz);vI*=smoothstep(.05,.35,dot(vd,-vec3(iB.x,0.,iB.y)));mv=viewMatrix*vec4(p,1.);}
-    else if(k<2.5){mv=viewMatrix*vec4(p,1.);vec3 vd=normalize(cameraPosition-p);vI*=smoothstep(-.10,.45,dot(vd,-vec3(iB.x,0.,iB.y)));vec2 o=position.xy*max(iB.w,-mv.z*.0085);mv.xy+=o;mv.z+=.12;vG=.395+dot(viewMatrix[1].xy,o);}
-    else{/* iB.w: altura del piso; la fracción de iA.w: cuánto sube la pista hacia adelante */vec2 d=cameraPosition.xz-p.xz;float D=length(d);d/=max(D,.01);float sd=(iA.w-3.)*2.*dot(d,iB.xy),H=max(.25,cameraPosition.y-iB.w-sd*D-.04),q=D*p.y/(H+p.y),rr=q+position.y*(.55*q+.35);vI*=smoothstep(-.10,.45,dot(d,-iB.xy))*smoothstep(1.5,5.,D);p=vec3(p.x+d.x*rr,iB.w+.055+sd*rr,p.z+d.y*rr);p.xz+=vec2(d.y,-d.x)*position.x*(.12+.022*D);mv=viewMatrix*vec4(p,1.);}
+    else if(k<2.5){mv=viewMatrix*vec4(p,1.);vec3 vd=normalize(cameraPosition-p);vI*=smoothstep(-.10,.45,dot(vd,-vec3(iB.x,0.,iB.y)));vec2 o=position.xy*clamp(iB.w,-mv.z*.0085,max(.02,-mv.z*.15));/* en la bruma el halo abarca siempre el mismo ángulo: con un auto casi encima de la cámara no puede teñir toda la imagen */vI*=smoothstep(.8,3.,-mv.z);mv.xy+=o;mv.z+=.12;vG=.395+dot(viewMatrix[1].xy,o);}
+    else{/* iB.w: altura del piso en el auto; uGy: la del piso bajo la cámara. Entre los dos se toma una rampa pareja (con la pendiente propia del auto, de lejos el reflejo se despegaba del piso y pasaba por encima de la cámara) */vec2 d=cameraPosition.xz-p.xz;float D=length(d);d/=max(D,.01);float sd=(uGy-iB.w)/max(D,3.),H=max(.4,cameraPosition.y-uGy-.04),q=D*p.y/(H+p.y),rr=min(q+position.y*(.55*q+.35),D-1.2);vI*=smoothstep(-.10,.45,dot(d,-iB.xy))*smoothstep(1.5,5.,D)*smoothstep(110.,75.,D);p=vec3(p.x+d.x*rr,iB.w+.055+sd*rr,p.z+d.y*rr);p.xz+=vec2(d.y,-d.x)*position.x*(.12+.022*D);mv=viewMatrix*vec4(p,1.);}
     gl_Position=vI<.01?vec4(2.,2.,2.,1.):projectionMatrix*mv;}`,
   fragmentShader:`varying vec2 vQ;varying float vI,vK,vG;void main(){vec3 c;
     if(vK<.5){vec2 g=fract((vQ*.5+.5)*vec2(3.,5.))-.5;float l=mix(smoothstep(.46,.20,length(g)),.60,smoothstep(.22,.60,fwidth(vQ.x)*1.5));c=mix(vec3(.80,.02,.02),vec3(1.,.78,.70),l*l)*(.45+.9*l);}
@@ -71,7 +72,7 @@ function estela(ag,FN=1){const on=ag>.05&&karts.length>0&&!SIM;if(!on){if(EST.on
  let den=0;const cer=[];for(const k of karts){const p=k.m.g.position,x=p.x-cp.x,z=p.z-cp.z,ds=Math.hypot(x,z),V=Math.abs(k.vf||0),wt=tunW(k);k.cDs=ds;const vis=k.m.g.visible||k===player;
   if(k.eX===undefined||(p.x-k.eX)**2+(p.z-k.eZ)**2>900||!vis){k.eX=p.x;k.eZ=p.z;k.eD=0;if(!vis)continue}
   const sh=Math.sin(k.h),ch=Math.cos(k.h),mv=Math.hypot(p.x-k.eX,p.z-k.eZ);k.eX=p.x;k.eZ=p.z;
-  if(dt>0&&V>(isK?6:11)&&ds<430&&!k.off){const sl=-Math.tan(k.gp||0),e=(ds<75?4.6:ds<170?7.5:13)*S0/FN,vv=clamp((V-(isK?6:11))/(isK?20:58),0,1),al=(isK?.40:.78)*Math.pow(vv,.8)*ag*wt*(ds<75?1:ds<170?1.3:1.65);k.eD=(k.eD||0)+Math.min(mv,30);let g=0;
+  if(dt>0&&V>(isK?6:11)&&ds<430&&(!k.off||k.asf)){const sl=-Math.tan(k.gp||0),e=(ds<75?4.6:ds<170?7.5:13)*S0/FN,vv=clamp((V-(isK?6:11))/(isK?20:58),0,1),al=(isK?.40:.78)*Math.pow(vv,.8)*ag*wt*(ds<75?1:ds<170?1.3:1.65);k.eD=(k.eD||0)+Math.min(mv,30);let g=0;
    while(k.eD>e&&g++<8){k.eD-=e;const b=(isK?.95:3.0)+k.eD+EST.r()*e*.35,la=(EST.r()-.5)*1.1*S0;estSopla(p.x-sh*b+ch*la,p.y-.035-sl*b,p.z-ch*b-sh*la,sh*V*.17+(EST.r()-.5)*1.6*S0,ch*V*.17+(EST.r()-.5)*1.6*S0,S0*(.88+EST.r()*.28),al,sl)}}
   // agua que hay donde está la cámara: autos adelante y en la misma línea
   const ad=x*fx+z*fz,la=Math.abs(x*fz-z*fx);if(ad>3&&ad<95*S0+8&&la<5.5&&k!==player)den+=(1-ad/(95*S0+8))*(1-la/5.5)*Math.min(1,(V/(isK?24:62))**1.4)*wt;
@@ -79,14 +80,14 @@ function estela(ag,FN=1){const on=ag>.05&&karts.length>0&&!SIM;if(!on){if(EST.on
  EST.den+=(Math.min(1,den*.62)*Math.min(1,ag*1.2)-EST.den)*Math.min(1,dt*2.2);estSube();const u=EST.ve.material.uniforms;u.uT.value=EST.t;u.uK.value=1;EST.ve.visible=true;
  // chorros de los más cercanos
  cer.sort((a,b)=>a.cDs-b.cDs);const w=EST.ch.material.uniforms,T=karts[0].m.T;w.uT.value=EST.t%600;w.uS.value=isK?.38:1;w.uR.value[0].set(T.fx,T.fr,T.fz,T.twF);w.uR.value[1].set(T.rx,T.rr,T.rz,T.twR);const nc=Math.min(ESTC,Math.max(2,Math.round(ESTC*FN)));
- for(let i=0;i<ESTC;i++){const k=i<nc?cer[i]:null;if(!k){w.uH.value[i].z=0;continue}const p=k.m.g.position,hh=k.m.g.rotation.y,mia=k===player&&!window.__libre&&state!=='replay';w.uP.value[i].set(p.x,p.y,p.z,Math.abs(k.vf));w.uH.value[i].set(Math.sin(hh),Math.cos(hh),(k.off?.25:1)*Math.min(1,.3+ag)*Math.min(1,tunW(k)*1.3)*(mia?(camOnb?0:.85):1)*sstep(isK?26:78,isK?16:50,k.cDs),-Math.tan(k.gp||0))}
+ for(let i=0;i<ESTC;i++){const k=i<nc?cer[i]:null;if(!k){w.uH.value[i].z=0;continue}const p=k.m.g.position,hh=k.m.g.rotation.y,mia=k===player&&!window.__libre&&state!=='replay';w.uP.value[i].set(p.x,p.y,p.z,Math.abs(k.vf));w.uH.value[i].set(Math.sin(hh),Math.cos(hh),(k.off&&!k.asf?.25:1)*Math.min(1,.3+ag)*Math.min(1,tunW(k)*1.3)*(mia?(camOnb?0:.85):1)*sstep(isK?26:78,isK?16:50,k.cDs),-Math.tan(k.gp||0))}
  EST.ch.geometry.instanceCount=Math.min(ESTC,cer.length)*ESTH;EST.ch.visible=cer.length>0;
  estLuces(ag)}
 // el titileo no llega a apagarse del todo: así no se pierde entre dos cuadros a 30 FPS ni molesta a la vista
-function estLuces(ag){const A=EST.lA,B=EST.lB;let n=0;const T=CATS[RC.ci].id,P=LUZP[T];if(P&&ag>.05)for(const k of karts){const g=k.m.g;if(!g.visible||k.dnf&&!k.vf||n>LUZN-2*LUZS-6||CLI.on&&!(CLI.dec||k.tc>2||ag>.35))continue;const ds=k.cDs;if(ds>420)continue;const mia=k===player;if(mia&&camOnb&&!window.__libre)continue;
+function estLuces(ag){const A=EST.lA,B=EST.lB;let n=0;if(player){const g=player.m.g.position,c=cam.position;EST.lu.material.uniforms.uGy.value=Math.hypot(c.x-g.x,c.z-g.z)<45?Math.min(g.y-.035,c.y-.3):c.y-3}const T=CATS[RC.ci].id,P=LUZP[T];if(P&&ag>.05)for(const k of karts){const g=k.m.g;if(!g.visible||k.dnf&&!k.vf||n>LUZN-2*LUZS-6||CLI.on&&!(CLI.dec||k.tc>2||ag>.35))continue;const ds=k.cDs;if(ds>420)continue;const mia=k===player;if(mia&&camOnb&&!window.__libre)continue;
   const b=((EST.t*8+(k.lzF??=EST.r()*2))|0)&1?1:.16,s=Math.sin(g.rotation.y),c=Math.cos(g.rotation.y),V=Math.min(1,Math.abs(k.vf)/50),pr=mia&&!window.__libre&&state!=='replay'?.55:1,v=EST.v,mb=k.m.b,Z=k.m.T.luz;
   const q=(t,i,w)=>{A.setXYZW(n,v.x,v.y,v.z,t);B.setXYZW(n,s,c,i,w);n++};mb.updateWorldMatrix(true,false);const M=mb.matrixWorld;if(Z)v.set(Z.c[0],Z.c[1],Z.c[2]-.003);else v.set(0,P[0],P[1]);v.applyMatrix4(M);
-  if(ds<90)q(0,b*1.6,0);q(2,b*pr*(.75+.25*V),.62+.75*V*ag);if(ds<110){v.y=Math.max(.1,v.y-g.position.y);q(3+clamp(-Math.tan(k.gp||0),-.8,.8)*.5,b*pr*.8*ag,g.position.y-.035)}
+  if(ds<90)q(0,b*1.6,0);q(2,b*pr*(.75+.25*V),.62+.75*V*ag);if(ds<110){v.y=Math.max(.1,v.y-g.position.y);q(3,b*pr*.8*ag,g.position.y-.035)}
   // tiras de las derivas: siguen el canto tramo por tramo; de lejos queda solo su resplandor
   if(Z&&Z.e&&ds<240)for(const e of[1,-1]){const L=Z.e,h=L[L.length>>1];if(ds<90)for(let i=0;i<LUZS;i++){const p=L[i],r=L[i+1];v.set(e*(p[0]+r[0])/2,(p[1]+r[1])/2,p[2]-.003).applyMatrix4(M);q(1,b*1.7,e*(r[0]-p[0])/2)}v.set(e*h[0],h[1],h[2]-.004).applyMatrix4(M);q(2,b*pr*.42,.26+.3*V*ag)}}
  A.needsUpdate=B.needsUpdate=true;EST.lu.geometry.instanceCount=n;EST.lu.visible=n>0;if(player&&player.m.M.tail&&P&&(CLI.on?CLI.dec||player.tc>2||ag>.35:ag>.12))player.m.M.tail.emissiveIntensity=((EST.t*8+(player.lzF??=0))|0)&1?.5:.15}

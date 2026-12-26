@@ -90,7 +90,7 @@ function horHileras(D,E,n,night){if(!n)return null;const h=D.h,cl=horClase(E),a=
 
 /* edificios: planta, altura y rumbo reales. Las ventanas se calculan en metros (un piso cada 3 m), así no se estiran con el tamaño */
 function horEdif(D,E,n,night){if(!n)return null;const h=D.h,A=new Float32Array(n*4),B=new Float32Array(n*4),M=new Uint8Array(n*4),T=new Uint8Array(n*4),r=rng(11),c=new THREE.Color();
- for(let i=0;i<n;i++){A[i*4]=D.ex[i]*.2+h.cx;A[i*4+1]=D.ey[i]*.1-1.2;A[i*4+2]=D.ez[i]*.2+h.cz;A[i*4+3]=D.ea[i]/65536*Math.PI*2;B[i*4]=D.el[i]*.1;B[i*4+1]=D.eh[i]*.1+1.2;B[i*4+2]=D.ew[i]*.1;B[i*4+3]=D.et[i]+r()*.99;
+ for(let i=0;i<n;i++){A[i*4]=D.ex[i]*.2+h.cx;A[i*4+1]=D.ey[i]*.1-1.2;A[i*4+2]=D.ez[i]*.2+h.cz;A[i*4+3]=D.ea[i]/65536*Math.PI*2;B[i*4]=D.el[i]*.1;B[i*4+1]=lugLejos(h.id,A[i*4],A[i*4+2],D.eh[i]*.1)+1.2;B[i*4+2]=D.ew[i]*.1;B[i*4+3]=D.et[i]+r()*.99;
   const v=.76+r()*.18;c.setHex(h.mu[D.em[i]]);M[i*4]=Math.min(255,c.r*255*v);M[i*4+1]=Math.min(255,c.g*255*v);M[i*4+2]=Math.min(255,c.b*255*v);M[i*4+3]=r()*255;
   if(D.er[i]===255){T[i*4]=D.e1[i];T[i*4+1]=D.e2[i];T[i*4+2]=D.e3[i]}else{c.setHex(h.te[D.er[i]&3]);T[i*4]=c.r*255*v;T[i*4+1]=c.g*255*v;T[i*4+2]=c.b*255*v}T[i*4+3]=r()*255}
  const g=G('hedi',()=>{const p=[],nn=[],k=[],ix=[],q=(P,N,t)=>{const b=p.length/3;P.forEach((v,i)=>{p.push(...v);nn.push(...N);k.push(t)});for(let i=2;i<P.length;i++)ix.push(b,b+i-1,b+i)};

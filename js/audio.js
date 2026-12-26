@@ -114,6 +114,7 @@ function audioInit(){
   AU.grass=L(noiseSrc(),filt('lowpass',380,.6));
   // lluvia sobre el casco y la carrocería, y siseo de la goma sobre el agua
   AU.llu=L(noiseSrc(),filt('highpass',900,.4),filt('peaking',3400,.9),filt('lowpass',7800,.4));AU.sis=L(noiseSrc(),AU.sisf=filt('bandpass',3000,.55));
+  AU.roz=L(noiseSrc(),filt('highpass',1100,.5),filt('peaking',2700,2.2),filt('peaking',5200,3),filt('lowpass',8200,.4));// metal contra la pared
   const kb=ac.createOscillator();kb.type='square';kb.frequency.value=20;kb.start();AU.kbo=kb;AU.kerb=L(kb,filt('lowpass',190,1.2));
   const cr=gainN(0);chain(noiseSrc(),filt('bandpass',1100,.45),filt('peaking',380,1),cr,AU.amb);AU.crowd=cr;
   const bd=gainN(0);chain(noiseSrc(),filt('lowpass',900,.4),bd,AU.amb);AU.bed=bd;
@@ -150,13 +151,13 @@ function audioFrame(dt,pl,others,camPos,camRight,camFwd,crowdBoost){
  if(AU.pv.hy){AU.pv.hy.frequency.setTargetAtTime(1400+2600*vr,t,.05);AU.pv.hy.g.gain.setTargetAtTime(.012*(pl.load>.5?1:.4)*Math.min(1,vr*2),t,.08)}}
  if(AU.wh){const g=CATS[pl.ci].en.gears;AU.who.playbackRate.setTargetAtTime(Math.max(60,v*(g?34:0))/598,t,.03);AU.wh.gain.setTargetAtTime(g&&v>3?(ext?.008*vp:ob?.045:.018)*Math.min(1,v/30)*(pl.load>.3?1:.7):0,t,.06)}
  // superficie, derrape, viento
- const onA=!pl.off&&!pl.kerb,slip=pl.slip+(pl.lock&&(!pl.rue||pl.rue.lt>0)?3:0);/* chirrido: lo que dura el bloqueo de verdad */
- const sq=onA&&v>4?sstep(1.3,4.2,slip):0;const mj=1-.85*Math.min(1,cliAgK(pl)*1.6);AU.sq.gain.setTargetAtTime(sq*.3*mj,t,.04);AU.sqt.gain.setTargetAtTime(sq*sq*.1*(pl.lock?1.3:1)*mj,t,.05);AU.llu.gain.setTargetAtTime(.155*(CLI.vll||0)*(1-.94*CER.dt)*(ob?1.35:1),t,CER.dt?.08:.4);AU.sis.gain.setTargetAtTime(.16*Math.min(1,cliAgK(pl)*1.5)*Math.min(1,v/42)*(pl.off?.3:1),t,.12);AU.sisf.frequency.setTargetAtTime(2100+vr*2400,t,.15);AU.sqa.frequency.setTargetAtTime(880+slip*40+v*2,t,.08);AU.sqb.frequency.setTargetAtTime(1340+slip*55+v*3,t,.08);AU.sql.frequency.setTargetAtTime(9+rnd()*9,t,.1);
+ const onA=(!pl.off||pl.asf)&&!pl.kerb,slip=pl.slip+(pl.lock&&(!pl.rue||pl.rue.lt>0)?3:0);/* chirrido: lo que dura el bloqueo de verdad */
+ {const r=onA&&pl.roT>0?(pl.roF||0)*Math.min(1,v/40):0;AU.roz.gain.setTargetAtTime(r*.26*(.75+rnd()*.5),t,r?.012:.05)}const sq=onA&&v>4?sstep(1.3,4.2,slip):0;const mj=1-.85*Math.min(1,cliAgK(pl)*1.6);AU.sq.gain.setTargetAtTime(sq*.3*mj,t,.04);AU.sqt.gain.setTargetAtTime(sq*sq*.1*(pl.lock?1.3:1)*mj,t,.05);AU.llu.gain.setTargetAtTime(.155*(CLI.vll||0)*(1-.94*CER.dt)*(ob?1.35:1),t,CER.dt?.08:.4);AU.sis.gain.setTargetAtTime(.16*Math.min(1,cliAgK(pl)*1.5)*Math.min(1,v/42)*(pl.off&&!pl.asf?.3:1),t,.12);AU.sisf.frequency.setTargetAtTime(2100+vr*2400,t,.15);AU.sqa.frequency.setTargetAtTime(880+slip*40+v*2,t,.08);AU.sqb.frequency.setTargetAtTime(1340+slip*55+v*3,t,.08);AU.sql.frequency.setTargetAtTime(9+rnd()*9,t,.1);
  // ecualizador de cámara
  AU.eqLo.gain.setTargetAtTime(nv?0:ob?-3:3.5,t,.2);AU.eqMid.gain.setTargetAtTime(nv?0:ob?4:0,t,.2);AU.eqHi.gain.setTargetAtTime(nv?0:ob?-5:-1.5,t,.2);AU.sqf.frequency.setTargetAtTime(1050+slip*70+Math.sin(t*23)*40,t,.03);
  AU.wind.gain.setTargetAtTime((ext?.05*vp:.2)*vr*vr,t,.1);AU.wf.frequency.setTargetAtTime(300+vr*1500,t,.1);
  AU.grav.gain.setTargetAtTime(pl.gv?Math.min(.5,v/18)*(.55+.9*rnd()):0,t,.02);
- AU.grass.gain.setTargetAtTime(pl.off&&!pl.gv?Math.min(.55,v/14):0,t,.05);
+ AU.grass.gain.setTargetAtTime(pl.off&&!pl.gv&&!pl.asf?Math.min(.55,v/14):0,t,.05);
  AU.kbo.frequency.setTargetAtTime(Math.max(8,v/.85),t,.02);AU.kerb.gain.setTargetAtTime(pl.kerb&&v>3?.5:0,t,.02);
  // rivales: los tres más cercanos, con paneo, distancia y Doppler
  const cand=others.map(o=>({o,d:Math.hypot(o.x-camPos.x,o.z-camPos.z)})).sort((a,b)=>a.d-b.d).slice(0,3);

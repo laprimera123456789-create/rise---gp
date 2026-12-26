@@ -88,7 +88,7 @@ function frame(now){requestAnimationFrame(frame);ritQ=false;
   else if(rp&&!REP.pause){const k=karts[REP.ki]||player;cam.getWorldDirection(_cf);_cr.crossVectors(_cf,UP).normalize();audioFrame(dt,k,karts.filter(o=>o!==k),cam.position,_cr,_cf,0);audState='race'}
   else if(state==='garage'){if(audState!=='garage'){audioQuiet();audioVehicle(player.ci);audState='garage'}blip=Math.max(0,blip-dt*1.8);audioIdle(player,blip*blip)}
   else if(audState!=='quiet'){audioQuiet();audState='quiet'}}
- if(window.stuSync)stuSync();rimUpd();shadFreeze(dt);resAp();drawScene();cockMirror();renderMirror();
+ if(window.stuSync)stuSync();rimUpd();shadFreeze(dt);resAp();smbPlanas(dt);drawScene();cockMirror();renderMirror();
  // calidad adaptativa: si el teléfono no llega a 40 cuadros sostenidos, baja un escalón una sola vez
  if(racing&&(state==='race'||state==='countdown')&&!document.hidden){if(ritOn())ritMira(rdt);else dynRes(dt)}else{dynW=0;RIT.esp=1.2}shadCull(dt,racing&&(state==='race'||state==='countdown'));/* también en la largada, que es lo más pesado */
  RIT.cp+=(performance.now()-cp0-RIT.cp)*.05;

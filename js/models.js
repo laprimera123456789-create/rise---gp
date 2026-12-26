@@ -208,7 +208,7 @@ function loadGLBs(first){const ids=CATS.map(c=>c.id),f=CATS[first]?CATS[first].i
  return loadGLB(f).then(()=>{CUE.load().then(CUE.loadP);ids.filter(i=>i!==f).reduce((p,i)=>p.then(()=>loadGLB(i)),Promise.resolve())})}
 const LC=(r,g,b)=>new THREE.Color().setRGB(r,g,b);
 // materiales compartidos (colores lineales tal como están en Blender)
-const GBASE={carbon:[LC(.016,.017,.019),.3,0,.85],black:[LC(.012,.012,.014),.55,0,.7],rubber:[LC(.022,.022,.024),.88,0,.55],metal:[LC(.55,.56,.58),.3,1],dark:[LC(.022,.022,.025),.42,.55],
+const GBASE={carbon:[LC(.021,.022,.025),.35,0,.85]/* carbono satinado: con el reflejo del cielo se leen las curvas del alerón y del piso */,black:[LC(.016,.016,.019),.50,0,.82],rubber:[LC(.022,.022,.024),.88,0,.55],metal:[LC(.55,.56,.58),.3,1],dark:[LC(.022,.022,.025),.42,.55],
  gold:[LC(.8,.6,.25),.25,1],glass:[LC(.25,.27,.3),.06,1],visor:[LC(.32,.16,.05),.08,1],pad:[LC(.04,.06,.12),.8,0],chrome:[LC(.62,.63,.66),.16,1],alu:[LC(.42,.43,.45),.38,1],rimc:[LC(.55,.5,.42),.3,1],seat:[LC(.015,.015,.018),.25,0],rad:[LC(.12,.12,.13),.55,.6],tank:[LC(.75,.75,.72),.4,0],steel:[LC(.35,.35,.37),.45,1],tail:[LC(.6,.02,.01),.4,0],engC:[LC(.62,.05,.03),.35,.4],hose:[LC(.05,.05,.06),.7,0]};
 const TMARK={tyreR:LC(.9,.1,.06),tyreY:LC(.95,.7,.05),tyreW:LC(.85,.85,.85)};
 const GM={};function gmat(k,mark){const id=k==='tyreMark'?k+mark:k;if(GM[id])return GM[id];let m;
@@ -235,7 +235,7 @@ function flatten(parts,mark){const vc=[],out={};for(const k in parts){if(PERCAR.
   for(const g of vc){P.set(g.attributes.position.array,o*3);N.set(g.attributes.normal.array,o*3);Cc.set(g.attributes.color.array,o*3);o+=g.attributes.position.count}
   const m=new THREE.BufferGeometry();m.setAttribute('position',new THREE.BufferAttribute(P,3));m.setAttribute('normal',new THREE.BufferAttribute(N,3));m.setAttribute('color',new THREE.BufferAttribute(Cc,3));m.computeBoundingSphere();out.vc=m}
  return out}
-const vcMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.4,metalness:.04,envMapIntensity:.8});
+const vcMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.4,metalness:.04,envMapIntensity:.8});vcMat.userData.su=CHP.g;
 // cuerpo del conductor en los autos livianos: una sola malla con color por vértice; el buzo toma los colores del auto por máscara (aS: tela, panel, vivo)
 function drvMat(b,c2){const q=suitCols(b,c2),m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.6,metalness:0}),u={uSb:{value:b},uSp:{value:q.p},uSa:{value:q.a},uSq:{value:q.q}};
  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,u);sh.vertexShader='attribute vec3 aS;uniform vec3 uSb,uSp,uSa,uSq;varying float vSu;\n'+sh.vertexShader.replace('#include <color_vertex>',
@@ -361,7 +361,7 @@ const blobM=new THREE.MeshBasicMaterial({map:texBlob,transparent:true,depthWrite
 // que se desvanecía justo donde están las ruedas (el auto parecía flotar). Misma malla y mismo programa de sombreado que antes: sin costo extra.
 const FOOT={};
 function tyreW(p){let mn=1e9,mx=-1e9;for(const k in p){const g=p[k];if(!g||!g.attributes||!g.attributes.position)continue;if(!g.boundingBox)g.computeBoundingBox();mn=Math.min(mn,g.boundingBox.min.x);mx=Math.max(mx,g.boundingBox.max.x)}return mx>mn?mx-mn:0}
-function footMat(T){const isK=T.type==='kart',rx=T.rx||T.fx,twF=T.twF||(isK?.13:.3),twR=T.twR||(isK?.19:.4),mg=isK?.32:.5,
+function footMat(T){const isK=T.type==='kart',rx=T.rx||T.fx,twF=T.twF||(isK?.13:.3),twR=T.twR||(isK?.19:.4),mg=SMB.ok?isK?.6:1:isK?.32:.5,
  L=T.len||T.blob[1],Wd=T.width||T.blob[0],bw=Wd+2*mg,bl=L+2*mg,
  key=[bw,bl,T.fx,T.fz,rx,T.rz,twF,twR,T.fr,T.rr].map(v=>(+v).toFixed(3)).join(',');if(FOOT[key])return FOOT[key];
  const W=128,H=256,sx=W/bw,sy=H/bl,mn=Math.min(sx,sy),mx=x=>(x/bw+.5)*W,my=z=>(z/bl+.5)*H;
@@ -378,7 +378,7 @@ function footMat(T){const isK=T.type==='kart',rx=T.rx||T.fx,twF=T.twF||(isK?.13:
   for(const[x,z,tw,r]of[[T.fx,T.fz,twF,T.fr],[-T.fx,T.fz,twF,T.fr],[rx,T.rz,twR,T.rr],[-rx,T.rz,twR,T.rr]]){ell(x,z,tw*.5+(isK?.11:.22),r+(isK?.09:.18),.7,.5);ell(x,z,tw*.5+(isK?.04:.08),r*.6+(isK?.025:.05),1,.85)}
  },false,false);
  // con sombras del sol encendidas (Media o más) la mancha de contacto se suma a la sombra real: va más suave para no apilar negro
- const m=new THREE.MeshBasicMaterial({map:tex,transparent:true,opacity:S.set.q<3?.8:1,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-8});m.userData.sz=[bw,bl];return FOOT[key]=m}
+ const m=new THREE.MeshBasicMaterial({map:tex,transparent:true,opacity:S.set.q<3?.8:1,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-8});m.userData.sz=[bw,bl];if(SMB.ok){m.opacity=.97;smbFoot(m)}return FOOT[key]=m}
 // luz de borde: un brillo frío en los contornos de la carrocería que la separa del asfalto en la pantalla chica,
 // sobre todo de noche. Un solo uniforme para todos los autos: el cuadro lo ajusta según la hora y lo apaga en el estudio
 const RIM={value:new THREE.Color(0,0,0)};
@@ -387,12 +387,12 @@ const RIM={value:new THREE.Color(0,0,0)};
 function vehQuality(m){if(!m||!m.g)return;const hi=S.set.q<3,rep=new Map(),P0=THREE.Material.prototype.customProgramCacheKey;
  const sw=x=>{const cc=x&&x.userData?x.userData.cc:undefined;if(cc===undefined||!!x.isMeshPhysicalMaterial===hi)return x;let n=rep.get(x);
   if(!n){n=hi?new THREE.MeshPhysicalMaterial():new THREE.MeshStandardMaterial();THREE.MeshStandardMaterial.prototype.copy.call(n,x);
-   if(hi){n.defines={STANDARD:'',PHYSICAL:''};n.clearcoat=1;n.clearcoatRoughness=cc}n.onBeforeCompile=x.onBeforeCompile;if(x.customProgramCacheKey!==P0)n.customProgramCacheKey=x.customProgramCacheKey;rep.set(x,n)}return n};
+   if(hi){n.defines={STANDARD:'',PHYSICAL:'',AUTO:''};n.clearcoat=1;n.clearcoatRoughness=cc}n.onBeforeCompile=x.onBeforeCompile;if(x.customProgramCacheKey!==P0)n.customProgramCacheKey=x.customProgramCacheKey;rep.set(x,n)}return n};
  m.g.traverse(o=>{if(o.isMesh&&o.material)o.material=Array.isArray(o.material)?o.material.map(sw):sw(o.material)});
  if(rep.size){if(m.M)for(const k in m.M){const v=m.M[k];if(rep.has(v))m.M[k]=rep.get(v)}rep.forEach((n,x)=>x.dispose())}}
 function rimify(m){m.onBeforeCompile=sh=>{sh.uniforms.uRim=RIM;sh.fragmentShader='uniform vec3 uRim;\n'+sh.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n{float rf=1.0-saturate(dot(normalize(normal),normalize(vViewPosition)));totalEmissiveRadiance+=uRim*rf*rf*rf;}')};
  m.customProgramCacheKey=()=>'rim';return m}
-function rimUpd(){const st=window.stuScene&&stuScene()!==scene;let v=0;if(!st&&trk)v=[.05,.04,.1,.2][trk.tod|0]??.05;RIM.value.setRGB(v*.85,v*.92,v)}
+function rimUpd(){const st=window.stuScene&&stuScene()!==scene;let v=0;if(!st&&trk)v=[.05,.04,.1,.1][trk.tod|0]*(S.set.q?1:.25)||0;/* en Ultra los contornos los dibujan los reflejos */RIM.value.setRGB(v*.85,v*.92,v)}
 function vehMats(c1,c2,num,seed){const hi=S.set.q<3,Ph=function(o){const m=new(hi?THREE.MeshPhysicalMaterial:THREE.MeshStandardMaterial)(o);m.userData.cc=.04;m.userData.paint=1;return m},cc=hi?{clearcoat:1,clearcoatRoughness:.04}:{};
  const liv=liveryTex(c1,c2,seed),hel=helmetTex(c2,c1,seed>>3),nt=numTex(num);
  const sc=C(c1);if(sc.r+sc.g+sc.b>2.2)sc.multiplyScalar(.75);
@@ -406,6 +406,8 @@ function glbMats(M,c1,c2,num,seed,lo,kart,pil){const hi=S.set.q<3&&!lo,Ph=functi
  const hp=i=>HPAL[(i|0)%HPAL.length][0],hc=C(pil?hp(pil.h1):seed%2?c1:0xeeeeef);if(pil){M.suit.color.copy(C(hp(pil.suit)));M.hstripe=new Ph(Object.assign({color:C(hp(pil.h2??0)),roughness:.26,metalness:0},cc,vc));const v=VISP[(pil.vis|0)%VISP.length];M.visor=new THREE.MeshStandardMaterial({color:LC(...v[1]),roughness:v[2],metalness:v[3],vertexColors:true})}M.helmet=new Ph(Object.assign({color:hc,roughness:.22,metalness:0},cc,vc));M.vc=vcMat;M.suitb=new THREE.MeshStandardMaterial({color:M.suit.color,roughness:.78,vertexColors:true});return M}
 function makeVehicle(ci,c1,c2,num,seed,lo,pil){
  const T=tpl(ci,lo),M=vehMats(c1,c2,num,seed),g=new THREE.Group(),b=new THREE.Group();g.add(b);if(T.glb)glbMats(M,c1,c2,num,seed,T.lo,!!T.kart,pil);
+ // chapa usada (chapa.js): la misma cuenta para toda la pintura de este auto
+ if(T.glb){const f=T.type==='f',su={su:{value:new THREE.Vector4(0,0,(seed*.37)%1,1)},ch:T.ch||(T.ch={value:f?new THREE.Vector4(T.fz,T.rz,T.noseZ||9,.10):new THREE.Vector4(T.fz*1.9,T.rz*1.9,9,-1)}),jun:f};M.su=su.su;for(const k of['paint','paint2','num'])if(M[k])M[k].userData.su=su}
  if(T.glb&&T.type!=='kart'){M.tail=gmat('tail').clone();M.tail.emissive=new THREE.Color(1,.06,.02);M.tail.emissiveIntensity=0}
  const mk=(geos,par,cast=true,rm)=>{for(const k in geos){const m=new THREE.Mesh(geos[k],(rm&&M[rm[k]])||M[k]||gmat(k,['tyreY','tyreR','tyreW'][ci%3]));if(k==='num'||k==='spon1'||k==='spon2'||k==='tyreTxt')m.renderOrder=1;m.name=k;m.castShadow=cast;m.receiveShadow=true;par.add(m)}};
  const PK2=T.type==='kart'&&T.glb&&kDrv(T)&&DRVK[CATS[ci].id];if(PK2)kFit(T,ci,kDrv(T));
@@ -467,6 +469,48 @@ function ckCarve(m,skip){const T=m.T,out=[],v=new THREE.Vector3(),c=new THREE.Ve
   for(let t=0;t<n;t+=3){const a=idx?idx[t]:t,b=idx?idx[t+1]:t+1,d=idx?idx[t+2]:t+2;c.copy(P(a)).add(P(b)).add(P(d)).multiplyScalar(1/3);if(inBox(c))cut++;else keep.push(a,b,d)}
   if(!cut)return;const cg=new THREE.BufferGeometry();for(const k in ge.attributes)cg.setAttribute(k,ge.attributes[k]);cg.setIndex(keep);cg.boundingSphere=ge.boundingSphere;
   out.push({o,orig:ge,cut:cg})});return out}
+/* Lo que ve el piloto del halo y del borde de la cabina va en carbono mate, como en los autos de verdad: pintado y con brillo encandila, y una barra del
+   color del equipo a 30 cm de los ojos se come la vista. El color queda en lo que mira al cielo. Los triángulos de esa zona pasan de la malla pintada a otra
+   con el mismo material y un corte por la normal: sale una línea limpia a lo largo del tubo aunque los triángulos sean grandes. Solo existe a bordo */
+function ckDentroM(p,n9,b9){const m=p.clone();m.userData=p.userData;m.defines=Object.assign({},p.defines);/* clone() los pierde */m.onBeforeCompile=function(s,r){p.onBeforeCompile.call(this,s,r);Object.assign(s.uniforms,{uNb:{value:n9},uMb:{value:b9},tCb:{value:volCarb().map}});
+  s.vertexShader='uniform mat3 uNb;uniform mat4 uMb;varying vec3 vNb,vPb;\n'+s.vertexShader.replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nvNb=uNb*objectNormal;').replace('#include <begin_vertex>','#include <begin_vertex>\nvPb=(uMb*vec4(transformed,1.)).xyz;');
+  s.fragmentShader='varying vec3 vNb,vPb;uniform sampler2D tCb;float cDe=0.;\n'+s.fragmentShader.replace('#include <color_fragment>',`vec3 cPi=diffuseColor.rgb;
+  #include <color_fragment>
+  {vec3 nb=normalize(vNb),an=abs(nb);float w=max(fwidth(nb.y)*1.2,.006);cDe=1.-smoothstep(.60-w,.60+w,nb.y);
+   vec2 q=an.y>an.x&&an.y>an.z?vPb.xz:an.x>an.z?vPb.zy:vPb.xy;vec3 cb=mapTexelToLinear(texture2D(tCb,q*42.)).rgb;float ao=clamp(dot(diffuseColor.rgb,vec3(1.))/max(dot(cPi,vec3(1.)),.001),0.,1.);
+   /* filete claro donde termina la pintura */float fi=smoothstep(.60-w*3.-.05,.60-w-.03,nb.y)*(1.-smoothstep(.60-w-.03,.60-w,nb.y));
+   diffuseColor.rgb=mix(diffuseColor.rgb,(cb*1.25+.004+fi*.02)*mix(.55,1.,ao),cDe);}`).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.58,cDe);').replace('#include <lights_physical_fragment>',`#include <lights_physical_fragment>
+  #ifdef CLEARCOAT
+  material.clearcoat*=1.-.88*cDe;material.clearcoatRoughness=mix(material.clearcoatRoughness,.34,cDe);
+  #endif`)};
+ const k0=p.customProgramCacheKey;m.customProgramCacheKey=function(){return k0.call(this)+'|dentro'};return m}
+function ckDentro(m){const T=m.T,out=[],P=new THREE.Vector3(),c=new THREE.Vector3(),n=new THREE.Vector3(),M=new THREE.Matrix4(),N9=new THREE.Matrix3(),Y=T.swP.y,Z=T.swP.z;m.g.updateMatrixWorld(true);const ib=new THREE.Matrix4().copy(m.b.matrixWorld).invert();
+ const den=a=>a.normalized?(a.array instanceof Int16Array?32767:a.array instanceof Int8Array?127:a.array instanceof Uint16Array?65535:a.array instanceof Uint8Array?255:1):1;
+ const va=()=>{const x=Math.abs(c.x),z=c.z-Z,y=c.y-Y;if(x>.42||z<-.66||z>.33||y<-.15||y>.32)return false;
+  if(y>.15||y>.095&&x>.235&&z<-.28)return true;// el aro y los brazos del halo
+  if(x<.06&&y>.05&&z>-.02)return true;// el parante
+  return x<.205&&z<.28&&y<.09&&(n.x*Math.sign(c.x)<-.3||n.z<-.3)};// la cara de adentro del borde
+ m.b.traverse(o=>{if(!o.isMesh||!o.geometry||!o.visible||Array.isArray(o.material)||o.material!==m.M.paint&&o.material!==m.M.paint2)return;for(let q=o;q&&q!==m.b;q=q.parent)if(q===m.hd||q===m.swo)return;
+  const ge=o.geometry,pa=ge.attributes.position,na=ge.attributes.normal;if(!pa||!na||ge.morphAttributes&&ge.morphAttributes.position)return;M.multiplyMatrices(ib,o.matrixWorld);N9.getNormalMatrix(M);
+  const dp=1/den(pa),dn=1/den(na),idx=ge.index?ge.index.array:null,nt=idx?idx.length:pa.count,a=[],b=[];
+  for(let t=0;t<nt;t+=3){c.set(0,0,0);n.set(0,0,0);const I=idx?[idx[t],idx[t+1],idx[t+2]]:[t,t+1,t+2];for(const i of I){c.add(P.fromBufferAttribute(pa,i).multiplyScalar(dp).applyMatrix4(M));n.add(P.fromBufferAttribute(na,i).multiplyScalar(dn).applyMatrix3(N9).normalize())}
+   c.multiplyScalar(1/3);n.normalize();(va()?b:a).push(I[0],I[1],I[2])}
+  if(!b.length)return;const sub=l=>{const g=new THREE.BufferGeometry();for(const k in ge.attributes)g.setAttribute(k,ge.attributes[k]);g.setIndex(l);g.boundingSphere=ge.boundingSphere;return g};
+  const mt=ckDentroM(o.material,N9.clone(),M.clone()),ni=new THREE.Mesh(sub(b),mt);ni.visible=false;ni.castShadow=false;ni.receiveShadow=o.receiveShadow;ni.renderOrder=o.renderOrder;ni.matrixAutoUpdate=o.matrixAutoUpdate;ni.matrix.copy(o.matrix);ni.position.copy(o.position);ni.quaternion.copy(o.quaternion);ni.scale.copy(o.scale);o.parent.add(ni);out.push({o,orig:ge,cut:sub(a),ni})});return out}
+/* almohadilla del borde de la cabina (en los autos de verdad es una espuma forrada que rodea al piloto): tira redondeada a cada lado, con su costura.
+   Contorno medido en el modelo: metros desde el volante hacia adelante, medio ancho libre y altura del borde */
+const CKAL=[[.115,.1625,.030],[.06,.1585,.0335],[0,.1585,.0325],[-.06,.160,.0285],[-.12,.1635,.0235],[-.18,.1665,.020],[-.24,.169,.019],[-.31,.170,.019]];
+function ckAlmoTex(){if(CKM.at)return CKM.at;const W=256,H=128,cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d'),r=rng(77);g.fillStyle='#23262b';g.fillRect(0,0,W,H);
+ for(let y=0;y<H;y+=2)for(let x=0;x<W;x+=2){const v=((x>>1)+(y>>1)&1?10:-6)+(r()-.5)*12;g.fillStyle=v>0?`rgba(255,255,255,${v/330})`:`rgba(0,0,0,${-v/60})`;g.fillRect(x,y,2,2)}
+ const L=(y,a,w,c)=>{g.fillStyle=c||`rgba(0,0,0,${a})`;g.fillRect(0,y,W,w)};L(43,.62,3);L(46,0,1,'rgba(255,255,255,.10)');L(40,.22,3);L(49,.18,4);
+ for(const y of[35,53])for(let x=3;x<W;x+=16){g.fillStyle='rgba(0,0,0,.55)';g.fillRect(x-1,y+1,12,3);g.fillStyle='#aab0b8';g.fillRect(x,y,10,2)}
+ const t=new THREE.CanvasTexture(cv);t.encoding=THREE.sRGBEncoding;t.wrapS=THREE.RepeatWrapping;t.anisotropy=8;return CKM.at=t}
+function ckAlmoGeo(){return G('ckAlmo',()=>{const S=[[-.006,-.001],[.006,.0035],[.016,.0025],[.0235,-.004],[.0275,-.0135],[.0285,-.028],[.0270,-.044],[.0215,-.057],[.0110,-.064],[-.006,-.066]],V0=[0];for(let i=1;i<S.length;i++)V0.push(V0[i-1]+Math.hypot(S[i][0]-S[i-1][0],S[i][1]-S[i-1][1]));
+ const p=[],u=[],ix=[],c=new THREE.CatmullRomCurve3(CKAL.map(([z,x,y])=>new THREE.Vector3(x,y,z))),n=22,m=S.length,LL=c.getLength();
+ for(const s of[1,-1]){const B=p.length/3;for(let i=0;i<=n;i++){const t=i/n,q=c.getPoint(t),d=c.getTangent(t),h=Math.hypot(d.x,d.z),nx=d.z/h,nz=-d.x/h,k=Math.pow(Math.min(1,Math.min(t,1-t)*n/1.6),.5);// nx,nz: hacia adentro de la cabina; k: puntas redondeadas
+   for(let j=0;j<m;j++){const a=S[j][0]*k-.004*(1-k),b=S[j][1]*(.35+.65*k)-.012*(1-k);p.push(s*(q.x+nx*a),q.y+b,q.z+nz*a);u.push(t*LL/.052,1-V0[j]/V0[m-1])}}
+  for(let i=0;i<n;i++)for(let j=0;j<m-1;j++){const a=B+i*m+j,b=a+1,e=a+m,f=e+1;s>0?ix.push(a,e,b,b,e,f):ix.push(a,b,e,b,f,e)}}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(u,2));g.setIndex(ix);g.computeVertexNormals();return g})}
 // volante real para la vista a bordo (swk): geometría en el marco del volante, cargada una vez y compartida (no se libera con cada auto)
 let SWKD=null;function swkData(){if(SWKD)return SWKD;const sc=GLB.swk;if(!sc)return null;let x=null;const ms=[];sc.updateMatrixWorld(true);
  sc.traverse(o=>{if(o.userData&&o.userData.swk)x=o.userData.swk;if(o.isMesh){const q=o.geometry.clone();q.applyMatrix4(o.matrixWorld);const n=o.material.name,uv=q.attributes.uv;
@@ -522,10 +566,14 @@ function cockKit(m){const T=m.T;if(T.kvs&&!m.kd)kartDash(m);if(T.type!=='f'||m.c
  const ib=new Map();for(const[o,mt]of iparts){let q=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();q.applyMatrix4(o.matrix);if(!q.attributes.uv)q.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(q.attributes.position.count*2),2));if(!ib.has(mt))ib.set(mt,[]);ib.get(mt).push(q)}
  for(const[mt,list]of ib){const q=mergeColor(list);list.forEach(x=>x.dispose());geos.push(q);g.add(new THREE.Mesh(q,mt))}
  const arms=[];if(!m.drv)for(const sx of[1,-1]){const a=new THREE.Mesh(G('ckArm',()=>new THREE.CylinderGeometry(.027,.037,1,14).translate(0,.5,0)),arm);g.add(a);arms.push({a,s:sx})}
- const carve=ckCarve(m,[m.swo,m.hd,g,m.drv&&m.drv.P].filter(Boolean));
+ const carve=ckCarve(m,[m.swo,m.hd,g,m.drv&&m.drv.P].filter(Boolean)).concat(m.M&&m.M.paint?ckDentro(m):[]);
+ {const o=new THREE.Mesh(ckAlmoGeo(),K.alm||(K.alm=new THREE.MeshStandardMaterial({map:ckAlmoTex(),roughness:.86})));o.position.set(0,sp.y,sp.z);g.add(o)}
  const own=m.sw.children.filter(o=>o!==wh);if(DV)for(const o of own)o.visible=false;
+ // la cabina recibe la sombra del auto. A bordo la cabeza no se dibuja, pero su sombra sigue: sin ella, con el sol bajo de atrás el volante se veía dorado
+ for(const q of[g,wh])q.traverse(o=>{if(o.isMesh&&!o.material.isMeshBasicMaterial)o.receiveShadow=true});
+ {const cs=new THREE.Mesh(G('ckSom',()=>new THREE.SphereGeometry(.14,14,10).scale(1,1.12,1.1)),CKM.som||(CKM.som=new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false})));cs.name='som';cs.position.set(0,T.swP.y+.11,T.swP.z-.47);cs.castShadow=true;g.add(cs)}
  m.b.add(g);m.ck={g,wh,whs,nw:DV?nw:null,dv:DV,vp,hands,arms,geos,carve,t:0,own}}
-function cockKitShow(m,on){const c=m.ck;if(!c||c.on===on)return;c.on=on;c.g.visible=on;if(!c.dv){c.wh.visible=on;for(const o of c.own)o.visible=!on}for(const k of c.carve)k.o.geometry=on?k.cut:k.orig}
+function cockKitShow(m,on){const c=m.ck;if(!c||c.on===on)return;c.on=on;c.g.visible=on;if(!c.dv){c.wh.visible=on;for(const o of c.own)o.visible=!on}for(const k of c.carve){k.o.geometry=on?k.cut:k.orig;if(k.ni)k.ni.visible=on}}
 // antebrazos: del guante a un codo fijo al costado del cuerpo (siguen al aro sin rotar con él)
 function cockKitTick(m,k,dt){if(m.kd)return kartTick(m,k,dt);const c=m.ck;if(!c||!c.g.visible&&!c.dv)return;
  for(let i=0;i<c.arms.length;i++){const A=c.arms[i];if(!i)c.wh.updateWorldMatrix(true,false);_ck1.copy(c.hands[i]);c.wh.localToWorld(_ck1);m.b.worldToLocal(_ck1);_ck2.set(A.s*.24,m.T.swP.y-.16,m.T.swP.z-.2);
@@ -533,7 +581,7 @@ function cockKitTick(m,k,dt){if(m.kd)return kartTick(m,k,dt);const c=m.ck;if(!c|
  // pantalla y leds: 30 veces por segundo a bordo; con el conductor el volante se ve también desde afuera, ahí alcanza con 4
  c.t-=dt;if(c.t>0)return;c.t=c.g.visible?1/31:1/4;volTick(c.vp,k)}
 // los esqueletos clonados crean su textura de huesos al dibujarse; sin skeleton.dispose() quedan en la GPU una por piloto y por carrera
-function disposeVehicle(m){if(m.g)m.g.traverse(o=>{if(o.isSkinnedMesh&&o.skeleton)o.skeleton.dispose()});if(m.kd)m.kd.o.geometry.dispose();if(m.ck){m.ck.vp.o.geometry.dispose();m.ck.geos.forEach(q=>q.dispose());m.ck.carve.forEach(k=>{k.o.geometry=k.orig;k.cut.setIndex(null)})}if(m.mirG)m.mirG.geometry.dispose();if(m.M._sk)m.M._sk.forEach(x=>x.dispose());for(const k of['paint','paint2','suit','helm','num','helmet','suitb','hstripe','visor','tail','drvb'])if(m.M[k])m.M[k].dispose();m.M._tex.forEach(t=>t.dispose())}
+function disposeVehicle(m){if(m.g)m.g.traverse(o=>{if(o.isSkinnedMesh&&o.skeleton)o.skeleton.dispose()});if(m.kd)m.kd.o.geometry.dispose();if(m.ck){m.ck.vp.o.geometry.dispose();m.ck.geos.forEach(q=>q.dispose());m.ck.carve.forEach(k=>{k.o.geometry=k.orig;k.cut.setIndex(null);if(k.ni){k.ni.geometry.setIndex(null);k.ni.material.dispose();if(k.ni.parent)k.ni.parent.remove(k.ni)}})}if(m.mirG)m.mirG.geometry.dispose();if(m.M._sk)m.M._sk.forEach(x=>x.dispose());for(const k of['paint','paint2','suit','helm','num','helmet','suitb','hstripe','visor','tail','drvb'])if(m.M[k])m.M[k].dispose();m.M._tex.forEach(t=>t.dispose())}
 
 /* ================= piloto con esqueleto =================
    Cuerpo base UBC (Quaternius, CC0): el buzo, los guantes y las botas salen de su propia piel, suavizada e inflada; casco "Racing helmet"

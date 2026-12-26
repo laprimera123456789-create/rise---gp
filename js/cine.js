@@ -20,14 +20,14 @@ const CIRR={rt:null,env:null};function cineIrr(env){if(!env||CIRR.env===env)retu
  const q=new THREE.Mesh(new THREE.PlaneGeometry(2,2),m);q.frustumCulled=false;CIRR.sc.add(q);const t=R.getRenderTarget(),ac=R.autoClear;R.setRenderTarget(CIRR.rt);R.autoClear=true;R.render(CIRR.sc,CIRR.cam);R.setRenderTarget(t);R.autoClear=ac;CIRR.sc.remove(q);q.geometry.dispose();m.dispose();CINE.irr.value=CIRR.rt.texture}
 CINE.irr={value:null};
 function cineAsf(col,o={},pint){const m=new THREE.MeshStandardMaterial(Object.assign({color:0xffffff,roughness:.86,metalness:0},o));if(pint)m.userData.pint=1;m.defines=Object.assign({STANDARD:'',CSTD:'',COC:''},pint?{PINT:''}:{});m.userData.cine=1;
- m.onBeforeCompile=sh=>{cineU(sh);Object.assign(sh.uniforms,{tC:{value:CINE.T.piso},uMac:{value:texMacro},tIr:CINE.irr,uEst:CINE.est,uWet:CINE.wet,uNu:CLI.u.nu,uNo:CINE.noche,uTa:CINE.tarde,uPc:{value:C(col)},tCi:CINE.cielo.t,uCi:CINE.cielo.a,uCsC:CLI.u.sky,uTuA:TUNU.a,uTuB:TUNU.b},LSK);
+ m.onBeforeCompile=sh=>{cineU(sh);Object.assign(sh.uniforms,{tC:{value:CINE.T.piso},uMac:{value:texMacro},tIr:CINE.irr,uEst:CINE.est,uWet:CINE.wet,uNu:CLI.u.nu,uNo:CINE.noche,uTa:CINE.tarde,uPc:{value:C(col)},tCi:CINE.cielo.t,uCi:CINE.cielo.a,uLz:CLI.u.lz,uCsC:CLI.u.sky,uTuA:TUNU.a,uTuB:TUNU.b},LSK);
   sh.vertexShader=sh.vertexShader.replace('void main() {','attribute vec3 sm;varying vec2 vWXZ;varying vec3 vSm;\nvoid main() {').replace('#include <uv_vertex>','#include <uv_vertex>\n vWXZ=(modelMatrix*vec4(position,1.)).xz;vSm=sm;');
-  sh.fragmentShader=sh.fragmentShader.replace('void main() {',`uniform sampler2D tC,uMac,tIr,tCi;uniform float uEst,uWet,uNu,uNo,uTa;uniform vec3 uPc;uniform vec4 uCi;varying vec2 vWXZ;varying vec3 vSm;uniform vec3 uCsC;
+  sh.fragmentShader=sh.fragmentShader.replace('void main() {',`uniform sampler2D tC,uMac,tIr,tCi;uniform float uEst,uWet,uNu,uNo,uTa;uniform vec3 uPc;uniform float uLz;uniform vec4 uCi;varying vec2 vWXZ;varying vec3 vSm;uniform vec3 uCsC;
    float cRo=.86,cPu=0.,cWt=0.;vec2 cNx=vec2(0.);
    ${TUNG}
    ${LSKF}
    // reflejo sobre el agua: una lectura de la foto del cielo con el desenfoque que pide la rugosidad y, abajo, lo que de verdad hay parado alrededor
-   vec3 cielo(vec3 d,float r){float el=asin(clamp(d.y,-1.,1.)),az=atan(d.z,d.x)*.1591549;vec3 c=textureLod(tCi,vec2(.5-az+uCi.x,clamp((el-uCi.y)*uCi.z,.004,.996)),uCi.w+1.6+log2(max(r*r,.004))).rgb;c*=c*(c*.305306+.682171)+.012523;float l=dot(c,vec3(.2126,.7152,.0722));c=mix(c,mix(vec3(l),c,.25)*vec3(.97,1.,1.05)*(min(l,.27+max(0.,l-.27)*.25)/max(l,.001)),uNu);c+=uNo*vec3(.40,.385,.355)*smoothstep(-.02,.10+.2*r,d.y)*smoothstep(.95,.18,d.y);float br,m=lskM(d,az,vSm,r,br);return mix(mix(uCsC*br,vec3(.12,.118,.11)*(.45+br),uNo),c,m);}
+   vec3 cielo(vec3 d,float r){float el=asin(clamp(d.y,-1.,1.)),az=atan(d.z,d.x)*.1591549;vec3 c=textureLod(tCi,vec2(.5-az+uCi.x,clamp((el-uCi.y)*uCi.z,.004,.996)),uCi.w+1.6+log2(max(r*r,.004))).rgb;c*=c*(c*.305306+.682171)+.012523;float l=dot(c,vec3(.2126,.7152,.0722));c=mix(c,mix(vec3(l),c,.25-.15*uNu)*vec3(.97,1.,1.05)*(mix(min(l,.27+max(0.,l-.27)*.25),.27,.7*uNu)/max(l,.001)),uNu)*uLz;c+=uNo*vec3(.36,.36,.355)*smoothstep(-.02,.10+.2*r,d.y)*smoothstep(.95,.18,d.y);float br,m=lskM(d,az,vSm,r,br);return mix(mix(uCsC*br,vec3(.12,.118,.11)*(.45+br),uNo),c,m);}
    void main() {`)
   .replace('#include <map_fragment>',`
    {cWt=uWet*somW;vec2 P=vWXZ;float mA=texture2D(uMac,P*.013).r,mB=texture2D(uMac,P*.0037+.31).r,mC=texture2D(uMac,P*.11).r;
@@ -35,14 +35,18 @@ function cineAsf(col,o={},pint){const m=new THREE.MeshStandardMaterial(Object.as
     // árido estirado a lo largo de la pista, que es lo que ve el ojo a esa velocidad. Siempre son dos lecturas comunes
     mat2 rt=mat2(.7986,-.6018,.6018,.7986);bool mv=uEst>.3&&vSm.z>.5;vec3 s1=texture2D(tC,P*.5).rgb,s2=texture2D(tC,mv?vec2(vSm.x*.5,vSm.y*.0208):rt*P*.41+.37).rgb;
     if(mv){float w=(uEst-.3)/.7;s1=vec3(mix(s1.xy,vec2(.5),w),mix(s1.b,mix(.465,s2.b,.40),w));}else{s2.xy=(s2.xy-.5)*rt+.5;s1=mix(s1,s2,smoothstep(.42,.58,mC)*(1.-smoothstep(0.,.3,uEst)*vSm.z));}
-    float T=s1.b*2.5,h=clamp(T*.52,0.,1.);cNx=(s1.xy-.5)*2.;
+    float T=mix(s1.b*2.5,1.16,.42*uNo),h=clamp(T*.52,0.,1.);/* de noche la luz llega de muchas torres: el árido casi no hace sombra y el piso se ve más liso */cNx=(s1.xy-.5)*2.;
     vec3 dry=ALB*T*clamp(1.+(mA-.5)*.55+(mB-.5)*.7,.6,1.4);cRo=mix(.92,.74,smoothstep(.7,1.6,T));
     #ifdef PINT
     {vec3 pc=uPc*.62;
      #ifdef USE_COLOR
      pc*=vColor.rgb;
      #endif
-     float ms=1.-smoothstep(.62,.95,h*.8+(mC-.5)*.55+(mA-.5)*.35+.06);dry=mix(dry*1.3,pc*(.74+.36*h)*mix(.82,1.05,mA),ms);cRo=mix(cRo,.62,ms);}
+     float ms=1.-smoothstep(.62,.95,h*.8+(mC-.5)*.55+(mA-.5)*.35+.06);
+     #ifdef RAYA
+     {float u=abs(vSm.x)/2.2,c=abs(fract(u+.67)-.5)*2.,w=clamp(fwidth(u)*2.,.03,1.);ms*=smoothstep(.33-w,.33+w,c);}
+     #endif
+     dry=mix(dry*1.3,pc*(.74+.36*h)*mix(.82,1.05,mA),ms);cRo=mix(cRo,.62,ms);}
     #endif
     #ifdef MOJA
     // agua: los huecos se llenan primero; charco = espejo, mojado = más oscuro y más liso
@@ -54,8 +58,8 @@ function cineAsf(col,o={},pint){const m=new THREE.MeshStandardMaterial(Object.as
     #endif
     diffuseColor.rgb=dry;}`)
   .replace('#include <color_fragment>','').replace('#include <roughnessmap_fragment>','float roughnessFactor=cRo;{float z=1./gl_FragCoord.w;roughnessFactor=mix(roughnessFactor,max(roughnessFactor,mix(.93,.36,cWt)),smoothstep(3.,45.,z)*(1.-cPu));}')
-  .replace('#include <normal_fragment_maps>','{vec2 q=cNx*NK;normal=normalize(normal+(viewMatrix*vec4(q.x,0.,q.y,0.)).xyz);}')
-  .replace('#include <lights_fragment_maps>',`{vec3 ir=texture2D(tIr,vec2(.5)).rgb*envMapIntensity+vec3(.155,.153,.146)*uNo+vec3(1.,.9,.82)*uTa;iblIrradiance+=PI*ir;
+  .replace('#include <normal_fragment_maps>','{vec2 q=cNx*NK*(1.-.45*uNo);normal=normalize(normal+(viewMatrix*vec4(q.x,0.,q.y,0.)).xyz);}')
+  .replace('#include <lights_fragment_maps>',`{vec3 ir=texture2D(tIr,vec2(.5)).rgb*envMapIntensity+vec3(.080,.081,.083)*uNo+vec3(1.,.9,.82)*uTa;iblIrradiance+=PI*ir;
    #ifdef MOJA
    {vec3 rR=inverseTransformDirection(reflect(-geometry.viewDir,geometry.normal),viewMatrix),rA=vec3(0.);if(somU<.99)rA=cielo(rR,roughnessFactor)*envMapIntensity;
     // en el túnel no se refleja el cielo: el techo oscuro y, donde está húmedo, las dos hileras de lámparas
@@ -95,7 +99,7 @@ const cineRubs={};function cineRub(tipo,R0,W0,X0,dir=1,uso=0,col,lo){const key=[
     p=mix(p,textureLod(tP,vec2(uv.y,.8125),lp).rgb,uUs);
     #endif
     s=mix(s,p,kb);}
-    cN=(s.xy-.5)*2.*cTr;float t=s.b;vec3 nueva=vec3(.040,.040,.042)*(t*2.),usada=vec3(.066,.064,.062)*(t*t*3.4+.06),al;
+    cN=(s.xy-.5)*2.*cTr;float t=s.b;vec3 nueva=vec3(.040,.040,.042)*(t*2.),usada=vec3(.0635,.0632,.0633)*(t*t*3.4+.06),al;
     #ifdef AGUA
     al=mix(usada*1.02,nueva,.15);cRo=mix(.95,.78,t);
     #else
@@ -115,7 +119,7 @@ const cineRubs={};function cineRub(tipo,R0,W0,X0,dir=1,uso=0,col,lo){const key=[
     #endif
     diffuseColor.rgb=al;cRo=mix(cRo,max(cRo*.42,.2),uWet);diffuseColor.rgb*=mix(1.,.62,uWet*(1.-cMk));}`.replace('BT0',kt?'.86':'.93').replace('BT1',kt?'.93':'.975'))
   .replace('#include <color_fragment>','#ifndef LO\ndiffuseColor.rgb*=mix(vColor.rgb,vec3(1.),cMk);\n#endif').replace('#include <roughnessmap_fragment>','float roughnessFactor=cRo;')
-  .replace('#include <normal_fragment_maps>','{vec3 A=normalize(vAx),Rr=normalize(vRa),Tg=normalize(cross(A,Rr))*uTy.w;normal=normalize(normal+(Tg*cN.x*-1.+A*uTy.w*cN.y)*NG);}'.replace('NG',Gm.agua?'1.5':'1.3'))};
+  .replace('#include <normal_fragment_maps>','{vec3 A=normalize(vAx),Rr=normalize(vRa),Tg=normalize(cross(A,Rr))*uTy.w;normal=normalize(normal+(Tg*cN.x*-1.+A*uTy.w*cN.y)*NG);}'.replace('NG',Gm.agua?'1.5':'1.3'));rueLuz(sh)};
  m.customProgramCacheKey=()=>'goma'+(Gm.agua?1:0)+(kt?1:0)+(lo?1:0);return cineRubs[key]=m}
 let _dt2=null;const decalTex2=()=>_dt2||(_dt2=decalTex('tyreTxt'));
 /* ---- autos: ambiente del cielo entero, con oclusión contra el piso y reflejos apagados en los rincones ---- */
@@ -153,39 +157,42 @@ const AGU={};function cineAgua(k){if(k.cAg)return k.cAg;const T=k.m.T,mk=(n,nieb
     }`});m.userData.agua=1;const o=new THREE.Points(g,m);o.frustumCulled=false;o.renderOrder=niebla?6:7;k.m.g.add(o);return o};
  return k.cAg=[mk(k===player?1300:520,false)]}
 /* ---- reflejo de los autos en la pista mojada ----
-   Al empezar se saca una foto de atrás de cada auto (una celda chica por auto). En carrera, cada auto apoya en el piso un rectángulo que va de sus
+   Al empezar se sacan tres fotos de cada auto: de atrás, de frente y de costado (celdas chicas de una misma lámina). En carrera, cada auto apoya en el piso un rectángulo que va de sus
    ruedas hacia la cámara y muestra esa foto dada vuelta, corrida y estirada como en el asfalto con agua. Los 22 autos salen en una sola llamada */
 const CREF={rt:null,o:null,pl:null,n:0,ok:false,cam:null};
-function cineFoto(solo){const W=1024,H=256,cw=128,ch=64,rt=CREF.rt||(CREF.rt=new THREE.WebGLRenderTarget(W,H,{encoding:THREE.sRGBEncoding,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter})),oc=CREF.cam||(CREF.cam=new THREE.OrthographicCamera(-1.2,1.2,1.2,0,.1,30)),ly=9,lu=[],P=new THREE.Vector3(),T=new THREE.Vector3(),
+function cineFoto(solo){const W=1024,H=1024,cw=128,ch=64,rt=CREF.rt||(CREF.rt=new THREE.WebGLRenderTarget(W,H,{encoding:THREE.sRGBEncoding,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter})),oc=CREF.cam||(CREF.cam=new THREE.OrthographicCamera(-1.2,1.2,1.2,0,.1,30)),ly=9,lu=[],P=new THREE.Vector3(),T=new THREE.Vector3(),
   bg=scene.background,au=scene.autoUpdate,tr=R.getRenderTarget(),cc=R.getClearColor(new THREE.Color()).clone(),ca=R.getClearAlpha(),su=R.shadowMap.autoUpdate;
  scene.traverse(o=>{if(o.isLight){o.layers.enable(ly);lu.push(o)}});oc.layers.set(ly);
  try{scene.background=null;scene.autoUpdate=false;R.shadowMap.autoUpdate=false;R.setClearColor(0x000000,0);rt.scissorTest=true;
   karts.forEach((k,i)=>{if(i>31||solo&&k!==solo)return;const g=k.m.g,L=[];g.updateMatrixWorld(true);g.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh&&![].concat(o.material)[0].transparent){o.layers.enable(ly);L.push(o)}});
-   oc.position.copy(g.localToWorld(P.set(0,0,-14)));oc.up.set(0,1,0);oc.lookAt(g.localToWorld(T.set(0,0,0)));oc.updateMatrixWorld(true);
-   rt.viewport.set((i%8)*cw,(i>>3)*ch,cw,ch);rt.scissor.copy(rt.viewport);R.setRenderTarget(rt);R.clear();R.render(scene,oc);for(const o of L)o.layers.disable(ly)})}
+   const b=cineLar(k);for(let v=0;v<3;v++){const zc=v>1?b[0]:0;oc.position.copy(g.localToWorld(P.set(v>1?14:0,0,v>1?zc:v?14:-14)));oc.up.set(0,1,0);oc.lookAt(g.localToWorld(T.set(0,0,zc)));oc.updateMatrixWorld(true);oc.right=v>1?b[1]:1.2;oc.left=-oc.right;oc.updateProjectionMatrix();
+    if(v>1)rt.viewport.set((i&3)*256,(8+(i>>2))*ch,256,ch);else rt.viewport.set((i%8)*cw,((i>>3)+v*4)*ch,cw,ch);rt.scissor.copy(rt.viewport);R.setRenderTarget(rt);R.clear();R.render(scene,oc)}for(const o of L)o.layers.disable(ly)})}
  finally{for(const o of lu)o.layers.disable(ly);scene.background=bg;scene.autoUpdate=au;R.shadowMap.autoUpdate=su;R.setClearColor(cc,ca);R.setRenderTarget(tr)}}
+// centro y medio largo del auto
+const cineLar=k=>{const m=k.m;if(!m._lar){const b=SMB.ok?smbSil(m).b:null;m._lar=b?[(b[2]+b[3])/2,(b[3]-b[2])/2*1.03]:[0,(m.T.len||5.4)/2+.2]}return m._lar};
 function cineRefl(on){if(!on||!player){if(CREF.o)CREF.o.visible=false;return}
  if(CREF.pl!==player||CREF.n!==karts.length){CREF.pl=player;CREF.n=karts.length;CREF.ok=!camOnb;cineFoto()}else if(!CREF.ok&&!camOnb){CREF.ok=true;cineFoto(player)}
  let o=CREF.o;if(!o){const p=new THREE.PlaneGeometry(1,1,2,7),g=new THREE.InstancedBufferGeometry();g.setAttribute('position',p.attributes.position);g.setIndex(p.index);
-  for(const q of['iA','iB'])g.setAttribute(q,new THREE.InstancedBufferAttribute(new Float32Array(128),4).setUsage(THREE.DynamicDrawUsage));
+  for(const q of['iA','iB','iC'])g.setAttribute(q,new THREE.InstancedBufferAttribute(new Float32Array(128),4).setUsage(THREE.DynamicDrawUsage));
   const m=new THREE.ShaderMaterial({side:THREE.DoubleSide,transparent:true,depthWrite:false,premultipliedAlpha:true,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3,uniforms:{tR:{value:CREF.rt.texture},uMac:{value:texMacro},uWet:CINE.wet},
-   vertexShader:`attribute vec4 iA,iB;varying vec2 vU,vP,vO;varying float vF,vG;
-    void main(){vG=floor(iB.w/8.)/15.;float an=mod(iB.w,8.),sl=fract(iA.w)-.5,D=iB.z,H=max(.3,cameraPosition.y-iA.y-sl*D),L=D*1.2/(H+1.2),s=(position.y+.5)*L,t=s*H/max(.01,D-s)/1.2;vec2 d=iB.xy;float x=position.x*2.4*an*(D-s)/D;
-     vec3 p=vec3(iA.x+d.x*s+d.y*x,iA.y+sl*s,iA.z+d.y*s-d.x*x);vU=vec2(position.x+.5,t);vP=p.xz;float ii=floor(iA.w);vO=vec2(mod(ii,8.),floor(ii/8.));
+   vertexShader:`attribute vec4 iA,iB,iC;varying vec2 vU,vP;varying vec4 vO;varying vec3 vC;varying float vF,vG;
+    void main(){vG=floor(iB.w/8.)/15.;float an=mod(iB.w,8.),sl=fract(iA.w)-.5,mi=step(5.,iC.z),sk=iC.z-10.*mi,x0=position.x*2.4*an+iC.w,/* de tres cuartos, el reflejo nace en la línea de ruedas del lado que se ve */D=max(1.,iB.z-sk*x0),H=max(.3,cameraPosition.y-iA.y-sl*D),L=D*1.2/(H+1.2),s=(position.y+.5)*L,t=s*H/max(.01,D-s)/1.2;vec2 d=iB.xy;float x=x0*(D-s)/D;vC=vec3(iC.xy,mi);s+=sk*x0;
+     vec3 p=vec3(iA.x+d.x*s+d.y*x,iA.y+sl*s,iA.z+d.y*s-d.x*x);vU=vec2(position.x+.5,t);vP=p.xz;float ii=floor(iA.w);vO=vec4(mod(ii,8.),floor(ii/8.)+iC.x*4.,mod(ii,4.),8.+floor(ii/4.));
      float c=H/length(vec2(H,D-s));vF=.02+.98*pow(1.-c,5.);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
-   fragmentShader:`uniform sampler2D tR,uMac;uniform float uWet;varying vec2 vU,vP,vO;varying float vF,vG;
+   fragmentShader:`uniform sampler2D tR,uMac;uniform float uWet;varying vec2 vU,vP;varying vec4 vO;varying vec3 vC;varying float vF,vG;
+    vec4 foto(vec2 q){q=clamp(q,vec2(.01,.02),vec2(.99,.98));vec4 c=vec4(0.);if(vC.y<.98)c=texture2D(tR,(vO.xy+q)*vec2(.125,.0625));if(vC.y>.02)c=mix(c,texture2D(tR,(vO.zw+vec2(vC.z>.5?1.-q.x:q.x,q.y))*vec2(.25,.0625)),vC.y);return c;}
     void main(){float mA=texture2D(uMac,vP*.013).r,mB=texture2D(uMac,vP*.0037+.31).r,n1=texture2D(uMac,vP*.31).r-.5,n2=texture2D(uMac,vP*.93).r-.5;
      float pu=smoothstep(0.,.42,uWet*1.05-.72+(mB-.5)*2.1+(mA-.5)*1.5),t=vU.y,k=1.-.55*pu,bl=mix(.34,.12,pu)*(.30+t);vec4 s=vec4(0.);float w=0.;
      vec2 q0=vec2(vU.x+(n1*.16+n2*.10)*(.2+t)*k,t+n2*.16*k);
-     for(int i=0;i<5;i++){float f=(float(i)-2.)*.5,e=1.-.35*abs(f);vec2 q=q0+vec2(f*.02,f*bl);vec4 c=texture2D(tR,(vO+clamp(q,vec2(.01,.02),vec2(.99,.98)))*vec2(.125,.25));
+     for(int i=0;i<5;i++){float f=(float(i)-2.)*.5,e=1.-.35*abs(f);vec2 q=q0+vec2(f*.02,f*bl);vec4 c=foto(q);
       float a=smoothstep(.05,.4,c.a)*e*step(abs(q.x-.5),.5)*step(abs(q.y-.5),.5);s+=vec4(c.rgb*a,a);w+=e;}
      s/=w;float at=smoothstep(1.05,.45,t)*smoothstep(-.01,.07,t)*vG*smoothstep(.08,.45,uWet);gl_FragColor=vec4(s.rgb*clamp(sqrt(vF)*1.15,0.,.9)*at,s.a*mix(.42,.80,clamp(vF*1.6,0.,1.))*at);}`});
   m.userData.agua=1;o=CREF.o=new THREE.Mesh(g,m);o.frustumCulled=false;o.renderOrder=2}
- if(o.parent!==scene)scene.add(o);const A=o.geometry.attributes.iA,B=o.geometry.attributes.iB;let n=0;
+ if(o.parent!==scene)scene.add(o);const A=o.geometry.attributes.iA,B=o.geometry.attributes.iB,Z=o.geometry.attributes.iC;let n=0;
  for(let i=0;i<karts.length&&i<32;i++){const k=karts[i],g=k.m.g;if(!g.visible||k.cDs>170||k===player&&camOnb)continue;const p=g.position,dx=cam.position.x-p.x,dz=cam.position.z-p.z,D=Math.hypot(dx,dz),T=k.m.T;if(D<2.2)continue;
-  const ux=dx/D,uz=dz/D,e=g.matrixWorld.elements,co=Math.abs(ux*e[8]+uz*e[10]),si=Math.sqrt(Math.max(0,1-co*co)),b=co*Math.abs(T.rz)+si*T.rx;if(D-b<1)continue;
-  k.cRf=(k.cRf??1)+((k.off?0:Math.min(1,tunW(k)*1.4))-(k.cRf??1))*.12;const fa=Math.round(k.cRf*15);if(!fa)continue;const q=k.idx,sl=trk.rel?clamp(trk.SL[q]*(ux*trk.tx[q]+uz*trk.tz[q]),-.4,.4):0;A.setXYZW(n,p.x+ux*b,Math.max(p.y,pisoEje(k)+.03)+.036+sl*b,p.z+uz*b,i+.5+sl);B.setXYZW(n,ux,uz,D-b,co+si*2.1+8*fa);n++}
- A.needsUpdate=B.needsUpdate=true;o.geometry.instanceCount=n;o.visible=n>0}
+  const ux=dx/D,uz=dz/D,e=g.matrixWorld.elements,co=Math.abs(ux*e[8]+uz*e[10]),si=Math.sqrt(Math.max(0,1-co*co)),ws0=clamp((si-.45)/.3,0,1),ws=ws0*ws0*(3-2*ws0),b=(co*Math.abs(T.rz)+si*T.rx)*(1-ws)+ws*T.rx/Math.max(.45,si);if(D-b<1)continue;
+  k.cRf=(k.cRf??1)+((k.off&&!k.asf?0:Math.min(1,tunW(k)*1.4))-(k.cRf??1))*.12;const fa=Math.round(k.cRf*15);if(!fa)continue;const q=k.idx,sl=trk.rel?clamp(trk.SL[q]*(ux*trk.tx[q]+uz*trk.tz[q]),-.4,.4):0;A.setXYZW(n,p.x+ux*b,Math.max(p.y,pisoEje(k)+.03)+.036+sl*b,p.z+uz*b,i+.5+sl);const la=cineLar(k),fp=e[8]*uz-e[10]*ux/* cuánto apunta la trompa a la derecha de la cámara */,fd=ux*e[8]+uz*e[10];B.setXYZW(n,ux,uz,D-b,co+si*la[1]/1.2+8*fa);Z.setXYZW(n,fd>0?1:0,ws,(fp>0?10:0)+(ws?ws*fd/(Math.abs(fp)<.45?.45*Math.sign(fp):fp):0),fp*la[0]);n++}
+ A.needsUpdate=B.needsUpdate=Z.needsUpdate=true;o.geometry.instanceCount=n;o.visible=n>0}
 // gotas gruesas que suelta la banda, solo de los autos cercanos; los chorros, el velo y las luces están en estela.js
 function cineMoja(ag){const on=ag>.12;estela(ag);for(const k of karts){if(!on&&!k.cAg)continue;const p=k.m.g.position,ds=k.cDs=Math.hypot(p.x-cam.position.x,p.y-cam.position.y,p.z-cam.position.z);if(ds>30&&!k.cAg)continue;const o=cineAgua(k)[0];o.visible=on&&k.m.g.visible&&ds<30;if(!o.visible)continue;const u=o.material.uniforms;u.uV.value=Math.abs(k.vf||0);u.uA.value=(k===player&&(S.set.cam<2||S.set.cam>3)&&!window.__libre?.3:1)*Math.min(1,ag*tunW(k)*1.7);u.uPx.value=R.domElement.height/(2*Math.tan(cam.fov*Math.PI/360))*cam.zoom}}
 /* pasto: menos verde puro, más oliva */
@@ -248,8 +255,8 @@ let cineN=0,cineT=null;function cinePasa(){// marca los materiales opacos para q
 CINE.piso=cinePisoAgua;
 const cineOn=()=>S.set.q===0&&!(window.stuScene&&stuScene()!==scene);
 /* ---- clima de lluvia: cielo cubierto parejo, luz difusa y bruma. Sin sol directo no hay sombra dura: queda la de contacto y se ahorra dibujar el mapa de sombras ---- */
-{const a0=skyMatP.onBeforeCompile;skyMatP.customProgramCacheKey=()=>'fondoNu';skyMatP.onBeforeCompile=s=>{a0(s);s.uniforms.uNu=CLI.u.nu;s.uniforms.uMac={value:texMacro};s.uniforms.uTi=CINE.time;s.vertexShader=s.vertexShader.replace('void main() {','varying vec3 vDi;\nvoid main() {vDi=position;');s.fragmentShader=s.fragmentShader.replace('void main() {','uniform float uNu,uTi;uniform sampler2D uMac;varying vec3 vDi;\nvoid main() {').replace('#include <map_fragment>',`#include <map_fragment>
- if(uNu>.01){vec3 c=mix(diffuseColor.rgb,mapTexelToLinear(texture2D(map,vUv,5.)).rgb,.62);float l=dot(c,vec3(.2126,.7152,.0722)),k=min(l,.27+max(0.,l-.27)*.20);{vec3 d=normalize(vDi);float y=max(d.y,0.);vec2 q=d.xz/(y+.15);float n=(texture2D(uMac,q*.043+uTi*vec2(.0011,.0007)).r-.5)*1.5+(texture2D(uMac,q*.125-uTi*vec2(.0009,.0016)).r-.5)*.8;k*=(1.+n*.55*smoothstep(.02,.30,y))*mix(1.04,.82,smoothstep(.06,.75,y));}diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.965,1.,1.045),c/max(l,.001),.16)*k,uNu);}`)}}
+{const a0=skyMatP.onBeforeCompile;skyMatP.customProgramCacheKey=()=>'fondoNu';skyMatP.onBeforeCompile=s=>{a0(s);s.uniforms.uNu=CLI.u.nu;s.uniforms.uLz=CLI.u.lz;s.uniforms.uMac={value:texMacro};s.uniforms.uTi=CINE.time;s.vertexShader=s.vertexShader.replace('void main() {','varying vec3 vDi;\nvoid main() {vDi=position;');s.fragmentShader=s.fragmentShader.replace('void main() {','uniform float uNu,uTi,uLz;uniform sampler2D uMac;varying vec3 vDi;\nvoid main() {').replace('#include <map_fragment>',`#include <map_fragment>
+ if(uNu>.01){vec3 c=mix(diffuseColor.rgb,mapTexelToLinear(texture2D(map,vUv,5.)).rgb,.62);float l=dot(c,vec3(.2126,.7152,.0722)),k=mix(min(l,.27+max(0.,l-.27)*.20),.27,.7*uNu);{vec3 d=normalize(vDi);float y=max(d.y,0.);vec2 q=d.xz/(y+.15);float n=(texture2D(uMac,q*.043+uTi*vec2(.0011,.0007)).r-.5)*1.5+(texture2D(uMac,q*.125-uTi*vec2(.0009,.0016)).r-.5)*.8;k*=(1.+n*.55*smoothstep(.02,.30,y))*mix(1.04,.82,smoothstep(.06,.75,y));}diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.965,1.,1.045),c/max(l,.001),.16-.10*uNu)*k*uLz,uNu);}`)}}
 // de noche el cielo es un degradé: con lluvia se tapa de nubes, iluminadas desde abajo por la ciudad y los focos
 {const a0=skyMatV.onBeforeCompile;skyMatV.customProgramCacheKey=()=>'fondoNuV';skyMatV.onBeforeCompile=s=>{a0(s);Object.assign(s.uniforms,{uNu:CLI.u.nu,uMac:{value:texMacro},uTi:CINE.time,uFc:CLI.u.sky});s.vertexShader=s.vertexShader.replace('void main() {','varying vec3 vDi;\nvoid main() {vDi=position;');s.fragmentShader=s.fragmentShader.replace('void main() {','uniform float uNu,uTi;uniform vec3 uFc;uniform sampler2D uMac;varying vec3 vDi;\nvoid main() {').replace('#include <color_fragment>',`#include <color_fragment>
  if(uNu>.01){vec3 d=normalize(vDi);float y=max(d.y,0.);vec2 q=d.xz/(y+.15);float n=(texture2D(uMac,q*.043+uTi*vec2(.0011,.0007)).r-.5)*1.5+(texture2D(uMac,q*.125-uTi*vec2(.0009,.0016)).r-.5)*.8;diffuseColor.rgb=mix(diffuseColor.rgb,uFc*(1.+n*.8*smoothstep(.02,.30,y))*mix(1.04,.62,smoothstep(.06,.75,y)),uNu);}`)}}
@@ -257,14 +264,14 @@ let cineVe=null,cineVT=null;function cineVerde(){const ag=Math.round((CLI.u.nu.v
  scene.traverse(o=>{const m=o.material;if(!m||!m.userData)return;if(m.userData.moj){const c0=m.userData.c0||(m.userData.c0=m.color.clone());m.color.copy(c0).multiplyScalar(1-m.userData.moj*ag);return}/* el ripio y las plantas dibujadas se oscurecen al mojarse */if(m.userData.pk!=='grass'||!m.userData.ol)return;const c0=m.userData.c0||(m.userData.c0=m.color.clone());m.color.copy(c0);if(ag){const l=c0.r*.2126+c0.g*.7152+c0.b*.0722;m.color.lerp(new THREE.Color(l,l,l),.36*ag).multiplyScalar(1-.24*ag)}})}
 // con el cielo cubierto una cámara abre el diafragma: sin esto la pista mojada queda casi negra en el celu
 const luzE=()=>1+(.24+.24*(1-Math.min(1,CINE.wet.value*3)))*CLI.u.nu.value;// nublado y seco: el asfalto sigue gris claro
-let luzN=0,luzS=0,luzH=0,luzO=1;const luzC=new THREE.Color(),luzG=new THREE.Color(.80,.86,.92);function luzA(){const n=CLI.u.nu.value;if(luzN++||n<.01)return;luzC.copy(sun.color);if(trk&&(trk.tod===2||!trk.tod))sun.color.lerp(luzG,.9*n);/* con el cielo cubierto no hay sol naranja que valga: la luz llega pareja y gris */luzS=sun.intensity;luzH=hemi.intensity;luzO=sunSpr.material.opacity;sun.intensity=luzS*(1-.74*n);hemi.intensity=luzH*(1+.2*n);sunSpr.material.opacity=luzO*Math.max(0,1-n*1.7);sunSpr.visible=n<.58}
+let luzN=0,luzS=0,luzH=0,luzO=1;const luzC=new THREE.Color(),luzG=new THREE.Color(.80,.86,.92);function luzA(){const n=CLI.u.nu.value;if(luzN++||n<.01)return;luzC.copy(sun.color);if(trk&&!trk.night)sun.color.lerp(luzG,.9*n);/* con el cielo cubierto no hay sol naranja que valga: la luz llega pareja y gris */luzS=sun.intensity;luzH=hemi.intensity;luzO=sunSpr.material.opacity;sun.intensity=luzS*(1-.74*n);hemi.intensity=luzH*(1+.2*n+CLI.hm*(CLI.u.lz.value-1));sunSpr.material.opacity=luzO*Math.max(0,1-n*1.7);sunSpr.visible=n<.58}
 {const e0=emit;emit=function(...a){if(CINE.wet.value>.2)return;e0(...a)}}
 function luzB(){if(--luzN||!luzS)return;sun.intensity=luzS;sun.color.copy(luzC);hemi.intensity=luzH;sunSpr.visible=true;sunSpr.material.opacity=luzO;luzS=0}
 {const c0=cockMirror;cockMirror=function(){if(!cineOn()){luzA();try{c0()}finally{luzB()}return}const e=R.toneMappingExposure;R.toneMappingExposure=e*luzE();luzA();try{c0()}finally{luzB();R.toneMappingExposure=e}}}
 // manejando: directo a la pantalla. La pasada de foco solo existe en las tomas de cerca (CINE.radio>0)
 {const d0=drawScene;drawScene=function(){if(!cineOn()){if(R.toneMapping===THREE.CustomToneMapping){R.toneMapping=THREE.ACESFilmicToneMapping;cineRefl(false);cineVerde();for(const k of karts)if(k.cAg)k.cAg.forEach(o=>o.visible=false)}if(window.stuScene&&stuScene()!==scene){d0();return}cliCuadro();cineVerde();estela(CINE.wet.value,[1,.8,.6,.4][S.set.q]);if(CLI.on&&S.set.q<3&&cineN++%30===0)cineGomas();const e=R.toneMappingExposure;R.toneMappingExposure=e*luzE();luzA();try{d0()}finally{luzB();R.toneMappingExposure=e}return}
   R.toneMapping=THREE.CustomToneMapping;cineFoco();cinePlano();cineCerca();if(cineN%30===0)cineGomas();if(cineN++%30===0&&(CINE.radio>0||cineT!==trk)){cineT=trk;cinePasa();cinePasto()}CINE.time.value=(CINE.reloj??performance.now()/1000)%1000;cineEspejo();const ag=CINE.wet.value>.1;CINE.est.value=CINE.fijo??sstep(6,32,Math.abs(player&&player.vf||0));cliCuadro();cineVerde();cinePisoAgua(ag||CLI.on);cineIrr(scene.environment);cineMoja(CINE.wet.value);if(!ag)cineRefl(false);if(CINE.vivo){const t=performance.now(),d=Math.min(.05,(t-(CINE.tl||t))/1000);CINE.tl=t;const vid=CINE.mano?CINE.radio>0:state==='replay'?REP.cm===2:(S.set.cam===2||S.set.cam===3)&&!CINE.radio;/* gotas solo en el visor y la cámara del auto */if((ag||CLI.vll>.03||LEN.g.length)&&vid&&state!=='paused')lenTick(d,CLI.vll*(1-CER.dt),vpW/vpH,CINE.wet.value);else if(!vid)LEN.g.length=0}
-  const e=R.toneMappingExposure;IBLD.value=1;PAINTK.value=.92;PAINTE.value=.5;R.toneMappingExposure=e*(CINE.exp||(e>1?1:sun.intensity<1.2||trk&&trk.tod===2?1.2:1.06))*luzE()*(state==='podium'&&POD.Y0>1.5?trk.tod===3?1.7:1.35:1);/* el balcón del podio está a la sombra: se expone para las caras */luzA();if(ag)cineRefl(true);const w=Math.floor(vpW*R.getPixelRatio()),h=Math.floor(vpH*R.getPixelRatio());
+  const e=R.toneMappingExposure;IBLD.value=1;PAINTK.value=.92;PAINTE.value=camOnb?.32:.5;R.toneMappingExposure=e*(CINE.exp||(e>1?1:sun.intensity<1.2||trk&&trk.tod===2?1.2:1.06))*luzE()*(state==='podium'&&POD.Y0>1.5?trk.tod===3?1.7:1.35:1);/* el balcón del podio está a la sombra: se expone para las caras */luzA();if(ag)cineRefl(true);const w=Math.floor(vpW*R.getPixelRatio()),h=Math.floor(vpH*R.getPixelRatio());
   if((CINE.radio||0)*h>.5){CPOST.t=performance.now();const rt=cineLente(w,h);if(LEN.g.length)CINE.nGot=lenDibuja(rt.texture,rt.width,rt.height)}
   else{if(CPOST.rt&&performance.now()-CPOST.t>2e4)cineSuelta();if(typeof FX!=='undefined'&&FX&&fxState==='on'&&fxWanted()){FX.comp.passes[0].scene=scene;FX.comp.render()}else R.render(scene,cam);if(LEN.g.length)CINE.nGot=lenDibuja(null,w,h)}
   luzB();R.toneMappingExposure=e}}

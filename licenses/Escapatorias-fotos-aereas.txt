@@ -1,0 +1,26 @@
+Escapatorias, leca, pianos y pintura al costado de la pista (js/escap.js)
+Run-offs, gravel, kerbs and trackside paint (js/escap.js)
+
+Los anchos, las posiciones y los colores se midieron sobre fotos aéreas de servicios públicos, consultadas en diciembre de 2026.
+El juego no incluye esas fotos ni partes de ellas: solo las medidas, redondeadas y simplificadas. Ninguno de los organismos avala este juego.
+Widths, positions and colours were measured on aerial photographs from public services, accessed December 2026.
+The game does not contain those photographs or parts of them, only the measurements, rounded and simplified. None of these bodies endorses this game.
+
+España / Spain (Montmeló, Zuera, Valencia): Ortofoto PNOA, CC BY 4.0 scne.es — https://www.ign.es/wms-inspire/pnoa-ma
+Francia / France (Le Castellet): IGN, BD ORTHO, Licence Ouverte Etalab 2.0 — https://data.geopf.fr
+Alemania / Germany (Hockenheim): LGL-BW (2026), Datenlizenz Deutschland - Namensnennung - Version 2.0, www.lgl-bw.de — https://www.govdata.de/dl-de/by-2-0
+Alemania / Germany (Mülsen): GeoSN, Landesamt für Geobasisinformation Sachsen — https://geoportal.sachsen.de/nutzungsbedingungen.html
+Austria (Spielberg): Datenquelle: basemap.at, CC BY 4.0 — https://basemap.at
+Bélgica / Belgium (Spa): Service public de Wallonie, Géoportail de la Wallonie — https://geoportail.wallonie.be
+Bélgica / Belgium (Genk): Digitaal Vlaanderen — https://www.vlaanderen.be/digitaal-vlaanderen
+Países Bajos / Netherlands (Zandvoort): PDOK, Luchtfoto Beeldmateriaal — https://www.pdok.nl
+Italia / Italy (Monza, Lonato, Franciacorta): Regione Lombardia, ortofoto AGEA 2021 — https://www.geoportale.regione.lombardia.it
+Italia / Italy (Adria): Regione del Veneto, ortofoto AGEA 2024 — https://idt2.regione.veneto.it
+Italia / Italy (La Conca, Viterbo, Sarno, Vallelunga): Geoportale Nazionale, Ministero dell'Ambiente — https://gn.mase.gov.it
+Italia / Italy (Imola, Misano): Regione Emilia-Romagna, AGEA 2020 RGB — https://geoportale.regione.emilia-romagna.it
+Italia / Italy (Mugello): Regione Toscana, OFC 2022 — https://www502.regione.toscana.it/geoscopio
+Suecia / Sweden (Kristianstad): © Lantmäteriet — https://www.lantmateriet.se
+Canadá / Canada (Montreal): Gouvernement du Québec, Imagerie continue — https://www.donneesquebec.ca
+Argentina (Buenos Aires): Gobierno de la Ciudad de Buenos Aires, fotografías aéreas 2021, CC BY 2.5 AR — https://mapa.buenosaires.gob.ar
+Brasil / Brazil (Interlagos): Prefeitura de São Paulo, GeoSampa — https://geosampa.prefeitura.sp.gov.br
+Japón / Japan (Suzuka): measured on GSI Tiles (seamless aerial photo), Geospatial Information Authority of Japan, Public Data License 1.0 — https://maps.gsi.go.jp

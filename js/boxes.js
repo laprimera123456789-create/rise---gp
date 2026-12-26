@@ -46,13 +46,13 @@ function pitBuild(o){const{E,zoc,apy,pie,PL,H,mesh,lam,std,strip,vwall,asM,conM,
   pitFence(o,wo+.25)}
  if(!PL.bld)return;
  /* edificio: un módulo por equipo. x a lo largo de la calle, l hacia adentro desde la fachada. Los garages están abiertos e iluminados por dentro */
- const SH=[],IN=[],GL=[],LT=[],DO=[],C1=0xe6e8eb,C2=0x2b2e34,n=PBX.n,fz=PL.fa-PL.bx;
+ const SH=[],IN=[],GL=[],LT=[],DO=[],{c1:C1=0xe6e8eb,c2:C2=0x2b2e34,fr:C3=0xd8301f}=o.tono||{},n=PBX.n,fz=PL.fa-PL.bx;
  for(let j=0;j<n;j++){const c=PL.box[j],q=PL.box[j?j-1:1],O=[c.x+c.nx*fz,c.z+c.nz*fz],kf=clamp(Math.hypot(O[0]-q.x-q.nx*fz,O[1]-q.z-q.nz*fz)/(j>1?PBX.P:PBX.P+PBX.E),1,1.25),yw=Math.atan2(-c.tz,c.tx),x0=j?-9:-14,
    B=(L,w,h,d,x,y,l,col)=>{const g=new THREE.BoxGeometry(w*kf,h,d);g.rotateY(yw);g.translate(O[0]+c.tx*x*kf+c.nx*l,y,O[1]+c.tz*x*kf+c.nz*l);L.push([g,col])},Q=(w,d,x,l,s,k,y)=>apy(O[0]+c.tx*x*kf+c.nx*l,O[1]+c.tz*x*kf+c.nz*l,yw,w*kf/2,d/2,0,s,k,y),
    // sombra al pie de una pared, de (x, l) a (x2, l2), hacia (dx, dl)
    Z=(x,l,x2,l2,dx,dl,y)=>pie(O[0]+c.tx*x*kf+c.nx*l,O[1]+c.tz*x*kf+c.nz*l,O[0]+c.tx*x2*kf+c.nx*l2,O[1]+c.tz*x2*kf+c.nz*l2,c.tx*dx+c.nx*dl,c.tz*dx+c.nz*dl,y),wd=4-x0,xm=(4+x0)/2,Hd=PBX.H,hh=PBX.h,ov=.04;
   // planta alta maciza con ventanas, cartelera y losa del techo que vuela sobre las puertas
-  B(SH,wd+ov,hh-Hd,12,xm,(hh+Hd)/2,6,C1);B(SH,wd+ov,.36,14.4,xm,hh+.18,5.8,C2);B(SH,wd+ov,.14,.14,xm,hh-.32,-.06,0xd8301f);B(SH,wd-.3,.86,.1,xm,3.88,-.05,0x23262c);B(GL,wd-.7,1.35,.06,xm,5.55,-.03,0x223040);for(let i=0;i<=Math.round(wd/2.6);i++)B(SH,.09,1.45,.1,x0+.35+i*(wd-.7)/Math.round(wd/2.6),5.55,-.04,C1);
+  B(SH,wd+ov,hh-Hd,12,xm,(hh+Hd)/2,6,C1);B(SH,wd+ov,.36,14.4,xm,hh+.18,5.8,C2);B(SH,wd+ov,.14,.14,xm,hh-.32,-.06,C3);B(SH,wd-.3,.86,.1,xm,3.88,-.05,0x23262c);B(GL,wd-.7,1.35,.06,xm,5.55,-.03,0x223040);for(let i=0;i<=Math.round(wd/2.6);i++)B(SH,.09,1.45,.1,x0+.35+i*(wd-.7)/Math.round(wd/2.6),5.55,-.04,C1);
   // pilares entre puertas y fondo macizo de la planta baja
   for(const[a,b]of[[-9,-8.7],[-4.96,-4.37],[-.63,-.04],[3.7,4]])B(SH,b-a,Hd,.5,(a+b)/2,Hd/2,.19,C1);for(const[a,b]of[[-9,-8.7],[-4.96,-4.37],[-.63,-.04],[3.7,4]]){const e=j===0&&b===4?-.12:j===n-1&&a===-9?.12:0;Q(b-a-2*Math.abs(e),.5,(a+b)/2+e,.19,.24,.65,Y)}B(SH,13+ov,Hd+.1,6.3,-2.5,Hd/2-.05,8.85,C1);
   for(const x of j===0?[-14,4]:j===n-1?[-9]:[])B(SH,.2,Hd+.1,12,x+(x===4?-.08:.08),Hd/2-.05,6,C1),Z(x,.1,x,12,x===4?.8:x===-9?-.8:0,0,-.06);if(!j){Z(-9.13,0,-9.13,12,-.5,0,.036);Z(-13.82,0,-13.82,12,.5,0,.036);B(SH,.16,Hd,12,-9.05,Hd/2,6,C1);B(SH,5,.13,12.6,-11.5,-.03,6.2,0x8d9197)}

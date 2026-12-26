@@ -57,11 +57,11 @@ function dashFit(ya){const D=$('#dash'),hud=$('#hud'),c=$('#ctl');if(!D||!vpW)re
 // al armar cada carrera: qué dice cada ala
 function dashRace(){const D=$('#dash'),C=CATS[RC.ci];D.classList.toggle('kart',!C.en.gears);D.classList.toggle('gom',!!RC.pit);
  DSH.aid=tmSolo()?'dif':player.st.drs?'drs':'reb';D.classList.toggle('sdrs',DSH.aid!=='drs');D.classList.toggle('dif',DSH.aid==='dif');
- $('#dAid').textContent=DSH.aid==='drs'?'DRS':DSH.aid==='reb'?L({es:'Rebufo',en:'Slipstream',pt:'Vácuo'}):L({es:'Diferencia',en:'Delta',pt:'Diferença'});$('#dDif').textContent='';
- $('#dUl').textContent=L({es:'Última',en:'Last',pt:'Última'});$('#dMe').textContent=L({es:'Mejor',en:'Best',pt:'Melhor'});
+ $('#dAid').textContent=DSH.aid==='drs'?'DRS':DSH.aid==='reb'?L({es:'Rebufo',en:'Slipstream',pt:'Vácuo',it:'Scia',fr:'Aspiration',de:'Windschatten'}):L({es:'Diferencia',en:'Delta',pt:'Diferença',it:'Distacco',fr:'Écart',de:'Delta'});$('#dDif').textContent='';
+ $('#dUl').textContent=L({es:'Última',en:'Last',pt:'Última',it:'Ultimo',fr:'Dernier',de:'Letzte'});$('#dMe').textContent=L({es:'Mejor',en:'Best',pt:'Melhor',it:'Migliore',fr:'Meilleur',de:'Beste'});
  DSH.dl=NaN;DSH.dk='?';DSH.n=-1;DSH.sg='?';DSH.gp=-1;DSH.dm='';HD.ty='';dashFit(1)}
 // neumáticos: compuesto, porcentaje que queda y barra
-function dashTy(T,l,st,cold){const e=$('#hCmp');e.textContent=l;e.style.borderColor=T.c;$('#hCmpN').textContent=cold?L({es:'Fríos',en:'Cold',pt:'Frios'}):LANG==='en'?T.sn||T.en:T.s||T[LANG]||T.n;
+function dashTy(T,l,st,cold){const e=$('#hCmp');e.textContent=l;e.style.borderColor=T.c;$('#hCmpN').textContent=cold?L({es:'Fríos',en:'Cold',pt:'Frios',it:'Fredde',fr:'Froids',de:'Kalt'}):tyS(T);
  $('#hTyreT').textContent=st+'%';$('#dash').classList.toggle('cold',cold);$('#dash').classList.toggle('tw1',st<=35&&st>12);$('#dash').classList.toggle('tw2',st<=12);
  const g=$('#dRg'),b=$('#hTyre');if(g){g.style.stroke=T.c;g.setAttribute('stroke-dasharray',(DSH.rg*st/100).toFixed(1)+' 99')}if(b){b.setAttribute('width',(118*st/100).toFixed(1));$('#dMt').setAttribute('transform',`translate(${(DSH.xt+118*st/100).toFixed(1)} 0)`)}}
 // auto de adelante en la pista, sea de tu vuelta o rezagado: metros hasta él
@@ -74,7 +74,7 @@ function dashTick(dt){const H=DSH,k=player,en=CATS[k.ci].en,now=performance.now(
  // luces: mismo tramo del motor que las del volante. En el corte titilan todas
  const n=Math.round(clamp(g?(r-.78)/.18:(r-.4)/.58,0,1)*13);if(n!==H.n){const a=H.n<0?0:Math.min(n,H.n),b=H.n<0?13:Math.max(n,H.n);for(let i=a;i<b;i++)H.L[i].classList.toggle('on',i<n);H.n=n}
  const c=(n>=13||k.lim)&&now%140>=70?'cut':'',z=k.lim?'lim':g&&r>.94&&k.thr>.3?'sh':'';if(HD.dc!==c){HD.dc=c;$('#dDy').setAttribute('class',c)}if(HD.dz!==z){HD.dz=z;$('#dSh').setAttribute('class',z)}
- if((H.rt-=dt)<=0){H.rt=.1;const v=String(Math.round(k.rpm/100)*100);setT('#hRpm',v.length>3?v.slice(0,-3)+(LANG==='en'?',':'.')+v.slice(-3):v)}
+ if((H.rt-=dt)<=0){H.rt=.1;const v=String(Math.round(k.rpm/100)*100);setT('#hRpm',v.length>3?v.slice(0,-3)+(LANG==='en'?',':LANG==='fr'?'\u00a0':'.')+v.slice(-3):v)}
  if((H.t-=dt)<=0){H.t=.1;let a=0,b=0,cl='',tx='',ec='';
   if(dif){if(isFinite(H.dl)){const q=Math.min(7,Math.round(Math.abs(H.dl)*7));if(H.dl<0){a=8;b=8+q}else{a=7-q;b=7}cl=H.dl<0?'g':'r';ec=cl;tx=(H.dl<0?'−':'+')+decT(Math.abs(H.dl),2)}}
   else{const F=k.T.type==='f',d=dashGap(),lim=H.aid==='drs'?Math.max(20,k.vf):F?45:18,q=clamp((1-d/(lim*3))*DCN,0,DCN),off=H.aid==='drs'&&CLI.sd,on=H.aid==='drs'?k.drsAv||k.drsOn:k.draft>0;

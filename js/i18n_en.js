@@ -1,6 +1,27 @@
 'use strict';
 /* English. Frases exactas en I18N.en; frases con números o nombres en I18R.en. */
 I18N.en={
+'Cámara lejana':'Far camera',
+'Cámara cercana':'Near camera',
+'Cámara de cabina':'Cockpit camera',
+'Cámara de capó':'Hood camera',
+'Cámara alta':'High camera',
+'Fin de la sesión':'End of session',
+'Vuelta anulada: te saliste de la pista':'Lap deleted: you left the track',
+'Clasif.':'Quali',
+'Sin tiempo':'No time',
+'Frenada':'Braking',
+'Fantasma':'Ghost',
+'Guardado':'Saved',
+'Color':'Color',
+'Tu piloto':'Your driver',
+'Datos del piloto':'Driver details',
+'Radio del equipo':'Team radio',
+'Sectores':'Sectors',
+'No hay países con ese nombre.':'No countries match that name.',
+'Termina la sesión con el mejor tiempo que marcaste.':'Ends the session with your best time so far.',
+'En el modo historia, antes de cada carrera hay una clasificación con el formato real de la categoría: cronometrada en karting, sesión única en F4, Regional, F3 y F2, y Q1, Q2 y Q3 con eliminación en Fórmula Mundial. Tu tiempo define dónde largás. Sin clasificación, largás según la dificultad.':'In story mode there is a qualifying session before every race, in the category’s real format: timed laps in karting, a single session in F4, Regional, F3 and F2, and Q1, Q2 and Q3 with eliminations in World Formula. Your time decides where you start. With qualifying off, your grid slot depends on the difficulty.',
+'En contrarreloj y clasificación corre con vos una copia transparente de tu mejor vuelta en ese circuito y esa categoría. Se guarda en el teléfono.':'In time trial and qualifying, a transparent copy of your best lap on that track and in that category races with you. It is stored on your phone.',
 // menú y pantallas
 'Clima':'Weather','Según el lugar':'By venue','Todo seco':'Fully dry','Arranca seco':'Starts dry','Arranca mojado':'Starts wet','Seco':'Dry','Cambiante':'Changeable','Camb.':'Mixed','Lluvia':'Rain',
 'Rise GP se juega con el celular en horizontal.':'Rise GP is played with the phone sideways.',
@@ -118,7 +139,7 @@ I18N.en={
 'Franja':'Stripe','Visor':'Visor','Color del buzo':'Suit color','Nombre, país y número':'Name, country and number','Colores, franja y visor':'Colors, stripe and visor','Buscar país':'Search country','Cambios sin guardar':'Unsaved changes',
 'Hay cambios sin guardar. Tocá Volver otra vez para descartarlos.':'There are unsaved changes. Tap Back again to discard them.',
 // atajos
-'Elegir':'Select','Entrar':'Enter','Confirmar':'Confirm','Pestaña':'Tab','Cambiar':'Change','Opción':'Option',
+'Elegido':'Selected','Auto anterior':'Previous car','Auto siguiente':'Next car','Elegir':'Select','Entrar':'Enter','Confirmar':'Confirm','Pestaña':'Tab','Cambiar':'Change','Opción':'Option',
 // ajustes
 'Manejo':'Driving','Controles':'Controls','Pantalla':'Display','Sonido':'Sound','Categorías':'Categories','Auto':'Car','Dificultad, carrera y ayudas':'Difficulty, race and assists','Dirección, sensibilidad y vibración':'Steering, sensitivity and vibration','Idioma, cámara, HUD y gráficos':'Language, camera, HUD and graphics','Motor, efectos, ambiente y música':'Engine, effects, ambience and music','Partida, comentarios y créditos':'Save, feedback and credits','Mejoras y pintura de tus autos':'Upgrades and paint for your cars','Modos':'Modes','Contra la IA':'Against the AI','Carrera con amigos':'Race with friends','Campeonato con amigos':'Friends championship','Próximamente':'Coming soon','Carrera, contrarreloj, práctica o desafío':'Race, time trial, practice or challenge','Una carrera entre amigos':'One race among friends','Fechas y puntos entre amigos':'Rounds and points among friends',
 'Dificultad':'Difficulty','Duración de carrera':'Race length','Acelerador automático':'Auto throttle','Asistencia de dirección':'Steering assist',
@@ -197,6 +218,13 @@ I18N.en={
 'Vas directo a la sesión que ibas a largar. El tutorial se repite desde Ajustes, en Controles.':'Straight to the session you were about to start. You can repeat the tutorial from Settings, under Controls.',
 };
 I18R.en=[
+ [/^Récord de pista (\d.+)$/,'Track record $1'],
+ [/^Vuelta más rápida de la carrera (\d.+)$/,'Fastest lap of the race $1'],
+ [/^Vuelta más rápida: (.+)$/,'Fastest lap: $1'],
+ [/^Tu mejor vuelta (\d.+)$/,'Your best lap $1'],
+ [/^Vuelta (\d+:\d.+)$/,'Lap $1'],
+ [/^Mejor (\d.+)$/,'Best $1'],
+ [/^Récord (\d.+)$/,'Record $1'],
  [/^Tutorial, (.+)$/,(m,a)=>'Tutorial, '+tr(a)],
  [/^(\d+) de (\d+)$/,'$1 of $2'],
  [/^Vuelta (\d+) de (\d+)$/,'Lap $1 of $2'],
@@ -217,4 +245,5 @@ I18R.en=[
  [/^Campeonato de (.+)$/,(m,a)=>'Championship: '+tr(a)],
  [/^Instalar por (.+)$/,'Install for $1'],
  [/^(\d+) x1000 rpm$/,'$1 x1000 rpm'],
+ [/^Mónaco, (.+)$/,(m,a)=>'Monaco, '+tr(a)],
 ];

@@ -107,11 +107,13 @@ function rueVeloM(tex,n){const m=new THREE.MeshStandardMaterial({color:0xffffff,
  m.customProgramCacheKey=()=>'velorueda';return m}
 // ruedas livianas fuera de Ultra: el mismo material de los autos, con el cambio de rayos a superficie barrida
 const RUEC='#include <begin_vertex>\n {bool rq='+RUEV+'>.045;if(aR>.5&&rq!=(aR>1.5))transformed*=0.;}';
-function rueVcM(){if(RUE.vc)return RUE.vc;const m=RUE.vc=vcMat.clone();m.name='vcRueda';m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('void main() {','attribute float aR;\nvoid main() {').replace('#include <begin_vertex>',RUEC)};m.customProgramCacheKey=()=>'vcrueda';return m}
+// con el sol muy bajo la banda lo recibe de frente: la goma gastada es áspera y devuelve bastante menos luz que un cuerpo liso. RUEK baja la luz directa que toma (1 = nada)
+const RUEK={value:1},RUEL='#include <lights_fragment_end>\n {float rk=GOK?uRk:1.;reflectedLight.directDiffuse*=rk;reflectedLight.directSpecular*=rk;}',rueLuz=(sh,c='true')=>{sh.uniforms.uRk=RUEK;sh.fragmentShader='uniform float uRk;\n'+sh.fragmentShader.replace('#include <lights_fragment_end>',RUEL.replace('GOK',c))};
+function rueVcM(){if(RUE.vc)return RUE.vc;const m=RUE.vc=vcMat.clone();m.name='vcRueda';m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('void main() {','attribute float aR;\nvoid main() {').replace('#include <begin_vertex>',RUEC);rueLuz(sh,'max(vColor.r,max(vColor.g,vColor.b))<.06')};m.customProgramCacheKey=()=>'vcrueda';return m}
 // goma fuera de Ultra (auto del jugador): sin textura, con manchas suaves que giran y se funden
 function rueGomaM(){if(RUE.go)return RUE.go;const b=GBASE.rubber,m=RUE.go=new THREE.MeshStandardMaterial({color:b[0],roughness:b[1],metalness:0,vertexColors:true,envMapIntensity:b[3]??1});m.name='gomaRueda';m.onBeforeCompile=sh=>{
   sh.vertexShader=sh.vertexShader.replace('void main() {',RUEH+'varying vec3 vOp;varying vec4 vArm;\nvoid main() {vOp=position;{float g='+RUEV+';vArm=vec4(rH(g),rH(2.*g),rH(3.*g),rH(5.*g));}');
-  sh.fragmentShader=sh.fragmentShader.replace('void main() {',RUEM+'varying vec3 vOp;varying vec4 vArm;\nvoid main() {').replace('#include <color_fragment>','#include <color_fragment>\n{float a=atan(vOp.z,vOp.y)*.15915494,w=vOp.x*9.;diffuseColor.rgb*=1.12+.34*rM(a,w,vArm)+.10*sin(w*23.)*sin(w*7.3+1.);}')};
+  sh.fragmentShader=sh.fragmentShader.replace('void main() {',RUEM+'varying vec3 vOp;varying vec4 vArm;\nvoid main() {').replace('#include <color_fragment>','#include <color_fragment>\n{float a=atan(vOp.z,vOp.y)*.15915494,w=vOp.x*9.;diffuseColor.rgb*=1.12+.34*rM(a,w,vArm)+.10*sin(w*23.)*sin(w*7.3+1.);}');rueLuz(sh)};
  m.customProgramCacheKey=()=>'gomarueda';return m}
 // texto del flanco de afuera
 function rueTxtM(){if(RUE.tx)return RUE.tx;const m=RUE.tx=gmat('tyreTxt').clone();m.name='textoRueda';m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('void main() {','varying float vGir;\nvoid main() {vGir='+RUEV+';');
@@ -150,9 +152,9 @@ function rueTick(k,dt,sa){const m=k.m,T=m.T,Rr=k.rue||(k.rue={a:[0,0,0,0],w:[0,0
   const v=k.vf,vl=k.vx*Math.cos(k.h)-k.vz*Math.sin(k.h),ag=cliAgK(k);
   // bloqueo: dura un instante, como cuando el piloto suelta un poco y vuelve a apretar. En las fórmulas aparece al final de la frenada, cuando ya no hay
   // carga aerodinámica que apriete las gomas; cede primero la de adentro de la curva, que va descargada. No pasa en todas las frenadas: más con lluvia o doblando
-  if(Rr.lt>0){Rr.lt-=dt;if(!(k.brkIn>.3)||k.off)Rr.lt=Math.min(Rr.lt,.05)}else if(Rr.lc>0)Rr.lc-=dt;
+  if(Rr.lt>0){Rr.lt-=dt;if(!(k.brkIn>.3)||k.off&&!k.asf)Rr.lt=Math.min(Rr.lt,.05)}else if(Rr.lc>0)Rr.lc-=dt;
   if(k.lock){if(Rr.nb>.5)Rr.pl=Math.random()<(k===player?.35:.1)+.25*ag;Rr.nb=0}else Rr.nb+=dt;
-  if(k.lock&&!k.off&&Rr.lt<=0&&Rr.lc<=0&&(kt||v<46+20*ag)&&(Rr.pl||Math.abs(k.steer)>.22&&Math.random()<dt*(k===player?1.6:.5))){Rr.pl=false;Rr.lt=(ej?.14:.24)+Math.random()*.34;Rr.lc=1.2+Math.random()*1.6;Rr.ls=Math.abs(k.steer)>.08?(k.steer>0?1:0):Math.random()<.5?0:1}
+  if(k.lock&&(!k.off||k.asf)&&Rr.lt<=0&&Rr.lc<=0&&(kt||v<46+20*ag)&&(Rr.pl||Math.abs(k.steer)>.22&&Math.random()<dt*(k===player?1.6:.5))){Rr.pl=false;Rr.lt=(ej?.14:.24)+Math.random()*.34;Rr.lc=1.2+Math.random()*1.6;Rr.ls=Math.abs(k.steer)>.08?(k.steer>0?1:0):Math.random()<.5?0:1}
   const tr=Rr.lt>0;
   // tracción: metros por segundo que la goma motriz gira de más
   const x=state==='countdown'||k.pitPh||!(k.thr>.3)?0:(k.thr-.3)/.7*(kt?1.5:5.5)*Math.max(0,1-Math.abs(v)/(kt?9:26))*(1+1.3*ag);Rr.sp+=(x-Rr.sp)*(1-Math.exp(-dt/(x>Rr.sp?.09:.16)));

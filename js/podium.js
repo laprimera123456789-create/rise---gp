@@ -243,7 +243,7 @@ function podAim(f,t){const i=POD.f.indexOf(f),T=POD.f.length>2&&i===0?POD.f[1+(M
 function podUpdate(dt){if(!POD.on)return;POD.t+=dt;const t=POD.t,B=POD.B,L=POD.L,R=POD.R;
  const ph=t<POD_T[0]?0:t<POD_T[1]?1:t<POD_T[2]?2:t<POD.end?4:3;
  podFigs(t,ph,dt);
- if(ph===4&&!POD.cb){POD.cb=1;const y=2025+S.car.season;$('#podN').innerHTML=`<span class="ch"><em>${LANG==='en'?'Champion':PTB?'Campeão':'Campeón'} ${y}</em>${esc(tr(CATS[RC.ci].n))}</span>`;snd('cheer')}
+ if(ph===4&&!POD.cb){POD.cb=1;const y=2025+S.car.season;$('#podN').innerHTML=`<span class="ch"><em>${L({es:'Campeón',en:'Champion',pt:'Campeão',it:'Titolo',fr:'Titre',de:'Titel'})} ${y}</em>${esc(tr(CATS[RC.ci].n))}</span>`;snd('cheer')}
  // cámara: plano general que se acerca, cambio de lado al trofeo y cerrado al champagne
  // [desde, hasta, cámara al empezar y al terminar (fondo, alto, costado), punto que mira (alto, costado)]
  const xm=POD.f.find(f=>f.me)||POD.f[0],xo=xm?xm.o.position.clone().sub(B).dot(R):0,ys=xm?xm.o.position.y-POD.Y0:1.2,T1=POD_T[0]+1.75,T2=POD_T[1]+2.35,sd=POD.sd=POD.sd||(rnd()<.5?-1:1),

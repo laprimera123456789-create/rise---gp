@@ -7,16 +7,16 @@ let karts=[],player=null,state='load',RC=null,raceT=0,cdT=0,endT=0,shake=0,laps=
 function applyQualityLive(full=true){applyQuality();
  if(full&&trk&&trk.qk!==trkQK()){const ln=!!(trk.lineMesh&&trk.lineMesh.visible);buildTrack(trk.ti,trk.tod);if(player){paintLine(player.st);trk.lineMesh.visible=ln}
   if(state==='countdown'&&lastLight>=1&&lastLight<=3)setGantry(lastLight,false)}
- for(const k of karts)vehQuality(k.m);if(typeof HG!=='undefined'&&HG.pk)for(const m of Object.values(HG.pk))vehQuality(m);if(typeof STU!=='undefined'&&STU.sc)stuRefl()}
+ for(const k of karts)vehQuality(k.m);if(typeof HG!=='undefined'&&HG.pk)for(const m of Object.values(HG.pk))vehQuality(m);if(typeof HG!=='undefined'&&HG.g)hgCal();if(typeof STU!=='undefined'&&STU.sc)stuRefl()}
 function clearKarts(){cliCero();tmClear();if(window.crewClear)crewClear();if(window.festClear)festClear();if(window.debClear)debClear();karts.forEach(k=>{scene.remove(k.m.g);disposeVehicle(k.m)});karts=[];player=null}
 function addKart(slot,o){const gp=gridPos(slot),m=makeVehicle(o.ci,o.c1,o.c2,o.num,o.seed,!!o.ai,o.ai?null:(PILD||S.pilot));scene.add(m.g);
  const en=CATS[o.ci].en,k={m,T:m.T,ci:o.ci,x:gp.x,z:gp.z,h:gp.h,vx:0,vz:0,vf:0,steer:0,idx:gp.i,d:0,lap:0,cp:true,prog:gp.i,prog0:gp.i,fin:false,ft:0,best:Infinity,ls:0,
   draft:0,slip:0,rb:1,dmg:0,dmgT:-9,dmgS:1,st:o.st,cc:o.cc||'',name:o.n,short:o.sh,color:o.c1,ai:o.ai,id:o.id,tm:o.tm,bx:0,wrongT:0,off:false,kerb:false,gv:false,rpm:en.idle,load:0,gear:1,cut:0,thr:0,brkIn:0,pthr:0,lock:false,drsOn:false,pit:0,pvf:0,dnf:false,tw:0,pitPh:0,pitReq:false,pitDone:false,pitT:0,tc:1,tu:0,tt:.7,used:[1],nextT:2,tcl:0,tq:1,shReq:0,lim:false,san:[],pnT:0,anc:CATS[o.ci].car?CATS[o.ci].car.Wd:1.2,eje:CATS[o.ci].car?CATS[o.ci].car.wb:1.05};
- dmReset(k);k.vt=vtFor(o.st,o.ai?DIF().bf:.8);k.idx=locate(k);karts.push(k);syncKart(k,0);return k}
+ dmReset(k);k.vt=vtFor(o.st,o.ai?DIF().bf:.8);k.idx=locate(k);karts.push(k);chpSale(k);syncKart(k,0);return k}
 function locate(k){const N=trk.N;let bi=k.idx,bd=1e12;for(let o=-15;o<=30;o++){const i=(k.idx+o+N)%N,dx=k.x-trk.px[i],dz=k.z-trk.pz[i],d=dx*dx+dz*dz;if(d<bd){bd=d;bi=i}}
- k.d=(k.x-trk.px[bi])*trk.nx[bi]+(k.z-trk.pz[bi])*trk.nz[bi];const ad=Math.abs(k.d);k.kerb=!!trk.kerb[bi]&&ad>trk.kin&&ad<trk.kout&&!(trk.kpx[bi]&&k.d*trk.pit.s>0);k.off=ad>trk.W/2+.5&&!k.kerb;k.gv=k.off&&ad>trk.kout&&trk.gravel[bi]===Math.sign(k.d);if(k.pitPh){k.off=k.gv=k.kerb=false}else if(k.off&&trk.pit&&k.d*trk.pit.s>0){const P=trk.pit,r=P.road(bi),core=bi>=trk.N-P.n||bi<P.nf;if(r&&ad<r-.3&&(!core||ad>P.wo+.4))k.off=k.gv=false}return bi}
+ k.d=(k.x-trk.px[bi])*trk.nx[bi]+(k.z-trk.pz[bi])*trk.nz[bi];const ad=Math.abs(k.d);k.kerb=!!trk.kerb[bi]&&ad>trk.kin&&ad<trk.kout&&!(trk.kpx[bi]&&k.d*trk.pit.s>0);k.off=ad>trk.W/2+.5&&!k.kerb;const eq=k.d>0?0:1;k.gv=k.off&&ad>trk.esc.g0[eq][bi]&&ad<trk.esc.g1[eq][bi]+.4;/* asfalto de escapatoria: afuera, pero frena y agarra */k.asf=k.off&&!k.gv&&ad<trk.esc.a[eq][bi];if(k.pitPh){k.off=k.gv=k.asf=k.kerb=false}else if(k.off&&trk.pit&&k.d*trk.pit.s>0){const P=trk.pit,r=P.road(bi),core=bi>=trk.N-P.n||bi<P.nf;if(r&&ad<r-.3&&(!core||ad>P.wo+.4))k.off=k.gv=k.asf=false}return bi}
 function stepKart(k,dt,inp){
- const st=k.st,isK=st.type==='kart',sp0=Math.abs(k.vf),gk=tyG(k)*(k.dmG||1),lat=latOf(st,sp0)*(k.gv?.35:k.off?.5:1)*gk;
+ const st=k.st,isK=st.type==='kart',sp0=Math.abs(k.vf),gk=tyG(k)*(k.dmG||1),lat=latOf(st,sp0)*(k.gv?.35:k.asf?.82:k.off?.5:1)*gk;
  {const up=Math.abs(inp.steer)>Math.abs(k.steer)||inp.steer*k.steer<0;const isteer=clamp(inp.steer+(k.dmP||0)*Math.min(1,sp0/8),-1,1);k.steer+=(isteer-k.steer)*Math.min(1,dt*(up?(isK?15:12):(isK?11:9)))}
  let fx=Math.sin(k.h),fz=Math.cos(k.h),vf=k.vx*fx+k.vz*fz;const sp=Math.abs(vf);
  // frenar con el volante girado (trail braking) carga el tren delantero y el auto rota un poco más: premia frenar tarde y soltar progresivo
@@ -28,17 +28,17 @@ function stepKart(k,dt,inp){
  if(k===player&&!SIM&&!AUTOP&&S.set.assist&&k.relT>.45&&!k.off&&!k.pitPh&&sp>4){const N=trk.N,i=k.idx;let cv=0;for(let o=-2;o<=Math.round(30/trk.ds);o+=2)cv=Math.max(cv,Math.abs(trk.kl[(i+o+N)%N]));
   if(cv<.0035){const j=(i+3)%N,th=Math.atan2(trk.px[j]-trk.px[i],trk.pz[j]-trk.pz[i]);let d=th-k.h;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;if(Math.abs(d)<.2)k.h+=d*Math.min(1,dt*1.5)}}
  fx=Math.sin(k.h);fz=Math.cos(k.h);const rx=fz,rz=-fx;vf=k.vx*fx+k.vz*fz;let vl=k.vx*rx+k.vz*rz;
- const vmax=vscCap(k,st.vmax*(k.gv?.4:k.off?(isK?.55:.45):1)*(k.draft>0?CATS[k.ci].reb||1.08:1)*(k.drsOn?1.055:1)*k.rb*(k.dmV||1)*(1-.03*CLI.ag));
+ const vmax=vscCap(k,st.vmax*(k.gv?.4:k.asf?.88:k.off?(isK?.55:.45):1)*(k.draft>0?CATS[k.ci].reb||1.08:1)*(k.drsOn?1.055:1)*k.rb*(k.dmV||1)*(1-.03*CLI.ag));
  let thr=inp.thr*k.tq,brk=inp.brk;if(k.cut>0){thr=0;k.cut-=dt}
  if(brk>0){if(vf>.3)vf-=brkOf(st,sp)*brk*dt*gk;else if(brk>.5)vf=Math.max(-5,vf-5*dt)}
  else if(thr>0&&vf<vmax)vf+=accOf(st,Math.max(0,vf),vmax)*thr*(vf<0?2:1)*cliTr(k,sp,gk)*dt;
  if(vf>vmax)vf-=(vf-vmax)*1.2*dt;
- vf-=vf*(k.gv?1.9:k.off?.7:0)*dt;
+ vf-=vf*(k.gv?1.9:k.asf?.1:k.off?.7:0)*dt;
  if(thr<.05&&brk<.05)vf-=Math.sign(vf)*Math.min(Math.abs(vf),(isK?1.3:1.4+.0009*vf*vf)*dt);
- if(k.slT>0){k.slT-=dt;const d=vl*(1-Math.exp(-(k.off?3.5:11)*dt)),m=lat*.85*dt;vl-=Math.abs(d)>m?Math.sign(d)*m:d}else vl*=Math.exp(-(k.off?3.5:11-4.5*cliAgK(k))*dt);k.slip=Math.abs(vl);k.lock=brk>.85&&sp>9&&!S.set.abs;
+ if(k.slT>0){k.slT-=dt;const d=vl*(1-Math.exp(-(k.asf?8:k.off?3.5:11)*dt)),m=lat*.85*dt;vl-=Math.abs(d)>m?Math.sign(d)*m:d}else vl*=Math.exp(-(k.asf?8-3*cliAgK(k):k.off?3.5:11-4.5*cliAgK(k))*dt);k.slip=Math.abs(vl);k.lock=brk>.85&&sp>9&&!S.set.abs;
  k.vx=fx*vf+rx*vl;k.vz=fz*vf+rz*vl;k.vf=vf;k.x+=k.vx*dt;k.z+=k.vz*dt;k.thr=thr;k.brkIn=brk
  // háptica: pianos, pasto y bloqueo se sienten en la mano (pulsos cortos y espaciados: informan sin cansar)
- if(k===player&&!SIM&&!AUTOP&&sp>6){const t=performance.now(),[per,ms]=k.lock&&(!k.rue||k.rue.lt>0)?[70,9]:k.gv?[95,16]:k.off?[120,11]:k.kerb?[75,7]:[0,0];if(per&&t-(k.hapT||0)>per*(1.4-Math.min(.6,sp/60))){k.hapT=t;vib(ms)}}}
+ if(k===player&&!SIM&&!AUTOP&&sp>6){const t=performance.now(),[per,ms]=k.lock&&(!k.rue||k.rue.lt>0)?[70,9]:k.gv?[95,16]:k.off&&!k.asf?[120,11]:k.kerb?[75,7]:[0,0];if(per&&t-(k.hapT||0)>per*(1.4-Math.min(.6,sp/60))){k.hapT=t;vib(ms)}}}
 // motor: rpm según velocidad, embrague centrífugo (karting) o caja secuencial (monoplazas)
 // karting: transmisión directa, las rpm son proporcionales a la velocidad; abajo patina el embrague y el motor se queda en su régimen hasta que la rueda lo alcanza
 function updEngine(k,dt){const en=CATS[k.ci].en,v=Math.max(0,k.vf),vm=k.st.vmax;let rpm;
@@ -187,8 +187,8 @@ function onLap(k){
  if(RC.pit&&!k.pitDone&&!k.pitReq&&k.ai&&k!==player&&k.lap>=k.ai.pitLap&&!cliEspera(k))k.pitReq=true;
  if(k.ai&&k!==player&&state==='race'&&!k.fin&&!k.ai.mP&&RC.mode!=='quali'&&RC.mode!=='prac'&&RC.mode!=='tt'&&rnd()<Math.max(.004,FORM.mis+(1-k.ai.skill)*FORM.mk)*DIF().er)k.ai.mP=k.prog+(.15+rnd()*.8)*trk.N;
  k.ls=raceT;k.tlInv=false;if(k===player){curTrace=new Float32Array(trk.N).fill(NaN);tmLapStart()}
- if(k.lap>laps&&!k.fin){if(k===player)comCierra();const go=RC.pit&&tyPen(k);if(go)penPon(k,{t:'go',s:20,lap:laps});k.fin=true;k.ft=raceT+penDe(k);if(go){if(k===player&&!SIM)setTimeout(()=>flash(L({es:'No usaste dos compuestos: 20 s de penalización',en:'You did not use two compounds: 20 s penalty',pt:'Você não usou dois compostos: 20 s de punição'}),2600,true),2700)}if(k===player){state='done';endT=3.4;if(!SIM){flash(RC.mode==='quali'?'Fin de la sesión':'Bandera a cuadros',2600,true);snd('flag');snd('cheer');$('#ctl').classList.remove('on')}player.ai={off:0,tOff:0,skill:.8};ganStart()}}
- else if(k===player&&k.lap===laps&&laps>1&&!SIM)setTimeout(()=>{if(state==='race')flash(RC.pit&&tyPen(k)&&!k.pitReq?L({es:'Última vuelta: te falta parar y cambiar de compuesto',en:'Last lap: you still have to pit and change compound',pt:'Última volta: falta parar e trocar de composto'}):'Última vuelta',1800,true)},1900)}
+ if(k.lap>laps&&!k.fin){if(k===player)comCierra();const go=RC.pit&&tyPen(k);if(go)penPon(k,{t:'go',s:20,lap:laps});k.fin=true;k.ft=raceT+penDe(k);if(go){if(k===player&&!SIM)setTimeout(()=>flash(L({es:'No usaste dos compuestos: 20 s de penalización',en:'You did not use two compounds: 20 s penalty',pt:'Você não usou dois compostos: 20 s de punição',it:'Non hai usato due mescole: 20 s di penalità',fr:'Tu n’as pas utilisé deux gommes : 20 s de pénalité',de:'Du hast keine zwei Mischungen benutzt: 20 s Strafe'}),2600,true),2700)}if(k===player){state='done';endT=3.4;if(!SIM){flash(RC.mode==='quali'?'Fin de la sesión':'Bandera a cuadros',2600,true);snd('flag');snd('cheer');$('#ctl').classList.remove('on')}player.ai={off:0,tOff:0,skill:.8};ganStart()}}
+ else if(k===player&&k.lap===laps&&laps>1&&!SIM)setTimeout(()=>{if(state==='race')flash(RC.pit&&tyPen(k)&&!k.pitReq?L({es:'Última vuelta: te falta parar y cambiar de compuesto',en:'Last lap: you still have to pit and change compound',pt:'Última volta: falta parar e trocar de composto',it:'Ultimo giro: devi ancora fermarti e cambiare mescola',fr:'Dernier tour : tu dois encore t’arrêter et changer de gomme',de:'Letzte Runde: Du musst noch an die Box und die Mischung wechseln'}):'Última vuelta',1800,true)},1900)}
 /* ================= boxes (Fórmula Mundial) =================
    Calle de boxes paralela a la recta principal (plano y recorridos en boxes.js). La entrada, la detención y la salida las maneja el auto
    solo, con limitador a 80 km/h; la parada cambia los cuatro neumáticos. Es obligatoria: sin parar, 20 s de penalización. */
@@ -201,7 +201,7 @@ function pitArm(k){const p=trk.pit,N=trk.N,ds=trk.ds,i=k.idx,L0=N-p.n,a=L0-Math.
  if(k===player&&!SIM&&!AUTOP){const o=latOff(k),d=((L0-i)+N)%N*ds;
   if(d>0&&d<=260&&(o*p.s>trk.W*.15&&d>=60||d<=150&&d>=105||d<105&&o*p.s>p.wo-1.5))pitGo(k,o);return}
  if(i>=a&&i<=b&&pitFree(k)){k.pitPh=1;if(k===player&&!SIM){flash('Entrando a boxes',1300);updBoxB()}}}
-function pitGo(k,o){k.pitPh=1;k.pitO0=o;k.pitI0=k.idx;clearTimeout(pitToggle.t);k.tyOk=1;flash(L({es:'Entrando a boxes: el auto va solo',en:'Entering the pits: the car drives itself',pt:'Entrando nos boxes: o carro vai sozinho'}),1500);updBoxB();updTyreSel()}
+function pitGo(k,o){k.pitPh=1;k.pitO0=o;k.pitI0=k.idx;clearTimeout(pitToggle.t);k.tyOk=1;flash(L({es:'Entrando a boxes: el auto va solo',en:'Entering the pits: the car drives itself',pt:'Entrando nos boxes: o carro vai sozinho',it:'Ingresso ai box: la macchina guida da sola',fr:'Entrée aux stands : la voiture roule toute seule',de:'Boxeneinfahrt: Das Auto fährt von selbst'}),1500);updBoxB();updTyreSel()}
 // (ya no se usa: sin pedir la parada, la entrada a boxes está cerrada; ver wallContact)
 function pitAuto(k){const p=trk.pit;if(!p||SIM||AUTOP)return;const N=trk.N,i=k.idx;if(!(i>=N-p.n-p.en&&i<N-p.n))return;const o=latOff(k);if(o*p.s<Math.max(p.sep(i)+1.1,trk.W/2+1.4))return;
  if(!RC.pit&&!RC.box)return;k.pitReq=true;if(RC.pit)k.nextT=tyPick(k);pitGo(k,o)}
@@ -220,7 +220,7 @@ function pitStop(k){k.pitPh=3;const ai=k.ai&&k!==player;if(CLI.on&&RC.pit&&ai){c
 function pitInput(k){const p=trk.pit,N=trk.N,ds=trk.ds,i=k.idx,v=Math.max(0,k.vf),inL=i>=N-p.n||i<p.nf;let vt=PITV;k.plm=1e3;k.vtl=pitGap(k);
  if(k.pitPh===1){if(inL){
    // no llegó a cruzarse antes del muro: sigue por la pista y para en la vuelta siguiente
-   if(latOff(k)*p.s<p.wo+1.1){k.pitPh=0;k.pitI0=null;if(k===player&&!SIM){updBoxB();flash(L({es:'Te pasaste la entrada: parás en la próxima vuelta',en:'You missed the entry: you will stop next lap',pt:'Você passou da entrada: para na próxima volta'}),1800,true)}return k.ai?aiInput(k):{steer:0,thr:0,brk:0}}
+   if(latOff(k)*p.s<p.wo+1.1){k.pitPh=0;k.pitI0=null;if(k===player&&!SIM){updBoxB();flash(L({es:'Te pasaste la entrada: parás en la próxima vuelta',en:'You missed the entry: you will stop next lap',pt:'Você passou da entrada: para na próxima volta',it:'Hai mancato l’ingresso: ti fermi al prossimo giro',fr:'Tu as raté l’entrée : tu t’arrêteras au prochain tour',de:'Einfahrt verpasst: Stopp in der nächsten Runde'}),1800,true)}return k.ai?aiInput(k):{steer:0,thr:0,brk:0}}
    k.pitPh=2;k.pk=0;k.px=0;k.hold=k.wt=0}else{const d=((N-p.n-i)+N)%N*ds;vt=Math.min(k.vt[i],Math.sqrt(PITV*PITV+2*brkOf(k.st,v)*.75*Math.max(0,d-8)));
    // con otro al lado, del lado de boxes, se le tiraba encima: iban pegados y se pasaba la entrada. Le deja lugar (plm, ver pitTope), afloja y se cruza por detrás
    const l0=latOff(k)*p.s;for(const o of karts){if(o===k||o.dnf||o.pitPh>1)continue;const x=o.x-k.x,z=o.z-k.z;if(x*x+z*z>90)continue;const l=x*trk.tx[i]+z*trk.tz[i],q=(x*trk.nx[i]+z*trk.nz[i])*p.s,m=(k.anc+o.anc)/2+.4;
@@ -228,7 +228,7 @@ function pitInput(k){const p=trk.pit,N=trk.N,ds=trk.ds,i=k.idx,v=Math.max(0,k.vf
  if(k.pitPh===2&&!k.pk&&boxD(k)<1)pitStop(k);
  if(k.pitPh===3){k.vx=k.vz=k.vf=0;if(k.pnT>0){k.pnT-=1/120;if(k.pnT<=0){k.pnT=0;if(k===player&&!SIM)pitSnd(k)}}else k.pitT-=1/120;if(k.pitT<=0&&!pitHold(k)){k.pitPh=4;k.pk=0;const rp=dmRepair(k),fx=rp.fx;if(RC.pit){k.tc=k===player?k.nextT:k.ai.nextT??2;k.tu=0;k.tw=0;k.tt=.5;k.tcl=0;k.used.push(k.tc);k.pitDone=true}k.pitReq=false;if(k===player&&!SIM){snd('pitgo');updBoxB();updTyreSel();updDmg()}}return{steer:0,thr:0,brk:1}}
  if(k.pk)return{steer:k.steer,thr:k.pk.out?1:0,brk:k.pk.out?0:.7};
- if(k.pitPh===4){if(!inL&&i>=p.nf){vt=k.vt[i];const man=k===player&&!SIM&&!AUTOP&&Math.abs(pitOff(k,i))<trk.W/2-1;if(man||i-p.nf>p.ex*.9||i>N/2){k.pitPh=0;k.pitI0=null;if(k===player&&!SIM){updBoxB();if(man)flash(L({es:'Pista libre: es tuyo',en:'Track clear: over to you',pt:'Pista livre: é seu'}),1200)}}}}
+ if(k.pitPh===4){if(!inL&&i>=p.nf){vt=k.vt[i];const man=k===player&&!SIM&&!AUTOP&&Math.abs(pitOff(k,i))<trk.W/2-1;if(man||i-p.nf>p.ex*.9||i>N/2){k.pitPh=0;k.pitI0=null;if(k===player&&!SIM){updBoxB();if(man)flash(L({es:'Pista libre: es tuyo',en:'Track clear: over to you',pt:'Pista livre: é seu',it:'Pista libera: tocca a te',fr:'Piste libre : à toi',de:'Strecke frei: Du bist dran'}),1200)}}}}
  vt=Math.min(vt,k.vtl);
  const j=(i+Math.round((6+v*.42)/ds))%N,o=pitTope(k,pitOff(k,j)),tx=trk.px[j]+trk.nx[j]*o,tz=trk.pz[j]+trk.nz[j]*o;
  let da=Math.atan2(tx-k.x,tz-k.z)-k.h;while(da>Math.PI)da-=2*Math.PI;while(da<-Math.PI)da+=2*Math.PI;
@@ -243,9 +243,11 @@ const DEB=[];let debG=null;
    g: agarre pico; life: fracción de la carrera hasta el escalón de degradación; warm: velocidad de calentamiento (1/s)
    Referencia: entre blando, medio y duro hay del orden de 0,5 s por compuesto en una vuelta de 90 s; el blando entra en
    temperatura en media vuelta y el duro necesita una vuelta entera. Reglamento: usar al menos dos compuestos secos. */
-const TYRES=[{l:'B',le:'S',n:'Blandos',en:'Softs',pt:'Macios',c:'#ff3b30',g:1.034,life:.44,warm:.13},{l:'M',le:'M',n:'Medios',en:'Mediums',pt:'Médios',c:'#ffd23a',g:1,life:.72,warm:.075},{l:'D',le:'H',n:'Duros',en:'Hards',pt:'Duros',c:'#f4f4f4',g:.972,life:1.1,warm:.042},
- {l:'I',le:'I',n:'Intermedias',en:'Intermediates',pt:'Intermediários',s:'Inter',sn:'Inters',c:'#27b34a',g:1,life:1,warm:.09},{l:'L',le:'W',n:'Lluvia',en:'Wets',pt:'Chuva',c:'#2f7bff',g:1,life:1.3,warm:.08}];
-const tyL=i=>LANG==='es'?TYRES[i].l:TYRES[i].le,tyN=(i,to)=>(to?L({es:'Salís con ',en:'Out on ',pt:'Você sai com '}):'')+(TYRES[i][LANG]||TYRES[i].n).toLowerCase().replace(/^./,c=>to?c:c.toUpperCase());
+const TYRES=[{l:'B',le:'S',n:'Blandos',en:'Softs',pt:'Macios',it:'Morbide',fr:'Tendres',de:'Softs',c:'#ff3b30',g:1.034,life:.44,warm:.13},{l:'M',le:'M',n:'Medios',en:'Mediums',pt:'Médios',it:'Medie',fr:'Mediums',de:'Mediums',c:'#ffd23a',g:1,life:.72,warm:.075},{l:'D',le:'H',n:'Duros',en:'Hards',pt:'Duros',it:'Dure',fr:'Durs',de:'Hards',c:'#f4f4f4',g:.972,life:1.1,warm:.042},
+ {l:'I',le:'I',n:'Intermedias',en:'Intermediates',pt:'Intermediários',it:'Intermedie',fr:'Intermédiaires',de:'Intermediates',s:'Inter',s_en:'Inters',s_de:'Inters',c:'#27b34a',g:1,life:1,warm:.09},{l:'L',le:'W',n:'Lluvia',en:'Wets',pt:'Chuva',it:'Da bagnato',fr:'Pneus pluie',de:'Regenreifen',s_it:'Pioggia',s_fr:'Pluie',s_de:'Regen',c:'#2f7bff',g:1,life:1.3,warm:.08}];
+const tyL=i=>LANG==='es'?TYRES[i].l:TYRES[i].le,tyN=(i,to)=>(to?L({es:'Salís con ',en:'Out on ',pt:'Você sai com ',it:'Esci con gomme ',fr:'Tu ressors en ',de:'Raus auf '}):'')+minL(TYRES[i][LANG]||TYRES[i].n).replace(/^./,c=>to?c:c.toUpperCase());
+// nombre corto del compuesto: entra en el botón de la parada y en el instrumento
+const tyS=T=>T['s_'+LANG]||T.s||T[LANG]||T.n;
 function tyG(k){const h=cliG(k);if(!RC||!RC.pit)return h;const T=TYRES[k.tc],w=k.tu/T.life;return h*T.g*(1-.035*Math.min(w,1)-.14*clamp((w-1)/.3,0,1))*(.93+.07*k.tt)}
 function tyPick(k){const w=cliGoma(k);return w>2?w:tySeca(k)}
 function tySeca(k){const left=Math.max(.05,1-(k.lap-1+Math.max(0,k.prog%trk.N)/trk.N)/laps);let best=k.tc===2?1:2;
@@ -265,34 +267,34 @@ function pitWin(){const el=$('#pitw');if(!el)return;const k=player,el0=state==='
  const r=refT(trk.T.id,CATS[RC.ci].id)||trk.L/45,v=trk.L/r,PL=pitLoss()+penPar(k);let pos=1,ah=null,ahd=1e9,bh=null,bhd=1e9;
  for(const o of karts){if(o===k||o.fin||o.dnf)continue;const dt=(k.prog-o.prog)*trk.ds/v;
   if(dt<PL){pos++;const g=PL-dt;if(g<ahd){ahd=g;ah=o}}else{const g=dt-PL;if(g<bhd){bhd=g;bh=o}}}
- const en=LANG==='en',nm=o=>o.short||o.name;let t=en?`Pit now: out P${pos}`:PTB?`Se parar agora: sai em ${pos}º`:`Si parás ahora: salís ${pos}º`;
- if(ah&&ahd<4)t+=en?`, ${dec(ahd)} s behind ${nm(ah)}`:`, a ${dec(ahd)} s de ${nm(ah)}`;else t+=en?', in clean air':PTB?', com pista livre':', con pista libre';
- if(bh&&bhd<1.2)t+=en?` (${nm(bh)} right behind)`:PTB?` (com ${nm(bh)} colado)`:` (con ${nm(bh)} encima)`;el.textContent=t}
+ const en=LANG==='en',nm=o=>o.short||o.name;let t=L({es:`Si parás ahora: salís ${pos}º`,en:`Pit now: out P${pos}`,pt:`Se parar agora: sai em ${pos}º`,it:`Se ti fermi ora: esci P${pos}`,fr:`Arrêt maintenant : tu ressors P${pos}`,de:`Stopp jetzt: zurück auf P${pos}`});
+ if(ah&&ahd<4)t+=L({es:`, a ${dec(ahd)} s de ${nm(ah)}`,en:`, ${dec(ahd)} s behind ${nm(ah)}`,pt:`, a ${dec(ahd)} s de ${nm(ah)}`,it:`, a ${dec(ahd)} s da ${nm(ah)}`,fr:`, à ${dec(ahd)} s de ${nm(ah)}`,de:`, ${dec(ahd)} s hinter ${nm(ah)}`});else t+=L({es:', con pista libre',en:', in clean air',pt:', com pista livre',it:', con pista libera',fr:', piste libre',de:', freie Fahrt'});
+ if(bh&&bhd<1.2)t+=L({es:` (con ${nm(bh)} encima)`,en:` (${nm(bh)} right behind)`,pt:` (com ${nm(bh)} colado)`,it:` (con ${nm(bh)} attaccato)`,fr:` (${nm(bh)} juste derrière)`,de:` (${nm(bh)} direkt dahinter)`});el.textContent=t}
 function updTyreSel(){const el=$('#tsel');if(!el)return;const on=!!(RC&&RC.pit&&player&&!player.tyOk&&(state==='countdown'||(state==='race'&&player.pitReq&&!player.pitPh)));
  el.classList.toggle('on',on);if(!on)return;const pre=state==='countdown',v=pre?player.tc:player.nextT,en=LANG==='en';
- const rem=pre?laps:Math.max(.5,laps-(player.lap-1)-Math.max(0,player.prog%trk.N)/trk.N),rc=tyRec(pre),rn=(TYRES[rc][LANG]||TYRES[rc].n).toLowerCase();
+ const rem=pre?laps:Math.max(.5,laps-(player.lap-1)-Math.max(0,player.prog%trk.N)/trk.N),rc=tyRec(pre),rn=minL(TYRES[rc][LANG]||TYRES[rc].n);
  const O=tyOp(),mo=O[2]>2;
- $('#tselL').textContent=mo?(rc>2?(!pre&&rc===player.tc?(en?`You already have ${gomN(rc)}`:PTB?`Você já tem ${gomN(rc)}`:`Ya tenés ${gomN(rc)}`):cliRot(rc,en)):CLI.ag<.12?(en?`Rain may come: ${rn} for now`:PTB?`Pode chover: por enquanto ${rn}`:`Puede llover: por ahora ${rn}`):(en?`Drying track: ${rn}`:PTB?`A pista está secando: ${rn}`:`La pista se seca: ${rn}`)):pre?(en?`Start: for one stop, ${rn}`:PTB?`Largada: para uma parada, ${rn}`:`Largada: para una parada, ${rn}`):(()=>{const r=Math.ceil(rem),ok=TYRES[rc].life*laps>=rem-.05;return en?`${r} ${r===1?'lap':'laps'} to go: ${ok?rn+' make it':'hards last longest'}`:PTB?`${r===1?'Falta 1 volta':'Faltam '+r+' voltas'}: ${ok?rn+' aguentam':'os duros são os que mais duram'}`:`${r===1?'Falta 1 vuelta':'Faltan '+r+' vueltas'}: ${ok?rn+' llegan':'los duros son los que más aguantan'}`})();
+ $('#tselL').textContent=mo?(rc>2?(!pre&&rc===player.tc?(L({es:`Ya tenés ${gomN(rc)}`,en:`You already have ${gomN(rc)}`,pt:`Você já tem ${gomN(rc)}`,it:`Hai già ${gomN(rc)}`,fr:`Tu as déjà ${gomN(rc)}`,de:`Du hast schon ${gomN(rc)}`})):cliRot(rc,en)):CLI.ag<.12?(L({es:`Puede llover: por ahora ${rn}`,en:`Rain may come: ${rn} for now`,pt:`Pode chover: por enquanto ${rn}`,it:`Può piovere: per ora ${rn}`,fr:`Il peut pleuvoir : pour l’instant ${rn}`,de:`Regen möglich: vorerst ${rn}`})):(L({es:`La pista se seca: ${rn}`,en:`Drying track: ${rn}`,pt:`A pista está secando: ${rn}`,it:`La pista si asciuga: ${rn}`,fr:`La piste sèche : ${rn}`,de:`Strecke trocknet ab: ${rn}`}))):pre?(L({es:`Largada: para una parada, ${rn}`,en:`Start: for one stop, ${rn}`,pt:`Largada: para uma parada, ${rn}`,it:`Partenza: per una sosta, ${rn}`,fr:`Départ : pour un arrêt, ${rn}`,de:`Start: für einen Stopp ${rn}`})):(()=>{const r=Math.ceil(rem),ok=TYRES[rc].life*laps>=rem-.05;return L({es:`${r===1?'Falta 1 vuelta':'Faltan '+r+' vueltas'}: ${ok?rn+' llegan':'los duros son los que más aguantan'}`,en:`${r} ${r===1?'lap':'laps'} to go: ${ok?rn+' make it':'hards last longest'}`,pt:`${r===1?'Falta 1 volta':'Faltam '+r+' voltas'}: ${ok?rn+' aguentam':'os duros são os que mais duram'}`,it:`${r} ${r===1?'giro':'giri'} alla fine: ${ok?'bastano '+rn:'le dure durano di più'}`,fr:`${r} ${r===1?'tour restant':'tours restants'} : ${ok?rn+', ça tient':'les durs tiennent le mieux'}`,de:`Noch ${r} ${r===1?'Runde':'Runden'}: ${ok?rn+' reichen':'Hards halten am längsten'}`})})();
  el.querySelectorAll('button').forEach((b,n)=>{const i=O[n],T=TYRES[i],dur=T.life*laps,lp=Math.floor(dur*10)/10;
-  b.querySelector('em').textContent=tyL(i);b.querySelector('em').style.borderColor=T.c;b.querySelector('b').textContent=en?T.sn||T.en:T.s||T[LANG]||T.n;
-  b.querySelector('small').textContent=i>2?(i===3?(en?'damp track':PTB?'pista úmida':'pista húmeda'):(en?'lots of water':PTB?'muita água':'mucha agua')):!pre&&dur>=rem-.05?(en?'to the end':PTB?'até o fim':'hasta el final'):(()=>{const n=Math.floor(lp);return n<1?(en?'under a lap':PTB?'menos de 1 volta':'menos de 1 vuelta'):n===1?(en?'about 1 lap':PTB?'1 volta':'1 vuelta'):(en?`about ${n} laps`:PTB?`umas ${n} voltas`:`unas ${n} vueltas`)})();
+  b.querySelector('em').textContent=tyL(i);b.querySelector('em').style.borderColor=T.c;b.querySelector('b').textContent=tyS(T);
+  b.querySelector('small').textContent=i>2?(i===3?(L({es:'pista húmeda',en:'damp track',pt:'pista úmida',it:'pista umida',fr:'piste humide',de:'feuchte Strecke'})):(L({es:'mucha agua',en:'lots of water',pt:'muita água',it:'molta acqua',fr:'beaucoup d’eau',de:'viel Wasser'}))):!pre&&dur>=rem-.05?(L({es:'hasta el final',en:'to the end',pt:'até o fim',it:'fino alla fine',fr:'jusqu’au bout',de:'bis zum Ende'})):(()=>{const n=Math.floor(lp);return n<1?(L({es:'menos de 1 vuelta',en:'under a lap',pt:'menos de 1 volta',it:'meno di 1 giro',fr:'moins d’1 tour',de:'unter 1 Runde'})):n===1?(L({es:'1 vuelta',en:'about 1 lap',pt:'1 volta',it:'circa 1 giro',fr:'environ 1 tour',de:'etwa 1 Runde'})):(L({es:`unas ${n} vueltas`,en:`about ${n} laps`,pt:`umas ${n} voltas`,it:`circa ${n} giri`,fr:`environ ${n} tours`,de:`etwa ${n} Runden`}))})();
   b.classList.toggle('on',i===v);b.disabled=!pre&&i===player.tc&&tyPen(player)});
  /* pantallas muy chicas: si el consejo llega hasta el botón de cámara, se esconde (el compuesto recomendado ya viene elegido) */
  const l=$('#tselL'),c=$('#camB');l.style.visibility='';if(isTouch&&c){const p=lrect(l),q=lrect(c);if(p.height&&q.height&&p.top<q.bottom+4&&p.right>q.left&&p.left<q.right)l.style.visibility='hidden'}}
 function tySel(n){if(!RC||!RC.pit||!player)return;const i=tyOp()[n];if(i===undefined)return;if(state==='countdown'){player.tc=i;player.used=[i]}else if(player.pitReq&&!player.pitPh){if(i===player.tc&&tyPen(player)){snd('deny');return}player.nextT=i;player.tyMan=1;cliOjo(player,i)}else return;snd('tab');HD.ty='';updTyreSel();tyreHud();const b=$$('#tsel button')[n];if(b)b.classList.add('pick');clearTimeout(tySel.t);tySel.t=setTimeout(()=>{player.tyOk=1;$$('#tsel button').forEach(x=>x.classList.remove('pick'));updTyreSel()},420)}
 let pgK='';function pitGuide(){const el=$('#pitG');if(!el||!player)return;const k=player,p=trk&&trk.pit,on=!!(RC&&RC.box&&p&&state==='race'&&!k.fin&&!k.dnf&&(k.pitReq&&!k.pitPh||k.pitPh===1||k.pitPh===2));
  if(!on){if(pgK){pgK='';el.className=''}return}const N=trk.N,ds=trk.ds,i=k.idx,dE=((N-p.n-p.en-i)+N)%N*ds,inT=i>=N-p.n-p.en&&i<N-p.n,R=pitRight();let a,b,cl='on';
- if(k.pitPh){a=L({es:'Calle de boxes',en:'Pit lane',pt:'Pit lane'});b=L({es:'Límite 80 km/h',en:'80 km/h limit',pt:'Limite 80 km/h'})}
- else if(inT||dE<1){a=L({es:'Entrada a boxes',en:'Pit entry',pt:'Entrada dos boxes'});b=R?L({es:'Abrite a la derecha',en:'Keep right',pt:'Abra para a direita'}):L({es:'Abrite a la izquierda',en:'Keep left',pt:'Abra para a esquerda'});cl+=' now'}
- else if(dE>1500){a=L({es:'Boxes',en:'Pits',pt:'Boxes'});b=L({es:'Entrada al final de la vuelta',en:'Entry at the end of the lap',pt:'Entrada no fim da volta'})}
- else{a=L({es:'Entrada a boxes en ',en:'Pit entry in ',pt:'Entrada dos boxes em '})+(Math.round(dE/10)*10)+' m';b=R?L({es:'por la derecha',en:'on the right',pt:'pela direita'}):L({es:'por la izquierda',en:'on the left',pt:'pela esquerda'});if(dE<350&&!k.tyOk){k.tyOk=1;updTyreSel()}}
+ if(k.pitPh){a=L({es:'Calle de boxes',en:'Pit lane',pt:'Pit lane',it:'Corsia box',fr:'Voie des stands',de:'Boxengasse'});b=L({es:'Límite 80 km/h',en:'80 km/h limit',pt:'Limite 80 km/h',it:'Limite 80 km/h',fr:'Limite 80 km/h',de:'Limit 80 km/h'})}
+ else if(inT||dE<1){a=L({es:'Entrada a boxes',en:'Pit entry',pt:'Entrada dos boxes',it:'Ingresso box',fr:'Entrée des stands',de:'Boxeneinfahrt'});b=R?L({es:'Abrite a la derecha',en:'Keep right',pt:'Abra para a direita',it:'Tieni la destra',fr:'Reste à droite',de:'Rechts halten'}):L({es:'Abrite a la izquierda',en:'Keep left',pt:'Abra para a esquerda',it:'Tieni la sinistra',fr:'Reste à gauche',de:'Links halten'});cl+=' now'}
+ else if(dE>1500){a=L({es:'Boxes',en:'Pits',pt:'Boxes',it:'Box',fr:'Stands',de:'Box'});b=L({es:'Entrada al final de la vuelta',en:'Entry at the end of the lap',pt:'Entrada no fim da volta',it:'Ingresso a fine giro',fr:'Entrée en fin de tour',de:'Einfahrt am Ende der Runde'})}
+ else{a=L({es:'Entrada a boxes en ',en:'Pit entry in ',pt:'Entrada dos boxes em ',it:'Ingresso box tra ',fr:'Entrée des stands dans ',de:'Boxeneinfahrt in '})+(Math.round(dE/10)*10)+' m';b=R?L({es:'por la derecha',en:'on the right',pt:'pela direita',it:'a destra',fr:'à droite',de:'rechts'}):L({es:'por la izquierda',en:'on the left',pt:'pela esquerda',it:'a sinistra',fr:'à gauche',de:'links'});if(dE<350&&!k.tyOk){k.tyOk=1;updTyreSel()}}
  const key=a+'|'+b+'|'+cl;if(key===pgK)return;pgK=key;el.className=cl+(R?' r':' l');el.firstElementChild.textContent=a;el.lastElementChild.textContent=b}
 function pitToggle(){if(!RC||!player||player.pitPh||state!=='race'||!(RC.pit||(RC.box&&(dmBoxWorth(player)||player.pitReq))))return;const k=player;
  // si parar no sirve de nada, el primer toque no pide la parada: el ingeniero dice por qué y hay que confirmarla con otro. Un toque de más costaba 20 segundos
- if(!k.pitReq&&!AUTOP&&!(raceT<(k.boxC||0))&&!boxSirve(k)){k.boxC=raceT+9;snd('deny');radSay(()=>boxNo(k),4,0,0,()=>!k.pitReq&&!k.pitPh)||flash(L({es:'No conviene parar. Para entrar igual, tocá Boxes otra vez',en:'Not worth a stop. To come in anyway, tap Pits again',pt:'Não vale a pena parar. Para entrar mesmo assim, toque em Boxes de novo'}),2400,true);return}
+ if(!k.pitReq&&!AUTOP&&!(raceT<(k.boxC||0))&&!boxSirve(k)){k.boxC=raceT+9;snd('deny');radSay(()=>boxNo(k),4,0,0,()=>!k.pitReq&&!k.pitPh)||flash(L({es:'No conviene parar. Para entrar igual, tocá Boxes otra vez',en:'Not worth a stop. To come in anyway, tap Pits again',pt:'Não vale a pena parar. Para entrar mesmo assim, toque em Boxes de novo',it:'Non conviene fermarsi. Per entrare lo stesso, tocca di nuovo Box',fr:'Un arrêt ne vaut pas le coup. Pour rentrer quand même, touche encore Stands',de:'Ein Stopp lohnt sich nicht. Für den Stopp noch mal auf Box tippen'}),2400,true);return}
  k.boxC=0;k.boxFor=boxSirve(k);k.tyMan=0;player.pitReq=!player.pitReq;player.tyOk=0;if(player.pitReq&&RC.pit)player.nextT=tyPick(player);
- if(k.pitReq)radSay(()=>boxSi(k),4,0,0,()=>k.pitReq&&!k.pitPh);else radSay(L({es:'Entendido: seguís en pista.',en:'Understood: stay out.',pt:'Entendido: você segue na pista.'}),4,0,0,()=>!k.pitReq);
- clearTimeout(pitToggle.t);if(player.pitReq&&RC.pit)pitToggle.t=setTimeout(()=>{if(player&&player.pitReq&&!player.pitPh&&!player.tyOk){player.tyOk=1;updTyreSel()}},6500);updTyreSel();snd(player.pitReq?'ok':'back');flash(player.pitReq?(RAD.on&&RAD.p===k?L({es:'Boxes pedidos',en:'Box requested',pt:'Boxes pedidos'}):pitRight()?L({es:'Boxes pedidos: entrada por la derecha, el auto entra solo',en:'Box requested: entry on the right, the car drives in',pt:'Boxes pedidos: entrada pela direita, o carro entra sozinho'}):L({es:'Boxes pedidos: entrada por la izquierda, el auto entra solo',en:'Box requested: entry on the left, the car drives in',pt:'Boxes pedidos: entrada pela esquerda, o carro entra sozinho'})):'Parada cancelada',1600);updBoxB()}
+ if(k.pitReq)radSay(()=>boxSi(k),4,0,0,()=>k.pitReq&&!k.pitPh);else radSay(L({es:'Entendido: seguís en pista.',en:'Understood: stay out.',pt:'Entendido: você segue na pista.',it:'Ricevuto: resta fuori.',fr:'Bien reçu : reste en piste.',de:'Verstanden: Bleib draußen.'}),4,0,0,()=>!k.pitReq);
+ clearTimeout(pitToggle.t);if(player.pitReq&&RC.pit)pitToggle.t=setTimeout(()=>{if(player&&player.pitReq&&!player.pitPh&&!player.tyOk){player.tyOk=1;updTyreSel()}},6500);updTyreSel();snd(player.pitReq?'ok':'back');flash(player.pitReq?(RAD.on&&RAD.p===k?L({es:'Boxes pedidos',en:'Box requested',pt:'Boxes pedidos',it:'Sosta richiesta',fr:'Arrêt demandé',de:'Stopp angefordert'}):pitRight()?L({es:'Boxes pedidos: entrada por la derecha, el auto entra solo',en:'Box requested: entry on the right, the car drives in',pt:'Boxes pedidos: entrada pela direita, o carro entra sozinho',it:'Sosta richiesta: ingresso a destra, la macchina entra da sola',fr:'Arrêt demandé : entrée à droite, la voiture rentre seule',de:'Stopp angefordert: Einfahrt rechts, das Auto fährt selbst rein'}):L({es:'Boxes pedidos: entrada por la izquierda, el auto entra solo',en:'Box requested: entry on the left, the car drives in',pt:'Boxes pedidos: entrada pela esquerda, o carro entra sozinho',it:'Sosta richiesta: ingresso a sinistra, la macchina entra da sola',fr:'Arrêt demandé : entrée à gauche, la voiture rentre seule',de:'Stopp angefordert: Einfahrt links, das Auto fährt selbst rein'})):'Parada cancelada',1600);updBoxB()}
 function updBoxB(){const b=$('#boxB');if(!b)return;$('#hud').classList.toggle('rep',!!(RC&&RC.box&&!RC.pit&&player&&(dmBoxWorth(player)||player.pitReq||player.pitPh)));b.classList.toggle('req',!!(player&&player.pitReq&&!player.pitPh));b.classList.toggle('done',!!(player&&RC&&RC.pit&&!player.pitReq&&!player.pitPh&&!boxSirve(player)));b.classList.toggle('in',!!(player&&player.pitPh));b.classList.toggle('rec',boxRec(player))}
 // ¿conviene entrar en esta vuelta? Por daños que se recuperan, o por una goma mejor para el agua que hay
 const boxRec=k=>!!(k&&RC&&RC.box&&!k.pitReq&&!k.pitPh&&!k.fin&&!k.dnf&&k.lap<laps&&(dmConv(k)||dmBoxWorth(k)&&tyDebe(k)||cliPide(k)>=0));
@@ -318,8 +320,8 @@ function updPuffs(dt){for(const p of puffs){if(p.life<=0)continue;p.life-=dt;con
 // Solo monoplazas. Fogonazo: al levantar a fondo con el motor arriba y en cada cambio ascendente.
 // Chispas: los patines del piso tocan el asfalto al pisar pianos rápido y, de vez en cuando, a fondo en recta.
 // Sprites aditivos de un pool fijo: no crean objetos en carrera y cuestan muy poco aunque haya varios autos cerca
-const VFX={fl:[],sp:[],fi:0,si:0,cv:V(),cp:V()};
-{const mk=(tex,n,arr)=>{for(let i=0;i<n;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0}));s.visible=false;s.renderOrder=3;scene.add(s);arr.push({s,life:0,l0:1,v:V(),sz:1})}};mk(texFlame,28,VFX.fl);mk(texSpark,90,VFX.sp);for(const p of VFX.sp)p.s.material.color.setRGB(1,.8,.5)}
+const VFX={fl:[],fi:0};
+{const mk=(tex,n,arr)=>{for(let i=0;i<n;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0}));s.visible=false;s.renderOrder=3;scene.add(s);arr.push({s,life:0,l0:1,v:V(),sz:1})}};mk(texFlame,28,VFX.fl)}
 const _vx=V(),_vm=new THREE.Matrix4();
 // punto del escape en coordenadas del auto: lo más atrasado del centro, a la altura de la caja. Se mide una vez por modelo
 function exhPt(m){const T=m.T;if(T._exh)return T._exh;let z=1e9,y=.5;m.b.updateMatrixWorld(true);_vm.copy(m.b.matrixWorld).invert();
@@ -329,25 +331,22 @@ function exhPt(m){const T=m.T;if(T._exh)return T._exh;let z=1e9,y=.5;m.b.updateM
 function flame(k,big){const m=k.m,e=exhPt(m),n=big?2:1;for(let j=0;j<n;j++){const f=VFX.fl[VFX.fi=(VFX.fi+1)%VFX.fl.length];
  const sh=Math.sin(k.h),ch=Math.cos(k.h);f.s.position.set(k.x+e.z*sh+(rnd()-.5)*.06,pisoK(k,k.x+e.z*sh,k.z+e.z*ch)+e.y+(rnd()-.5)*.05,k.z+e.z*ch);f.l0=f.life=(big?.11:.07)+rnd()*.04+j*.03;f.sz=(big?.5:.34)*(1-j*.25);/* un fogonazo real mide 30 a 60 cm, no más de un metro */
  f.v.set(-Math.sin(k.h)*2.5+k.vx*.85,0,-Math.cos(k.h)*2.5+k.vz*.85);if(k.gpv)f.v.y=k.gpv.x*f.v.x+k.gpv.y*f.v.z;f.s.visible=true}}
-function spark(k,n){const m=k.m,sh=Math.sin(k.h),ch=Math.cos(k.h),L=m.T.len||4.5;for(let j=0;j<n;j++){const p=VFX.sp[VFX.si=(VFX.si+1)%VFX.sp.length];
- const lx=(rnd()-.5)*.5,lz=-(.1+rnd()*.35)*L;{const X=k.x+lx*ch+lz*sh,Z=k.z-lx*sh+lz*ch;p.g=pisoK(k,X,Z);p.gx=k.gpv?k.gpv.x:0;p.gz=k.gpv?k.gpv.y:0;p.s.position.set(X,p.g+.04,Z)}
- p.v.set(k.vx*(.55+rnd()*.3)+(rnd()-.5)*3,1+rnd()*2.6,k.vz*(.55+rnd()*.3)+(rnd()-.5)*3);p.l0=p.life=.25+rnd()*.3;p.sz=.13+rnd()*.12;p.s.visible=true}}
+function spark(k,n){const m=k.m,sh=Math.sin(k.h),ch=Math.cos(k.h),L=m.T.len||4.5,gx=k.gpv?k.gpv.x:0,gz=k.gpv?k.gpv.y:0;for(let j=0;j<n;j++){
+ const lx=(rnd()-.5)*.5,lz=-(.1+rnd()*.35)*L,X=k.x+lx*ch+lz*sh,Z=k.z-lx*sh+lz*ch,g=pisoK(k,X,Z),f=.5+rnd()*.35;
+ chispa(X,g+.04,Z,k.vx*f+(rnd()-.5)*3,.6+rnd()*2.8,k.vz*f+(rnd()-.5)*3,g,gx,gz,.22+rnd()*.42,.004+rnd()*.006)}k.luS=1}
 // por auto: se llama desde el cuadro de carrera. Lejos de la cámara no hace nada
 function vfxKart(k,dt){if(k.m.T.type!=='f'||!k.m.g.visible||SIM)return;const d2=cam.position.distanceToSquared(k.m.g.position);if(d2>3600){k.pthr2=k.thr;k.pg=k.gear;return}
  const en=CATS[k.ci].en,sp=Math.abs(k.vf);
  if((k.pthr2??0)>.7&&k.thr<.1&&k.rpm>en.red*.62&&sp>12){k.flq=2+(rnd()*2|0);k.flt=0}
  if(k.gear>(k.pg??k.gear)&&k.thr>.5)flame(k,false);k.pthr2=k.thr;k.pg=k.gear;
  if(k.flq>0&&(k.flt-=dt)<=0){flame(k,true);k.flq--;k.flt=.045+rnd()*.05}
+ roceFx(k,dt);if(k.luS>0){k.luS-=dt*8;const s=Math.sin(k.h),c=Math.cos(k.h),z=-.24*(k.m.T.len||4.5),X=k.x+z*s,Z=k.z+z*c,i=k.luS*(.7+rnd()*.3)*chiLz(k);chiLuz(0,X,pisoK(k,X,Z)+.03,Z,2.6,i*.5,k.gpv?k.gpv.x:0,k.gpv?k.gpv.y:0)}/* las que saca el piso del auto también alumbran */
  if(sp>26){const lo=S.set.q>=3?.5:1;let r=k.kerb&&!k.off?28*lo*clamp((sp-26)/30,.3,1):0;if(sp>62&&!k.off&&rnd()<dt*.35)k.spb=.12;if(k.spb>0){k.spb-=dt;r+=60*lo}
   k.spA=(k.spA||0)+r*dt;if(k.spA>=1){const n=k.spA|0;k.spA-=n;spark(k,Math.min(n,6))}}}
 function updVfx(dt){esqTick(dt);for(const f of VFX.fl){if(f.life<=0)continue;f.life-=dt;if(f.life<=0){f.s.visible=false;continue}const t=1-f.life/f.l0;
   f.s.position.addScaledVector(f.v,dt);f.s.scale.setScalar(f.sz*(.7+t*.9));f.s.material.opacity=t<.25?t*4:1-(t-.25)/.75}
- /* chispas: trazos finos según la velocidad con que cruzan el cuadro (la suya menos la de la cámara), no bolitas */
- {const c=cam.position,q=Math.max(dt,.001);VFX.cv.subVectors(c,VFX.cp).divideScalar(q);if(VFX.cv.lengthSq()>2e4)VFX.cv.set(0,0,0);VFX.cp.copy(c)}const M=cam.matrixWorldInverse.elements;
- for(const p of VFX.sp){if(p.life<=0)continue;p.life-=dt;if(p.life<=0){p.s.visible=false;continue}const t=1-p.life/p.l0;
-  p.v.y-=9.8*dt;/* la velocidad vertical se mide respecto del piso, que en una pendiente también sube o baja */const vg=p.gx*p.v.x+p.gz*p.v.z,P=p.s.position;P.addScaledVector(p.v,dt);P.y+=vg*dt;p.g+=vg*dt;if(P.y<p.g+.02){P.y=p.g+.02;p.v.y*=-.35;p.v.x*=.7;p.v.z*=.7}
-  const a=p.v.x-VFX.cv.x,b=p.v.y+vg-VFX.cv.y,c=p.v.z-VFX.cv.z,X=M[0]*a+M[4]*b+M[8]*c,Y=M[1]*a+M[5]*b+M[9]*c,w=p.sz*.17;p.s.material.rotation=Math.atan2(Y,X);p.s.scale.set(w+clamp(Math.hypot(X,Y)*.022,.02,.75),w*(1-t*.4),1);p.s.material.opacity=1-t*t}}
-function vfxClear(){ESQ.p.length=0;esqTick(0);for(const a of [VFX.fl,VFX.sp])for(const p of a){p.life=0;p.s.visible=false}}
+ chiTick(dt)}
+function vfxClear(){ESQ.p.length=0;esqTick(0);chiClear();for(const k of karts)k.roT=k.luW=k.luS=0;for(const a of [VFX.fl])for(const p of a){p.life=0;p.s.visible=false}}
 
 /* ================= sincronía visual del auto ================= */
 // altura del piso bajo un punto (x,z): busca el tramo cercano desde el índice del auto (no salta a la otra pasada de un puente),
@@ -379,7 +378,7 @@ function syncKart(k,dt){const m=k.m,T=m.T,g=m.g;if(m.M.tail){const on=RC&&RC.box
  if(dt>0){// aceleración filtrada: vf avanza 1-3 pasos de física por cuadro, la derivada cruda es ruido
   k.svf=k.svf===undefined?k.vf:k.svf+(k.vf-k.svf)*(1-Math.exp(-dt*8));const tp=clamp(-(k.svf-(k.pvf??k.svf))/dt*(isK?.0016:.0006),-.03,.03);k.pit+=(tp-k.pit)*(1-Math.exp(-dt*5));k.pvf=k.svf}
  m.b.rotation.z=rig?0:-k.steer*sp*(isK?.035:.012)+(k.bR||0);m.b.rotation.x=rig?0:k.pit+(k.bP||0);
- m.b.position.y=!rig&&(k.off||k.kerb)&&Math.abs(k.vf)>4?Math.sin(performance.now()/(k.kerb?18:40)+k.x)*(k.kerb?.012:.02):0;
+ m.b.position.y=!rig&&(k.off&&!k.asf||k.kerb)&&Math.abs(k.vf)>4?Math.sin(performance.now()/(k.kerb?18:40)+k.x)*(k.kerb?.012:.02):0;
  m.hd.rotation.y=-k.steer*.3*Math.min(1,Math.abs(k.vf)/6);m.hd.rotation.z=k.steer*sp*(isK?.12:.05);if(GAN.on===2&&k===player)m.hd.rotation.set(GAN.hx,GAN.hy,GAN.hz);
  if(m.drv)poseDrf(m,k.steer);else if(m.arms&&(k===player||cam.position.distanceToSquared(g.position)<1600))poseArms(m,k.steer);else if(!m.fijo)m.sw.rotation.z=k.steer*T.swMax;
  if(m.flap){const tgt=k.drsOn?(T.flapO??.08):(T.flapC??.55);m.flap.rotation.x+=(tgt-m.flap.rotation.x)*Math.min(1,dt*10)}}
@@ -417,7 +416,7 @@ function menuGap(dt){if(MF.s!==cur){MF.s=cur;MF.t=0}if((MF.t-=dt)>0&&MF.G)return
 const CAMP={f:[[5.55,1.48,10,-1.12,47.5,.3,4],[4.95,1.28,8,-1.02,47.5,.3,4],[12.5,5.4,18,-.1,56,0,9]],kart:[[4.6,1.25,7,-.2,48,.7,5],[3.7,1.05,5.5,-.18,48,.7,5],[7.8,3.7,10,.1,56,0,9]]},CAMN=['Cámara lejana','Cámara cercana','Cámara de cabina','Cámara de capó','Cámara alta'];
 const _hood=V(),_HF=V(0,.43,-.55),_HK=V(0,.46,-.8);
 /* cámaras a bordo de las fórmulas: cabina (respecto del volante) y cámara T (respecto de su punto en el modelo); pd = cuánto mira hacia abajo a 24 m */
-const OBC={ck:[0,.17,-.32],ckPd:1.8,tc:[0,0,-.06],tcPd:4.2,tcF:58},_tcO=new THREE.Vector3();
+const OBC={ck:[0,.14,-.36],ckPd:1.5,tc:[0,0,-.06],tcPd:4.2,tcF:58},_tcO=new THREE.Vector3();
 function updCam(dt){raceCam=false;viewOffYT=0;
  if(state==='replay'){repCam(dt);return}
  if(window.PHOTO||state==='podium'){const P=window.PHOTO||{p:POD.cp,t:POD.ct,f:34,s:14};if(cam.view&&cam.view.enabled)cam.clearViewOffset();cam.position.copy(P.p);cam.lookAt(P.t);cam.fov=P.f||40;cam.updateProjectionMatrix();sunAt(P.t.x,P.t.z,P.s||16,trk&&trk.rel?trk.E(P.t.x,P.t.z):0);sky.position.copy(cam.position);sunSpr.position.copy(cam.position).addScaledVector(SUNV,900);return}
@@ -443,7 +442,7 @@ function updCam(dt){raceCam=false;viewOffYT=0;
   // parada en boxes: planos de televisión (crew.js). Entra con el auto llegando y corta apenas sale; todos los cambios son cortes secos
   const bc=crewTV(k),fs=bc?null:ganTV(k);
   if(fs){tPos.set(...fs.p);tLook.set(...fs.t);viewOffT=0;fovT=fs.f;raceCam=true;raceCamT=5;sunAt(fs.at[0],fs.at[1],fs.s,fs.at[2]);k.m.hd.visible=true;cockKitShow(k.m,fs.ck);camOnb=false;if(!cam.userData.box){cam.userData.box=1;camCut=true}}
-  else if(bc){const L2=bc.L,F2=bc.F,B2=bc.B,[A,av]=crewShot(bc);tPos.set(B2.x+L2.x*A[0]+F2.x*A[1],A[2]+cwEy(bc,A[1]),B2.y+L2.y*A[0]+F2.y*A[1]);tLook.set(B2.x+L2.x*A[3]+F2.x*A[4],A[5]+cwEy(bc,A[4]),B2.y+L2.y*A[3]+F2.y*A[4]);tPos.lerp(tLook,av);viewOffT=0;fovT=A[6];camRate=30;sunAt(B2.x,B2.y,bc.sh.i<0?16:9,bc.y0);k.m.hd.visible=true;cockKitShow(k.m,false);camOnb=false;if(!cam.userData.box){cam.userData.box=1;camCut=true}}
+  else if(bc){const L2=bc.L,F2=bc.F,B2=bc.B,[A,av]=crewShot(bc);tPos.set(B2.x+L2.x*A[0]+F2.x*A[1],A[2]+cwEy(bc,A[1]),B2.y+L2.y*A[0]+F2.y*A[1]);tLook.set(B2.x+L2.x*A[3]+F2.x*A[4],A[5]+cwEy(bc,A[4]),B2.y+L2.y*A[3]+F2.y*A[4]);tPos.lerp(tLook,av);viewOffT=0;fovT=A[6];camRate=30;sunAt(B2.x,B2.y,bc.sh.i<0?16:9,bc.y0,null,0,0,true);k.m.hd.visible=true;cockKitShow(k.m,false);camOnb=false;if(!cam.userData.box){cam.userData.box=1;camCut=true}}
   else{if(cam.userData.box){cam.userData.box=0;raceCamT=5;camH=k.h;camCut=true}
   const onb=cm===2||cm===3;
   // a bordo en fórmula: cabina detrás de los ojos con el volante (pantalla, luces y guantes) abajo al centro y el halo arriba;
@@ -456,7 +455,7 @@ function updCam(dt){raceCam=false;viewOffYT=0;
    const P=CAMP[F?'f':'kart'][cm===1?1:cm===4?2:0],dist=P[0]+Math.max(0,k.vf)/k.st.vmax*P[5],h=P[1],la=P[2];
    // en subida o bajada se inclina con la pista (suave): lo de adelante se sigue viendo igual
    const sl=pendCam(k,camH,dt);tPos.set(k.x-fx*dist,h-dist*sl,k.z-fz*dist);const ax=k.x+fx*la,az=k.z+fz*la;tLook.set(ax,P[3]+la*sl,az)}
-  raceCamT+=dt;camRate=raceCamT<1.8?1.6+raceCamT*4:onb?40:cm===4?6:10;viewOffT=0;{const P=CAMP[F?'f':'kart'][cm===1?1:cm===4?2:0];fovT=(onb?(F?(cm===2?59:OBC.tcF):cm===2?72:66):P[4])+Math.max(0,k.vf)/k.st.vmax*(onb?(F?6:10):P[6])}{const sb=(F?(cm===4?55:40):(cm===4?36:28)),fo=onb?.45:.38;sunAt(k.x+fx*sb*fo,k.z+fz*sb*fo,sb,pisoEje(k))}
+  raceCamT+=dt;camRate=raceCamT<1.8?1.6+raceCamT*4:onb?40:cm===4?6:10;viewOffT=0;{const P=CAMP[F?'f':'kart'][cm===1?1:cm===4?2:0];fovT=(onb?(F?(cm===2?59:OBC.tcF):cm===2?72:66):P[4])+Math.max(0,k.vf)/k.st.vmax*(onb?(F?6:10):P[6])}{const sb=(F?(cm===4?55:40):(cm===4?36:28)),fo=onb?.45:.38;if(SMB.ok)sunAt(k.x,k.z,sb,pisoEje(k),k,fx,fz);else sunAt(k.x+fx*sb*fo,k.z+fz*sb*fo,sb,pisoEje(k))}
   // base del auto: a bordo va abulonada (altura del apoyo y el mismo cabeceo/inclinación del piso que el auto: la cabina queda fija en cuadro);
   // afuera, altura del trazado + asfalto, sin seguir los saltos de los pianos
   if(onb){const by=(k.gy??k.y??0)+(k.bY||0),kh=k.h+(k.yO||0);tPos.y+=by;tLook.y+=by;
@@ -553,7 +552,7 @@ const HD={};const setT=(id,v)=>{if(HD[id]!==v){HD[id]=v;$(id).textContent=v}};
 let towT=0;function updTower(){const rk=ranking(),lead=rk[0],pi0=rk.indexOf(player),avg=player.st.vmax*.72;const lo=towLo(pi0,rk.length);
  rk.forEach((k,i)=>{k.row.classList.toggle('fl',fastLap.k===k);const vis=i>=lo&&i<lo+towN;k.row.style.opacity=vis?1:0;k.row.style.transform=`translateY(${(i-lo)*100}%)`;k.row.children[0].textContent=i+1;let g;
   if(hudCompact&&k===player&&!k.fin)g='';else if(hudCompact&&!k.fin&&Math.abs(k.prog-player.prog)<trk.N){const d=(player.prog-k.prog)*trk.ds/avg;g=decT(Math.max(0,i<pi0?-d:d));if(!/^0\D0$/.test(g))g=(i<pi0?'−':'+')+g}
-  else if(i===0)g=k.fin?'Llegó':'Líder';else{const dp=lead.prog-k.prog;g=dp>=trk.N?lapsTxt(Math.floor(dp/trk.N)):'+'+decT(dp*trk.ds/avg)}if(k.dnf)g=L({es:'Abandono',en:'Out',pt:'Abandono'});k.row.children[4].textContent=g;
+  else if(i===0)g=k.fin?'Llegó':'Líder';else{const dp=lead.prog-k.prog;g=dp>=trk.N?lapsTxt(Math.floor(dp/trk.N)):'+'+decT(dp*trk.ds/avg)}if(k.dnf)g=L({es:'Abandono',en:'Out',pt:'Abandono',it:'Ritiro',fr:'Abandon',de:'Aus'});k.row.children[4].textContent=g;
   // compuesto que lleva; con un texto largo (abandono, vueltas de diferencia) el lugar es para el texto
   if(RC.pit){if(k.cmH!==k.tc){k.cmH=k.tc;const c=k.row.children[5];c.textContent=tyL(k.tc);c.style.borderColor=TYRES[k.tc].c}k.row.classList.toggle('lg',g.length>6)}
   // sancionado: los segundos; en revisión: la lupa
@@ -576,7 +575,7 @@ let SIM=false,AUTOP=false;
 // en los rivales a más de 70 m, donde miden menos de 4 píxeles, no se dibujan (capa 3, que ninguna cámara mira)
 const CHI={num:1,spon1:1,spon2:1,tail:1,pad:1,glass:1,visor:1,tyreMark:1,tyreTxt:1,gold:1,gdk:1,seat:1};
 function ordenAutos(){for(const k of karts){const m=k.m,L=[],ck=m.ck&&m.ck.g,W=ck&&m.ck.wh;m.g.traverse(o=>{if(!o.isMesh||!o.material||!o.geometry)return;const g=o.geometry,n=(g.index?g.index.count:g.attributes.position?g.attributes.position.count:0)/3;
-  if(!o.renderOrder&&[].concat(o.material).every(x=>!x.transparent&&x.depthWrite&&x.blending===THREE.NormalBlending))o.renderOrder=-4;
+  if(!o.renderOrder&&[].concat(o.material).every(x=>!x.transparent&&x.depthWrite&&x.blending===THREE.NormalBlending)){o.renderOrder=-4;o.userData.oa=1}
   let kit=false;if(ck)for(let a=o;a&&a!==m.g;a=a.parent)if(a===ck||a===W){kit=true;break}
   if(kit)o.layers.set(2);else if(o.name!=='foot'&&(CHI[o.name]||n<=180&&(o.name==='paint2'||o.name==='vc'))){o.castShadow=false;o.layers.set(2);L.push(o)}});m.chi=k===player?null:L;m.chO=true;m.shL=null;m.shO=undefined}}
 // carP: carrera pedida que espera datos (modelos, entorno, texturas); carTk la anula si mientras tanto se pide otra o se vuelve al menú
@@ -594,7 +593,7 @@ function startRace(cfg){
  // se comparen en igualdad; carrera y práctica de Carrera rápida: lo instalado en el Garaje
  const car=cfg.mode==='career'||!!cfg.team||!!(cfg.q&&cfg.q.race&&cfg.q.race.mode==='career'),tm=car?teamOf(ci):null,myU=car?upsOf(ci):cfg.mode==='tt'||cfg.chal?null:upsQ(ci);
  player=addKart(ps,{ci,c1:tm?tm.c1:PAINT[S.color][0],c2:tm?tm.c2:DETC[S.det][0],num:String(S.pilot.num||17),seed:7+S.color*8+S.det,st:teamStats(catStats(ci,myU),tm),n:'Vos',sh:pilShort(),cc:S.pilot.cc,id:'me',ai:null});player.cwl=myU?myU.crew|0:undefined;player.tmn=tm?tm.n:'';
- cockKit(player.m);ordenAutos();paintLine(player.st);trk.lineMesh.visible=!!S.set.line;
+ cockKit(player.m);ordenAutos();smbPone(player.m);smbCarrera();paintLine(player.st);trk.lineMesh.visible=!!S.set.line;
   fastLap={t:Infinity,k:null};const solo=['tt','quali','prac','preview'].includes(cfg.mode);RC.pit=!!(CATS[ci].pit&&trk.pit&&!solo);RC.dmg=!solo;RC.box=RC.pit||!!(RC.dmg&&trk.pit);
  if(RC.box)pitBoxes();if(RC.pit){for(const k of karts)tyStrat(k,laps);pitSpread()}cliPlan(cfg);
  vscReset();comReset();if(!SIM){repClear();if(RC.box)crewBuild();else crewClear();festBuild();debClear();dmHudInit();updDmg()}
@@ -607,12 +606,12 @@ function startRace(cfg){
  $('#lights').style.display=cfg.mode==='quali'||cfg.mode==='prac'?'none':'flex';$('#lights').className='';$$('#lights i').forEach(i=>i.className='');lastLight=-1;setGantry(0,false);$('#msg').className='';
  for(const k in HD)delete HD[k];if(S.set.steer===2&&isTouch)setTimeout(tiltCalibrate,1500)}
 let lastLight=-1;
-function updCountdown(dt){cdT-=dt;if(RC&&(RC.mode==='quali'||RC.mode==='prac')){if(cdT<=0&&state==='countdown'){state='race';raceT=0;if(!SIM&&!RC.tut)flash(RC.mode==='prac'?L({es:'Práctica libre: ',en:'Free practice: ',pt:'Treino livre: '})+Math.round(RC.dur/60)+' min':QW?QW.f.ses[QW.stage]+(LANG==='en'?': two flying laps':PTB?': duas voltas lançadas':': dos vueltas lanzadas'):'',2000,true);if(!SIM&&!RC.tut&&QW&&(S.qsk|0)<3){S.qsk=(S.qsk|0)+1;save();setTimeout(()=>{if(state==='race'&&RC.mode==='quali')flash(L({es:'¿No querés clasificar? Pausa, Ir a la carrera',en:'Not in the mood to qualify? Pause, Go to the race',pt:'Não quer classificar? Pausa, Ir para a corrida'}),3200)},4200)}}return}const n=cdT>3?0:cdT>2?1:cdT>1?2:cdT>0?3:4;if(n===lastLight)return;lastLight=n;
+function updCountdown(dt){cdT-=dt;if(RC&&(RC.mode==='quali'||RC.mode==='prac')){if(cdT<=0&&state==='countdown'){state='race';raceT=0;if(!SIM&&!RC.tut)flash(RC.mode==='prac'?L({es:'Práctica libre: ',en:'Free practice: ',pt:'Treino livre: ',it:'Prove libere: ',fr:'Essais libres : ',de:'Freies Training: '})+Math.round(RC.dur/60)+' min':QW?tr(QW.f.ses[QW.stage])+(L({es:': dos vueltas lanzadas',en:': two flying laps',pt:': duas voltas lançadas',it:': due giri lanciati',fr:' : deux tours lancés',de:': zwei schnelle Runden'})):'',2000,true);if(!SIM&&!RC.tut&&QW&&(S.qsk|0)<3){S.qsk=(S.qsk|0)+1;save();setTimeout(()=>{if(state==='race'&&RC.mode==='quali')flash(L({es:'¿No querés clasificar? Pausa, Ir a la carrera',en:'Not in the mood to qualify? Pause, Go to the race',pt:'Não quer classificar? Pausa, Ir para a corrida',it:'Niente qualifica? Pausa, Vai alla gara',fr:'Pas envie de qualifs ? Pause, Aller à la course',de:'Keine Lust auf Qualifying? Pause, Zum Rennen'}),3200)},4200)}}return}const n=cdT>3?0:cdT>2?1:cdT>1?2:cdT>0?3:4;if(n===lastLight)return;lastLight=n;
  $$('#lights i').forEach((e,i)=>e.className=i<n&&n<4?'r':'');if(n>=1&&n<=3){snd('light');setGantry(n,false)}
- if(n===4){$('#lights').className='g';setGantry(3,true);snd('go');flash(CLI.dec?L({es:'Pista mojada: todos con neumáticos de lluvia',en:'Wet race: everyone on wet tyres',pt:'Pista molhada: todos com pneus de chuva'}):RC.pit&&player.tc>2?L({es:'Largada con pista mojada: la parada no es obligatoria',en:'Wet start: the stop is not mandatory',pt:'Largada com pista molhada: a parada não é obrigatória'}):RC.pit?L({es:'Largada. Reglamento: usar dos compuestos',en:'Go. Rules: use two compounds',pt:'Largada. Regulamento: usar dois compostos'}):'Largada',RC.pit||CLI.dec?2200:800,true);state='race';raceT=0;updTyreSel();setTimeout(()=>{$('#lights').style.display='none';setGantry(0,false)},1100)}}
+ if(n===4){$('#lights').className='g';setGantry(3,true);snd('go');flash(CLI.dec?L({es:'Pista mojada: todos con neumáticos de lluvia',en:'Wet race: everyone on wet tyres',pt:'Pista molhada: todos com pneus de chuva',it:'Gara bagnata: tutti con gomme da bagnato',fr:'Course mouillée : tous en pneus pluie',de:'Nasses Rennen: alle auf Regenreifen'}):RC.pit&&player.tc>2?L({es:'Largada con pista mojada: la parada no es obligatoria',en:'Wet start: the stop is not mandatory',pt:'Largada com pista molhada: a parada não é obrigatória',it:'Partenza bagnata: la sosta non è obbligatoria',fr:'Départ mouillé : l’arrêt n’est pas obligatoire',de:'Nasser Start: Der Stopp ist keine Pflicht'}):RC.pit?L({es:'Largada. Reglamento: usar dos compuestos',en:'Go. Rules: use two compounds',pt:'Largada. Regulamento: usar dois compostos',it:'Via. Regolamento: usa due mescole',fr:'C’est parti. Règlement : utilise deux gommes',de:'Los. Regel: zwei Mischungen benutzen'}):'Largada',RC.pit||CLI.dec?2200:800,true);state='race';raceT=0;updTyreSel();setTimeout(()=>{$('#lights').style.display='none';setGantry(0,false)},1100)}}
 function showCtl(){const c=$('#ctl'),m=['arrows','wheel','tilt'][S.set.steer]??'arrows';c.classList.toggle('on',isTouch&&state!=='done');c.classList.toggle('auto',!!S.set.auto);c.classList.toggle('flip',S.set.hand===1);c.dataset.m=m;c.classList.toggle('man',!!RC&&manualBox());const bs=Math.min([.85,1,1.2,1.4][S.set.btn??1],(vpW/2-86)/162,!!RC&&manualBox()?(vpW-184)/368:9);/* en pantallas muy angostas, el tope deja lugar al instrumento */c.style.setProperty('--bs',bs.toFixed(3));
  $('#hud').classList.toggle('lh',S.set.hand===1);dashFit(1);
- if(m==='tilt'&&!tilt.ok){tiltEnable();setTimeout(()=>{if(!tilt.ok&&['race','countdown'].includes(state)){c.dataset.m='arrows';flash(L({es:'Sin datos de inclinación: usá las flechas',en:'No tilt data: use the arrows',pt:'Sem dados de inclinação: use as setas'}),2200)}},2600)}}
+ if(m==='tilt'&&!tilt.ok){tiltEnable();setTimeout(()=>{if(!tilt.ok&&['race','countdown'].includes(state)){c.dataset.m='arrows';flash(L({es:'Sin datos de inclinación: usá las flechas',en:'No tilt data: use the arrows',pt:'Sem dados de inclinação: use as setas',it:'Nessun dato di inclinazione: usa le frecce',fr:'Pas de données d’inclinaison : utilise les flèches',de:'Keine Neigungsdaten: Nimm die Pfeile'}),2200)}},2600)}}
 // tiempos estimados para quien no terminó al cortar la carrera
 function raceEstimate(k){if(k.dnf)return Infinity;if(k.fin)return k.ft;return raceEstimate0(k)+penDe(k)+(RC&&tyDebe(k)?20:0)}
 function raceEstimate0(k){const done=(k.prog-k.prog0)*trk.ds,avg=Math.max(5,done/Math.max(raceT,1));return raceT+(((laps+1)*trk.N-k.prog)*trk.ds)/avg}
@@ -627,14 +626,14 @@ function raceTick(dt){
   updEngine(k,dt);
   if(RC.pit&&state==='race'){const T=TYRES[k.tc],sp=Math.abs(k.vf);k.tu+=sp*dt/(trk.L*laps)*cliUso(k);k.tw=Math.min(1.5,k.tu/T.life);
    k.tt=clamp(k.tt+(k.pitPh?(.55-k.tt)*.4:sp<8?-.03:T.warm*(.3+.7*Math.min(1,sp/(k.st.vmax*.55)))*(1-k.tt))*dt,0,1);
-   if(k===player&&!SIM&&k.tw>=1&&!k.tcl){k.tcl=1;flash(L({es:'Neumáticos al límite: el agarre se cae',en:'Tyres are gone: grip is dropping',pt:'Pneus no limite: a aderência cai'}),2200,true)}
+   if(k===player&&!SIM&&k.tw>=1&&!k.tcl){k.tcl=1;flash(L({es:'Neumáticos al límite: el agarre se cae',en:'Tyres are gone: grip is dropping',pt:'Pneus no limite: a aderência cai',it:'Gomme finite: il grip cala',fr:'Pneus usés : le grip baisse',de:'Reifen am Ende: Der Grip lässt nach'}),2200,true)}
    if(k.ai&&k!==player&&!k.pitDone&&!k.pitReq&&!k.fin&&k.tw>1.06)k.pitReq=true;
    if(k.pitReq&&!k.pitPh&&!k.fin)pitArm(k)}
   if(RC.box&&state==='race'&&!k.fin&&!k.pitPh){if(k.ai&&k!==player&&dmBoxAI(k)&&!k.pitReq&&!k.dnf)k.pitReq=true;if(!RC.pit&&k.pitReq)pitArm(k)}
 
-  if(!SIM&&((k.off&&Math.abs(k.vf)>6&&rnd()<.5)||(k.slip>2.4&&rnd()<.35)||(k.rue&&k.rue.lt>0&&k.lock&&rnd()<.6)))emitR(k,k.gv?0xc9b07a:k.off?0x9c8a62:0xe6e6e6,isF?1.6:1)}
+  if(!SIM&&((k.off&&!k.asf&&Math.abs(k.vf)>6&&rnd()<.5)||(k.slip>2.4&&rnd()<.35)||(k.rue&&k.rue.lt>0&&k.lock&&rnd()<.6)))emitR(k,k.gv?0xc9b07a:k.off&&!k.asf?0x9c8a62:0xe6e6e6,isF?1.6:1)}
  if(state==='race'&&!player.fin){const i=player.idx,dot=Math.sin(player.h)*trk.tx[i]+Math.cos(player.h)*trk.tz[i];player.wrongT=dot<-.3&&Math.abs(player.vf)>2?player.wrongT+dt:0;if(player.wrongT>1.2&&player.wrongT-dt<=1.2)flash('Sentido contrario',1500,true);if(player.kerb&&Math.abs(player.vf)>8)shake=Math.max(shake,.03)}
- vscTick(dt);comTick(dt);pracTick();cliTick(dt);boxTick(dt);radTick(dt);
+ vscTick(dt);comTick(dt);pracTick();cliTick(dt);chpTick(dt);boxTick(dt);radTick(dt);
  if(state==='done'&&!GAN.on){endT-=dt;if(endT<=0){if(window.podWant&&podWant())podStart();else finishRace()}}}
 let acc=0;
 

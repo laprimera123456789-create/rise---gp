@@ -225,7 +225,7 @@ function crewCall(c){const hot=c.st===3&&c.sl>=0,ab=hot&&c.ab,s=hot?c.sl:c.j?CRE
  c.P.forEach((P,j)=>{P.act=s>=0&&(P.r==='C'||P.r==='S'||(P.r==='Y'?c.ns:WH||c.ns))?1:0;P.row=s>=0?CW_I+s*CW_P+j:P.idle;P.hm=0;P.st2=0;/* si ya están afuera, los de las ruedas dejan la usada y buscan otra */P.ft=hot&&!ab&&(P.r==='O'||P.r==='N')?1:0;if(!hot){P.a=P.ha;P.b=P.hb;P.th=P.ht;P.v=P.va=P.vb=P.kn=P.cr=P.ln=P.lw=P.hl=P.hr=P.kw=0}});
  for(const w of c.W){if(!ab){w.n.on=0;w.n.cy=undefined}if(!hot){w.o.on=0;w.o.cy=undefined;w.g.e=w.g.x=w.g.u=0}}}
 // con el auto en los gatos, la huella de los neumáticos en el piso se aclara (si no, queda una mancha donde no hay rueda)
-function cwFoot(c,u){const o=c.ft||(c.ft=c.k.m.g.getObjectByName('foot'));if(!o||!u&&!c.fm)return;if(!u){o.material=c.f0;c.fm.dispose();c.fm=null;return}if(!c.fm){c.f0=o.material;o.material=c.fm=c.f0.clone()}c.fm.opacity=c.f0.opacity*(1-.75*u)}
+function cwFoot(c,u){const o=c.ft||(c.ft=c.k.m.g.getObjectByName('foot'));if(!o||!u&&!c.fm)return;if(!u){o.material=c.f0;c.fm.dispose();c.fm=null;return}if(!c.fm){c.f0=o.material;c.fm=c.f0.clone();c.fm.onBeforeCompile=c.f0.onBeforeCompile;c.fm.customProgramCacheKey=c.f0.customProgramCacheKey;o.material=c.fm}c.fm.opacity=c.f0.opacity*(1-.75*u)}
 function crewDone(c){cwFoot(c,0);const m=c.k.m;for(const f of m.fw)f.pv.visible=true;m.rw.visible=true}
 function crewHome(c){if(c.sl>=0)CREW.slot[c.sl]=null;c.sl=-1;c.st=0;c.T0=0;crewDone(c);cwNose(c,true);for(const P of c.P){P.act=0;P.a=P.ha;P.b=P.hb;P.th=P.ht;P.v=0}for(const w of c.W)w.n.on=w.o.on=0;c.gd=0}
 // destino, postura y manos según el puesto y el momento
@@ -376,23 +376,23 @@ function crewTV(k){CREW.tv=false;if(!CREW.on||!RC||!RC.box)return null;const c=C
 const PCK={on:0,tv:false,f:0,h:0,s:'',l:0};
 const pckRow=(s,c='')=>{if(PCK.s!==s+c){PCK.s=s+c;const e=$('#pclk em');e.textContent=s;$('#pclk').className=c}};
 // rótulo: la sanción que se cumple o la parada
-const pckLab=p=>{if(PCK.l!==p){PCK.l=p;$('#pclk span').textContent=p?L({es:'Sanción',en:'Penalty',pt:'Punição'}):tr('Parada')}};
+const pckLab=p=>{if(PCK.l!==p){PCK.l=p;$('#pclk span').textContent=p?L({es:'Sanción',en:'Penalty',pt:'Punição',it:'Penalità',fr:'Pénalité',de:'Strafe'}):tr('Parada')}};
 function pckOff(){PCK.on=PCK.f=0;PCK.tv=false;PCK.s='';$('#hud').classList.remove('pc','tv');$('#ctl').classList.remove('tv')}
 // qué se está cambiando
-function pckWhat(k){const d=dmOf(k),n=k.dmg>0||d.fw>=.2,r=d.rw>=.3;return RC.pit?tyN(k.nextT,1)+(n?L({es:' y nariz nueva',en:' and a new nose',pt:' e bico novo'}):'')+(r?L({es:' y alerón trasero',en:' and rear wing',pt:' e asa traseira'}):''):n&&r?L({es:'Cambio de nariz y alerón trasero',en:'New nose and rear wing',pt:'Troca de bico e asa traseira'}):r?L({es:'Cambio de alerón trasero',en:'New rear wing',pt:'Troca de asa traseira'}):L({es:'Cambio de nariz',en:'New nose',pt:'Troca de bico'})}
+function pckWhat(k){const d=dmOf(k),n=k.dmg>0||d.fw>=.2,r=d.rw>=.3;return RC.pit?tyN(k.nextT,1)+(n?L({es:' y nariz nueva',en:' and a new nose',pt:' e bico novo',it:' e musetto nuovo',fr:' et un museau neuf',de:' und neue Nase'}):'')+(r?L({es:' y alerón trasero',en:' and rear wing',pt:' e asa traseira',it:' e ala posteriore',fr:' et l’aileron arrière',de:' und Heckflügel'}):''):n&&r?L({es:'Cambio de nariz y alerón trasero',en:'New nose and rear wing',pt:'Troca de bico e asa traseira',it:'Musetto e ala posteriore nuovi',fr:'Museau et aileron arrière neufs',de:'Neue Nase und neuer Heckflügel'}):r?L({es:'Cambio de alerón trasero',en:'New rear wing',pt:'Troca de asa traseira',it:'Ala posteriore nuova',fr:'Aileron arrière neuf',de:'Neuer Heckflügel'}):L({es:'Cambio de nariz',en:'New nose',pt:'Troca de bico',it:'Musetto nuovo',fr:'Museau neuf',de:'Neue Nase'})}
 function crewClock(dt){const k=player,tv=!!CREW.tv;if(tv!==PCK.tv){PCK.tv=tv;$('#hud').classList.toggle('tv',tv);$('#ctl').classList.toggle('tv',tv)}
  if(tv&&!PCK.on&&k.pitPh<4){PCK.on=1;PCK.f=0;PCK.w=pckWhat(k);$('#hud').classList.add('pc');$('#pclk b').textContent=dec(0,2);pckRow(PCK.w)}
  if(!PCK.on)return;const b=$('#pclk b'),t0=k.pitT0||0;
  pckLab(k.pitPh===3&&k.pnT>0?1:0);
- if(k.pitPh===3&&k.pnT>0){b.textContent=dec(k.pnT,2);pckRow(L({es:'Nadie puede tocar el auto',en:'Nobody may touch the car',pt:'Ninguém pode tocar no carro'}),'mal')}
+ if(k.pitPh===3&&k.pnT>0){b.textContent=dec(k.pnT,2);pckRow(L({es:'Nadie puede tocar el auto',en:'Nobody may touch the car',pt:'Ninguém pode tocar no carro',it:'Nessuno può toccare la macchina',fr:'Personne ne peut toucher la voiture',de:'Niemand darf das Auto berühren'}),'mal')}
  else if(k.pitPh===3){const t=clamp(t0-k.pitT,0,t0),q=1.7*k.pitB/2.5;b.textContent=dec(t,2);
-  if(k.pitE&&t>q&&t<q+k.pitE){const c=CREW.list.find(c=>c.k===k),lf=c&&(k.pitW%2?-1:1)*c.sg>0,f=k.pitW<2;pckRow(L({es:`Tuerca trabada: ${f?'delantera':'trasera'} ${lf?'izquierda':'derecha'}`,en:`Stuck nut: ${f?'front':'rear'} ${lf?'left':'right'}`,pt:`Porca travada: ${f?'dianteira':'traseira'} ${lf?'esquerda':'direita'}`}),'mal')}else pckRow(PCK.w)}
+  if(k.pitE&&t>q&&t<q+k.pitE){const c=CREW.list.find(c=>c.k===k),lf=c&&(k.pitW%2?-1:1)*c.sg>0,f=k.pitW<2;pckRow(L({es:`Tuerca trabada: ${f?'delantera':'trasera'} ${lf?'izquierda':'derecha'}`,en:`Stuck nut: ${f?'front':'rear'} ${lf?'left':'right'}`,pt:`Porca travada: ${f?'dianteira':'traseira'} ${lf?'esquerda':'direita'}`,it:`Dado bloccato: ${f?'anteriore':'posteriore'} ${lf?'sinistra':'destra'}`,fr:`Écrou bloqué : ${f?'avant':'arrière'} ${lf?'gauche':'droite'}`,de:`Radmutter klemmt: ${f?'vorne':'hinten'} ${lf?'links':'rechts'}`}),'mal')}else pckRow(PCK.w)}
  else if(!PCK.f&&k.pitPh===4){PCK.f=1;PCK.h=4;b.textContent=dec(t0,2);const id=CATS[RC.ci].id,mine=S.pst[id],o=karts.filter(o=>o!==k&&o.pitCl&&(o.pitDone||o.pitPh===3)).map(o=>o.pitT0),mn=Math.min(...o);
   if(k.pitCl&&!(mine<=t0)){S.pst[id]=Math.round(t0*100)/100;save()}
-  if(k.pnS)pckRow(L({es:`Sanción cumplida: ${k.pnS} s`,en:`Penalty served: ${k.pnS} s`,pt:`Punição cumprida: ${k.pnS} s`}));
-  else if(k.pitE)pckRow(L({es:`Tuerca trabada: perdiste ${dec(k.pitE)} s`,en:`Stuck nut: ${dec(k.pitE)} s lost`,pt:`Porca travada: você perdeu ${dec(k.pitE)} s`}),'mal');
+  if(k.pnS)pckRow(L({es:`Sanción cumplida: ${k.pnS} s`,en:`Penalty served: ${k.pnS} s`,pt:`Punição cumprida: ${k.pnS} s`,it:`Penalità scontata: ${k.pnS} s`,fr:`Pénalité purgée : ${k.pnS} s`,de:`Strafe abgesessen: ${k.pnS} s`}));
+  else if(k.pitE)pckRow(L({es:`Tuerca trabada: perdiste ${dec(k.pitE)} s`,en:`Stuck nut: ${dec(k.pitE)} s lost`,pt:`Porca travada: você perdeu ${dec(k.pitE)} s`,it:`Dado bloccato: ${dec(k.pitE)} s persi`,fr:`Écrou bloqué : ${dec(k.pitE)} s perdues`,de:`Radmutter klemmt: ${dec(k.pitE)} s verloren`}),'mal');
   else if(!k.pitCl)pckRow(PCK.w);
-  else if(o.length>2&&t0<=mn)pckRow(L({es:'La más rápida de la carrera',en:'Fastest stop of the race',pt:'A mais rápida da corrida'}),'bien');
-  else if(o.length)pckRow(L({es:`La mejor de la carrera: ${dec(mn,2)} s`,en:`Best of the race: ${dec(mn,2)} s`,pt:`A melhor da corrida: ${dec(mn,2)} s`}));
-  else pckRow(mine<=t0?L({es:`Tu mejor parada: ${dec(mine,2)} s`,en:`Your best stop: ${dec(mine,2)} s`,pt:`Seu melhor pit stop: ${dec(mine,2)} s`}):L({es:'Tu mejor parada',en:'Your best stop',pt:'Seu melhor pit stop'}),mine<=t0?'':'bien')}
+  else if(o.length>2&&t0<=mn)pckRow(L({es:'La más rápida de la carrera',en:'Fastest stop of the race',pt:'A mais rápida da corrida',it:'Pit stop più veloce della gara',fr:'Arrêt le plus rapide de la course',de:'Schnellster Stopp des Rennens'}),'bien');
+  else if(o.length)pckRow(L({es:`La mejor de la carrera: ${dec(mn,2)} s`,en:`Best of the race: ${dec(mn,2)} s`,pt:`A melhor da corrida: ${dec(mn,2)} s`,it:`Migliore della gara: ${dec(mn,2)} s`,fr:`Meilleur de la course : ${dec(mn,2)} s`,de:`Bester des Rennens: ${dec(mn,2)} s`}));
+  else pckRow(mine<=t0?L({es:`Tu mejor parada: ${dec(mine,2)} s`,en:`Your best stop: ${dec(mine,2)} s`,pt:`Seu melhor pit stop: ${dec(mine,2)} s`,it:`Il tuo miglior pit stop: ${dec(mine,2)} s`,fr:`Ton meilleur arrêt : ${dec(mine,2)} s`,de:`Dein bester Stopp: ${dec(mine,2)} s`}):L({es:'Tu mejor parada',en:'Your best stop',pt:'Seu melhor pit stop',it:'Il tuo miglior pit stop',fr:'Ton meilleur arrêt',de:'Dein bester Stopp'}),mine<=t0?'':'bien')}
  if(PCK.f&&(PCK.h-=dt)<=0||!PCK.f&&!tv){PCK.on=0;$('#hud').classList.remove('pc')}}

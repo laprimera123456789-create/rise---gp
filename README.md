@@ -56,6 +56,7 @@ El progreso queda en el navegador (localStorage). Desde **Ajustes › Datos** se
 | Relieve, alturas de edificios y suelo de Mónaco; relieve de Le Castellet: RGE ALTI, LiDAR HD y BD ORTHO | IGN (Francia), consultados en diciembre de 2026 y modificados | Licence Ouverte Etalab 2.0, ver `licenses/Relieve-IGN-USGS-Mapzen.txt` |
 | Relieve de Austin, Miami y Las Vegas: 3DEP | U.S. Geological Survey | Dominio público |
 | Relieve de Montreal: Mapzen Terrain Tiles | Mapzen, Government of Canada, U.S. Geological Survey | Contiene información con licencia Open Government Licence – Canada, ver `licenses/Relieve-IGN-USGS-Mapzen.txt` |
+| Medidas de las escapatorias, tomadas sobre fotos aéreas oficiales (las fotos no se distribuyen) | los organismos que figuran en el archivo de licencias | ver `licenses/Escapatorias-fotos-aereas.txt` |
 | Trazados de los circuitos de Fórmula: bacinger/f1-circuits | Tomislav Bacinger | MIT, ver `licenses/f1-circuits-MIT.txt` |
 | Trazados de kartódromos y tribunas | colaboradores de OpenStreetMap | ODbL |
 | Tipografías Rise Display y Rise Text (versiones modificadas de Saira) | © 2020 The Saira Project Authors | SIL Open Font License 1.1, ver `fonts/OFL-Saira.txt`. Los cortes modificados llevan otro nombre, como pide la licencia. |

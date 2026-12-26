@@ -5,7 +5,7 @@
    y una recta entre puntos cortaría las curvas. Las cámaras de TV se calculan una vez por pista: postes cada ~120 m
    del lado de afuera de la curva, a 5-8 m de altura, con zoom que mantiene el auto de tamaño parejo en el cuadro. */
 const REP={fr:[],ts:[],nx:0,n:0,t:0,sp:1,pause:false,ki:0,cm:0,st:-1,cut:0,heli:0,snap:null,tv:null,fov:30,look:new THREE.Vector3(),pos:new THREE.Vector3(),ch:0,need:true};
-const REPW=8,REPSP=[.25,.5,1,2],REPCM=[{es:'TV',en:'TV',pt:'TV'},{es:'Persecución',en:'Chase',pt:'Perseguição'},{es:'A bordo',en:'Onboard',pt:'A bordo'},{es:'Helicóptero',en:'Helicopter',pt:'Helicóptero'}];
+const REPW=8,REPSP=[.25,.5,1,2],REPCM=[{es:'TV',en:'TV',pt:'TV',it:'TV',fr:'TV',de:'TV'},{es:'Persecución',en:'Chase',pt:'Perseguição',it:'Inseguimento',fr:'Poursuite',de:'Verfolger'},{es:'A bordo',en:'Onboard',pt:'A bordo',it:'A bordo',fr:'Embarquée',de:'Onboard'},{es:'Helicóptero',en:'Helicopter',pt:'Helicóptero',it:'Elicottero',fr:'Hélicoptère',de:'Helikopter'}];
 const repOk=()=>RC&&['race','career','tt'].includes(RC.mode);
 function repClear(){REP.fr=[];REP.ts=[];REP.nx=0;REP.n=karts.length;REP.tv=null}
 function repRec(){if(SIM||!repOk()||(state!=='race'&&state!=='done')||raceT<REP.nx)return;if(REP.fr.length>=9000)return;// 15 min como máximo
@@ -52,8 +52,8 @@ function repUpdate(dt){if(state!=='replay')return;const end=repEnd();
  REP.uiT=(REP.uiT||0)-dt;if(REP.uiT<=0){REP.uiT=.25;repInfo()}}
 function repInfo(){const k=karts[REP.ki];if(!k)return;const rk=karts.slice().sort((a,b)=>b.prog-a.prog),pos=rk.indexOf(k)+1,lp=clamp(Math.floor(k.prog/trk.N),1,laps);
  const t=REP.t,m=Math.floor(t/60),s=Math.floor(t%60);
- $('#rpInfo').textContent=`${pos}º  ${k===player?L({es:'Vos',en:'You',pt:'Você'}):k.name}  ${L({es:'Vuelta',en:'Lap',pt:'Volta'})} ${lp}/${laps}  ${m}:${String(s).padStart(2,'0')}`}
-function repUi(){$('#rpPlay').textContent=REP.pause?L({es:'Reproducir',en:'Play',pt:'Reproduzir'}):L({es:'Pausa',en:'Pause',pt:'Pausa'});
+ $('#rpInfo').textContent=`${pos}º  ${k===player?L({es:'Vos',en:'You',pt:'Você',it:'Tu',fr:'Toi',de:'Du'}):k.name}  ${L({es:'Vuelta',en:'Lap',pt:'Volta',it:'Giro',fr:'Tour',de:'Runde'})} ${lp}/${laps}  ${m}:${String(s).padStart(2,'0')}`}
+function repUi(){$('#rpPlay').textContent=REP.pause?L({es:'Reproducir',en:'Play',pt:'Reproduzir',it:'Play',fr:'Lecture',de:'Abspielen'}):L({es:'Pausa',en:'Pause',pt:'Pausa',it:'Pausa',fr:'Pause',de:'Pause'});
  $('#rpSpd').textContent=(REP.sp<1?String(REP.sp).replace('.',LANG==='en'?'.':','):REP.sp)+'×';$('#rpCam').textContent=L(REPCM[REP.cm]);repInfo()}
 function repFollow(d){const rk=karts.slice().sort((a,b)=>b.prog-a.prog),i=rk.indexOf(karts[REP.ki]);REP.ki=karts.indexOf(rk[(i+d+rk.length)%rk.length]);REP.st=-1;REP.cut++;repInfo()}
 function repCamNext(){REP.cm=(REP.cm+1)%4;REP.st=-1;REP.cut++;repUi()}
@@ -83,7 +83,7 @@ function repCam(dt){const k=karts[REP.ki]||player,T=k.T,F=T.type==='f',N=trk.N,c
  for(const o of karts)o.m.hd.visible=!(mode===2&&o===k);if(player)cockKitShow(player.m,F&&mode===2&&k===player);
  if(instant){REP.pos.copy(_rq);REP.look.copy(_rl);REP.fov=fov}else{const f=1-Math.exp(-dt*(mode===0?7:8));REP.pos.lerp(_rq,mode===0?1:f);REP.look.lerp(_rl,f);REP.fov+=(fov-REP.fov)*Math.min(1,dt*4)}
  if(cam.view&&cam.view.enabled)cam.clearViewOffset();cam.position.copy(REP.pos);cam.lookAt(REP.look);const asp=vpW/vpH;cam.fov=REP.fov*(asp<1?1.3:1);cam.updateProjectionMatrix();
- sunAt(k.x,k.z,size,by);sky.position.copy(cam.position);sunSpr.position.copy(cam.position).addScaledVector(SUNV,900)}
+ sunAt(k.x,k.z,size,by,k);sky.position.copy(cam.position);sunSpr.position.copy(cam.position).addScaledVector(SUNV,900)}
 // pantalla
 SCR.rp={ok(){repToggle()},back(){repExit()},move(c){if(c==='left'||c==='right'){repSeek(REP.t+(c==='left'?-10:10))}else repSpeed(c==='up'?1:-1)},
  key(c){if(c==='KeyC')repCamNext();else if(c==='KeyF'||c==='Tab')repFollow(1);else if(c==='KeyR')repFollow(-1)}};
