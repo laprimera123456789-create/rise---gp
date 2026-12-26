@@ -139,7 +139,7 @@ function buildTrack(ti,tod){
  const kpx=new Uint8Array(N);if(pitS)for(let i=0;i<N;i++)if(inPitX(i,pitS)&&pRoad(i)>W/2+.8)kpx[i]=1;const kSi=(i,s)=>kerb[i]&&!(s===pitS&&kpx[i])&&LI[s>0?0:1][i]>kin+.25;
  strip([[kin,.035],[kin+kw*.3,.09],[kout-kw*.2,.11],[kout,.03]],kM,i=>kSi(i,1),kc);
  strip([[-kout,.03],[-kout+kw*.2,.11],[-kin-kw*.3,.09],[-kin,.035]],kM,i=>kSi(i,-1),kc);
- const gvM=UQ?pbrMat('grav',E.dry?0xd7c59f:0xd9c49a,Object.assign({roughness:.95},po(-1,-2))):RQ?photoMat('grav',E.dry?0xd7c59f:0xd9c49a,po(-1,-2)):lam(E.dry?0xd7c59f:0xd9c49a,Object.assign({map:texGravel},po(-1,-2))),gw=T.grav;
+ const gvC=E.gr||(E.dry?0xd7c59f:0xd9c49a),gvM=UQ?pbrMat('grav',gvC,Object.assign({roughness:.95},po(-1,-2))):RQ?photoMat('grav',gvC,po(-1,-2)):lam(gvC,Object.assign({map:texGravel},po(-1,-2))),gw=T.grav;
  nlPatch(gvM);gvM.userData.moj=.5;const cabe=(i,s,w)=>!RL||Math.abs(RL.dh(i,s,w))<.05,gvI=gravel.map((g,i)=>g&&LI[g<0?1:0][i]>kout+gw*.7&&cabe(i,g,kout+gw)?g:0);
  // sin huecos ni islas de unos pocos metros: el borde de la leca es continuo
  for(let i=0;i<N;i++){const g=gvI[(i+N-1)%N];if(!g||gvI[i])continue;let n=1;while(n<4&&!gvI[(i+n)%N])n++;if(n<4&&gvI[(i+n)%N]===g){let ok=true;for(let j=0;j<n;j++)if(RL&&Math.abs(RL.dh((i+j)%N,g,kout+gw))>.12)ok=false;if(ok)for(let j=0;j<n;j++)gvI[(i+j)%N]=g}}
@@ -207,8 +207,8 @@ function buildTrack(ti,tod){
   for(const i of B.pt)if(!zb(i)){const e=isF?0:Math.min(.3,B.T[i]);pila.push([B.X[i]-B.NX[i]*e,H[i],B.Z[i]-B.NZ[i]*e])}}
  if(pila.length){const pos=[],uv=[],R0=isF?.52:.46,h=isF?1.02:.95,n=12;for(const[x,y,z]of pila){apy(x,z,0,0,0,R0,.5,.7);for(let k=0;k<n;k++){const a=k/n*Math.PI*2,b=(k+1)/n*Math.PI*2,A=[x+Math.sin(a)*R0,z+Math.cos(a)*R0],B=[x+Math.sin(b)*R0,z+Math.cos(b)*R0],u=k/n*1.5,v=(k+1)/n*1.5;for(const p of[[...A,-.08,u,0],[...B,-.08,v,0],[...B,h,v,1],[...A,-.08,u,0],[...B,h,v,1],[...A,h,u,1],[x,z,h,.002,.004],[...A,h,.002,.004],[...B,h,.002,.004]]){pos.push(p[0],y+p[2],p[1]);uv.push(p[3],p[4])}}}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.computeVertexNormals();mesh(g,tfM,!solA,true)}
- if(T.br){const up=i=>HB[i]>1.2,ed=WV+.7;vwall(1,ed,-1.6,conM,up,4);vwall(-1,ed,-1.6,conM,up,4);strip([[-ed,-1.6],[ed,-1.6]],conM,up,null,8);
-  const pG=new THREE.BoxGeometry(1.4,1,1.4);for(let o=-brX.rp;o<=brX.rp;o+=Math.round(16/ds)){const i=(brX.cj+o+N)%N;if(HB[i]<3)continue;for(const s of[-1,1]){const x=px[i]+nx[i]*s*(W/2+1),z=pz[i]+nz[i]*s*(W/2+1);let clear=true;for(let q=-60;q<=60;q+=2){const j=(brX.ci+Math.round(q/ds)+N)%N;if(Math.hypot(x-px[j],z-pz[j])<W/2+RUN+1.5){clear=false;break}}if(!clear)continue;const pl=mesh(pG,conM,true,true);pl.scale.y=HB[i]-1.6;pl.position.set(x,H[i]-HB[i]+(HB[i]-1.6)/2,z)}}}
+ if(T.br){const pO={side:THREE.DoubleSide},puM=UQ?pbrMat('conc',0x98968f,Object.assign({roughness:.9},pO)):RQ?photoMat('conc',0x98968f,pO):lam(0x908f8a,pO),up=i=>HB[i]>1.2,ed=WV+.7;vwall(1,ed,-1.6,puM,up,4);vwall(-1,ed,-1.6,puM,up,4);strip([[-ed,-1.6],[ed,-1.6]],puM,up,null,8);
+  const pG=new THREE.BoxGeometry(1.4,1,1.4);for(let o=-brX.rp;o<=brX.rp;o+=Math.round(16/ds)){const i=(brX.cj+o+N)%N;if(HB[i]<3)continue;for(const s of[-1,1]){const x=px[i]+nx[i]*s*(W/2+1),z=pz[i]+nz[i]*s*(W/2+1);let clear=true;for(let q=-60;q<=60;q+=2){const j=(brX.ci+Math.round(q/ds)+N)%N;if(Math.hypot(x-px[j],z-pz[j])<W/2+RUN+1.5){clear=false;break}}if(!clear)continue;const pl=mesh(pG,puM,true,true);pl.scale.y=HB[i]-1.6;pl.position.set(x,H[i]-HB[i]+(HB[i]-1.6)/2,z)}}}
  const fM=fenM();
  if(pitS){const sg=pitS,core=i=>inPit(i,sg),tap=i=>inPitX(i,sg)&&!core(i),wo=pwo,lo2=(a,b)=>sg>0?[a,b]:[-b,-a];
   pitBuild({tono:LUGB[T.id],E:E3,zoc,apy,pie,PL:pPL,H,mesh,lam,std,strip,vwall,asM,conM,po,core,N,ds,W,RQ,night});

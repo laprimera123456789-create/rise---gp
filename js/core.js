@@ -124,7 +124,7 @@ const ENV={
  lagoP:{top:0x3c8ad8,hor:0xd6eaf5,bot:0x9cb98a,grass:0x67a64f,sun:[.42,1,.28],sunC:0xfff2dc,tr:[['broad',.7],['palm',.3]]},
  isla:{top:0x4489d4,hor:0xdaeaf3,bot:0x8fb6a8,grass:0x5e9e48,sun:[.42,1,.32],sunC:0xfff2dc,tr:[['broad',.8],['pine',.2]],dense:1.3},
  riviera:{top:0x3d8ad8,hor:0xdaeaf4,bot:0xa9b4a0,grass:0x6f9a52,sun:[.4,1,.4],sunC:0xfff2dc,tr:[['palm',.5],['cypress',.25],['broad',.25]],dense:.5},
- mie:{top:0x4b8bd0,hor:0xdfe8ee,bot:0x9db28a,grass:0x5c9a44,sun:[.42,1,.32],sunC:0xfff2dc,tr:[['broad',.55],['pine',.45]],dense:1.3},
+ mie:{gr:0xb7a98d,top:0x4b8bd0,hor:0xdfe8ee,bot:0x9db28a,grass:0x5c9a44,sun:[.42,1,.32],sunC:0xfff2dc,tr:[['broad',.55],['pine',.45]],dense:1.3},
  shanghai:{top:0x8fa6bf,hor:0xe3e5e6,bot:0xa3a796,grass:0x6c9c4e,sun:[.38,1,.4],sunC:0xf0eee6,oc:1,tr:[['poplar',.5],['broad',.5]],dense:.6},
  miami:{top:0x3a8ce0,hor:0xd8ecf6,bot:0xa8b896,grass:0x6aa64c,sun:[.45,1,.3],sunC:0xfff4e0,tr:[['palm',.75],['broad',.25]],dense:.7},
  meseta:{top:0x3d86d6,hor:0xe5edf1,bot:0xbcae8c,grass:0xa6a35e,sun:[.5,1,.22],sunC:0xfff3dc,dry:1,tr:[['pine',.3],['broad',.25],['shrub',.45]],dense:.5},
@@ -650,11 +650,13 @@ if(somU>.01)clearcoatRadiance=mix(clearcoatRadiance,vec3(.085,.08,.07),somU*.85)
 #endif
 #endif
 `;
+const CARBN={value:0};/* 1 de noche: el reflejo directo del foco cubría entera la cara plana del alerón, del mismo gris que el asfalto, y parecía transparente */
 function vehIbl(m){if(!m||!m.isMeshStandardMaterial||m.userData.ibl)return m;m.userData.ibl=1;const prev=m.onBeforeCompile,P0=THREE.Material.prototype.onBeforeCompile,pk=m.customProgramCacheKey,pt=!!m.userData.paint;m.defines=Object.assign({},m.defines,{AUTO:''});/* de noche la sombra propia la reciben solo los autos (sombra.js) */
  m.onBeforeCompile=function(sh,r){if(prev&&prev!==P0)prev.call(this,sh,r);sh.uniforms.uIblD=IBLD;let fs=sh.fragmentShader.replace('#include <lights_fragment_maps>',pt?IBLCP:IBLC);
   if(pt){sh.uniforms.uPk=PAINTK;sh.uniforms.uPe=PAINTE;sh.uniforms.uTuA=TUNU.a;sh.uniforms.uTuB=TUNU.b;fs='uniform float uPk,uPe;\n'+fs.replace('void main() {',TUNG+'void main() {').replace('#include <map_fragment>','#include <map_fragment>\ndiffuseColor.rgb *= uPk;')}
+  if(m.userData.carb){sh.uniforms.uCbn=CARBN;fs='uniform float uCbn;\n'+fs.replace('#include <lights_fragment_end>','#include <lights_fragment_end>\nreflectedLight.directSpecular*=1.-uCbn*.92*smoothstep(.6,.92,inverseTransformDirection(normal,viewMatrix).y);')}
   sh.fragmentShader='uniform float uIblD;\n'+fs;if(m.userData.su&&S.set.q<3)chpMat(sh,m);foPon(sh)};
- m.customProgramCacheKey=function(){return pk.call(this)+(pt?'|iblp':'|ibl')+(S.set.q<2?'t':'')+(m.userData.su&&S.set.q<3?m.userData.su.jun?'|suj':'|su':'')};m.needsUpdate=true;return m}
+ m.customProgramCacheKey=function(){return pk.call(this)+(pt?'|iblp':'|ibl')+(m.userData.carb?'|cb':'')+(S.set.q<2?'t':'')+(m.userData.su&&S.set.q<3?m.userData.su.jun?'|suj':'|su':'')};m.needsUpdate=true;return m}
 
 /* paleta de materiales (atlas: color, rugosidad, metal y emisión por casillero) */
 const SWL=[['chrome',0xdadde2,.14,1],['alu',0xb8bcc3,.34,.9],['steel',0x2c2f35,.45,.7],['black',0x16171a,.62,0],['gloss',0x0d0e11,.16,0],['seat',0x141518,.26,0],

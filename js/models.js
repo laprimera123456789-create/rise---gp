@@ -215,7 +215,7 @@ const GM={};function gmat(k,mark){const id=k==='tyreMark'?k+mark:k;if(GM[id])ret
  if(k==='tyreMark')m=new THREE.MeshStandardMaterial({color:TMARK[mark],roughness:.6,vertexColors:true});
  else if(k==='spon1'||k==='spon2'||k==='tyreTxt')m=new THREE.MeshStandardMaterial({map:decalTex(k),transparent:true,roughness:.45,vertexColors:true,polygonOffset:true,polygonOffsetFactor:-2,depthWrite:false});
  else if(k==='kvw')m=new THREE.MeshStandardMaterial({map:kvwTx(),roughness:.72,metalness:0,vertexColors:true,envMapIntensity:.8});
- else{const b=GBASE[k]||GBASE.black;m=new THREE.MeshStandardMaterial({color:b[0],roughness:b[1],metalness:b[2],vertexColors:true,envMapIntensity:b[3]??1});if(k==='tail'){const t=luzTex();m.map=t.a;m.emissiveMap=t.e;m.color.setRGB(1,1,1);m.roughness=.22;m.emissive=LC(1,.05,.02)}}
+ else{const b=GBASE[k]||GBASE.black;m=new THREE.MeshStandardMaterial({color:b[0],roughness:b[1],metalness:b[2],vertexColors:true,envMapIntensity:b[3]??1});if(k==='carbon')m.userData.carb=1;if(k==='tail'){const t=luzTex();m.map=t.a;m.emissiveMap=t.e;m.color.setRGB(1,1,1);m.roughness=.22;m.emissive=LC(1,.05,.02)}}
  return GM[id]=m}
 function decalTex(k){const tyre=k==='tyreTxt';return nfy(ctex(tyre?2048:512,tyre?64:112,(g,w,h)=>{g.clearRect(0,0,w,h);g.fillStyle='#f2f2f2';g.textBaseline='middle';
  if(tyre){g.font='700 40px '+FD;g.fontStretch='semi-expanded';g.textAlign='center';for(const x of[.25,.75])g.fillText('RISE GP   RACING TYRES',w*x,h/2)}
