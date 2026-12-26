@@ -634,7 +634,7 @@ function raceTick(dt){
    if(k.pitReq&&!k.pitPh&&!k.fin)pitArm(k)}
   if(RC.box&&state==='race'&&!k.fin&&!k.pitPh){if(k.ai&&k!==player&&dmBoxAI(k)&&!k.pitReq&&!k.dnf)k.pitReq=true;if(!RC.pit&&k.pitReq)pitArm(k)}
 
-  if(!SIM&&((k.off&&!k.asf&&Math.abs(k.vf)>6&&rnd()<.5)||(k.slip>2.4&&rnd()<.35)||(k.rue&&k.rue.lt>0&&k.lock&&rnd()<.6)))emitR(k,k.gv?0xc9b07a:k.off&&!k.asf?0x9c8a62:0xe6e6e6,isF?1.6:1)}
+  if(!SIM&&((k.off&&!k.asf&&Math.abs(k.vf)>6&&rnd()<.5)||cliAgK(k)<.3&&(k.slT>0&&k.slip>3.2&&rnd()<.35||k.rue&&k.rue.lt>0&&k.lock&&rnd()<.6)))/* humo: de costado por un golpe o con la rueda clavada; en una curva normal la goma no quema, y con agua tampoco */emitR(k,k.gv?0xc9b07a:k.off&&!k.asf?0x9c8a62:0xe6e6e6,isF?1.6:1)}
  if(state==='race'&&!player.fin){const i=player.idx,dot=Math.sin(player.h)*trk.tx[i]+Math.cos(player.h)*trk.tz[i];player.wrongT=dot<-.3&&Math.abs(player.vf)>2?player.wrongT+dt:0;if(player.wrongT>1.2&&player.wrongT-dt<=1.2)flash('Sentido contrario',1500,true);if(player.kerb&&Math.abs(player.vf)>8)shake=Math.max(shake,.03)}
  vscTick(dt);comTick(dt);pracTick();cliTick(dt);chpTick(dt);boxTick(dt);radTick(dt);
  if(state==='done'&&!GAN.on){endT-=dt;if(endT<=0){if(window.podWant&&podWant())podStart();else finishRace()}}}

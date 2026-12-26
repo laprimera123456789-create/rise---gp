@@ -43,22 +43,25 @@ function comGolpe(A,B,hit){if(state!=='race')return;
    p: cuánto atrás va, en distancias entre ejes. Desde 1, la trompa de uno está detrás de las ruedas traseras del otro: es un alcance.
    Hasta .42, el eje delantero del que ataca llegó al espejo del otro: se ganó el lugar y hay que dejarle el ancho de un auto.
    Motivos: at de atrás · ci cerró el paso · in se tiró por adentro · an se abrió · re volvió a la pista encima · cm en contramano */
-function comAbre(A,B){const sa=comS(A),sb=comS(B),[l,f]=sa>=sb?[A,B]:[B,A],F=l.T.type!=='kart',p=Math.abs(sa-sb)/l.eje,L=comAt(l,.7),G=comAt(f,.7),g=G.d-L.d,sd=Math.sign(Math.abs(g)>.35?g:f.d-l.d)||1,
+// metros entre dos lugares de la pista sin contar vueltas: quien te lleva una vuelta y te pega de atrás está atrás
+const comDif=d=>d-Math.round(d/(trk.N*trk.ds))*trk.N*trk.ds;
+function comAbre(A,B){const sab=comDif(comS(A)-comS(B)),[l,f]=sab>=0?[A,B]:[B,A],F=l.T.type!=='kart',p=Math.abs(sab)/l.eje,L=comAt(l,.7),G=comAt(f,.7),g=G.d-L.d,sd=Math.sign(Math.abs(g)>.35?g:f.d-l.d)||1,
   // lo que se arrimó cada uno al otro en ese tiempo: contado desde la trazada (m) y sobre la pista (r)
-  ml=sd*(l.d-trk.lo[l.idx]-L.e),mf=-sd*(f.d-trk.lo[f.idx]-G.e),rl=Math.max(0,sd*(l.d-L.d)),rf=Math.max(0,-sd*(f.d-G.d)),mv=F?1:.5,fila=Math.abs(g)<(l.anc+f.anc)*.4,
-  c=trk.kl[l.idx],cv=Math.abs(c)>(F?.004:.012),/* lado de adentro de la curva */ad=cv?-Math.sign(c):0,W=trk.W/2+.3,dv=G.v-L.v,
+  /* al de adelante se le cuenta solo si se movió de las dos maneras: seguir derecho mientras la trazada cruza, o doblar con ella, no es cerrarle el paso a nadie */ml=Math.min(sd*(l.d-trk.lo[l.idx]-L.e),sd*(l.d-L.d)),mf=-sd*(f.d-trk.lo[f.idx]-G.e),rl=Math.max(0,sd*(l.d-L.d)),rf=Math.max(0,-sd*(f.d-G.d)),mv=F?1:.5,fila=Math.abs(g)<(l.anc+f.anc)*.4,
+  c=trk.kl[l.idx],cv=Math.abs(c)>(F?.004:.012),/* lado de adentro de la curva */ad=cv?-Math.sign(c):0,W=trk.W/2+.3,dv=G.v-L.v,x=comDif(L.s-G.s)/l.eje,/* cuánto atrás venía f hace un instante (negativo: iba adelante). Más de 1: todavía no estaba a la par, así que es el que ataca y el otro podía elegir por dónde ir */
   /* el de adelante anda muy por debajo del ritmo del lugar: rara vez se lo puede esquivar */lento=raceT>12&&l.vf<.68*l.vt[l.idx]&&f.vf>1.2*l.vf;
  let q=.5,m='at',n='ci';
- if(p>=.95){const cr=!fila&&ml>mv;/* se le cruzó */q=.95;if(cr&&ml>1.5*Math.max(0,mf))q=ml>1.6*mv||L.b>.2?.2:.45;else if(lento||cr&&ml>.7*mf)q=.5}
- else if(p>.42){const den=ad&&sd===ad;m=den?'in':'ci';if(mf>.7*mv&&mf>1.5*Math.max(0,ml))q=.9;else if(ml>mv&&ml>1.5*Math.max(0,mf)&&!cv)q=.15;else if(ml>1.6*mv)q=.3;else q=den&&dv>(F?5:2.5)?.85:.55}
- else{const t=rl+rf,hl=W-(sd*l.d+l.anc/2),hf=W-(-sd*f.d+f.anc/2);let s=t<.3?.5:rl/t;/* a la par: pesa quién se movió y si le dejó al otro el ancho de un auto */if(hl<f.anc)s+=.15;else if(hl>f.anc+.7)s-=.15;if(hf<l.anc)s-=.15;else if(hf>l.anc+.7)s+=.15;q=1-clamp(s,0,1);n=ad&&-sd===ad?'an':'ci';m=ad&&sd===ad?'an':'ci'}
+ if(p>=.95)q=lento||!fila&&ml>mv&&ml>.7*mf?.5:.95;/* el que pega de atrás responde. Si el otro se le cruzó o venía muy lento es un incidente de carrera: al chocado de atrás no se lo sanciona */
+ else if(p>.42){const den=ad&&sd===ad;m=den?'in':'ci';if(mf>.7*mv&&mf>1.5*Math.max(0,ml))q=.9;else if(ml>mv&&ml>1.5*Math.max(0,mf)&&!cv)q=x>1.2?.5:.15;else if(ml>1.6*mv)q=.5;else q=den&&dv>(F?5:2.5)?.85:.55}
+ else{/* a la par: pesa quién se movió, cuánto, y si le dejó al otro el ancho de un auto. Al que ya iba adelante no se le cuenta */
+  const Rl=x>1?0:rl,Rf=x<-1?0:rf,t=Rl+Rf,hl=W-(sd*l.d+l.anc/2),hf=W-(-sd*f.d+f.anc/2);let s=.5+(Rl-Rf)/Math.max(t,.01)*.5*Math.min(1,t/(2*mv));if(hl<f.anc)s+=.15;else if(hl>f.anc+.7)s-=.15;if(hf<l.anc)s-=.15;else if(hf>l.anc+.7)s+=.15;q=1-clamp(s,0,1);n=ad&&-sd===ad?'an':'ci';m=ad&&sd===ad?'an':'ci'}
  // un auto cruzado ya no maneja: ni él ni quien se lo encuentra
  if(Math.abs(comYaw(l))>.7)q=Math.min(q,.5);if(Math.abs(comYaw(f))>.7)q=.5;
  // el que vuelve a la pista tiene que esperar que pase el que viene
- const vl=comFuera(l,1.3)&&Math.abs(l.d)<Math.abs(L.d)-.3,vf=comFuera(f,1.3)&&Math.abs(f.d)<Math.abs(G.d)-.3;if(vl!==vf&&!(vl?l:f).gol){if(vl){q=.1;n='re'}else{q=.9;m='re'}}
+ const vl=comFuera(l,1.3)&&Math.abs(l.d)<Math.abs(L.d)-.3,vf=comFuera(f,1.3)&&Math.abs(f.d)<Math.abs(G.d)-.3;if(vl!==vf&&!(vl?l:f).gol){if(vl){if(p>=.95&&!(rl>1.5*mv&&l.vf<.8*f.vf))q=Math.min(q,.5);/* ya estaba adelante y con ritmo */else{q=.1;n='re'}}else{q=.9;m='re'}}
  // el jugador en contramano y andando: es suyo
  let cm=false;for(const k of[l,f])if(k===player&&Math.abs(comYaw(k))>1.9&&k.vf>6){cm=true;q=k===f?.95:.05;m=n='cm'}
- const X=q>=.7?f:q<=.3?l:null;/* venía empujado por un tercero */let ca=null;if(X&&X.gol&&raceT-X.gol.t<1.2&&X.gol.de!==(X===l?f:l)){ca=X.gol.de;q=.5}
+ const X=q>=.7?f:q<=.3?l:null;/* recién lo habían golpeado: lo que pasa mientras se acomoda es consecuencia de ese golpe */let ca=null;if(X&&X.gol&&raceT-X.gol.t<(X===l?6:4)){if(X.gol.de!==(X===l?f:l))ca=X.gol.de;q=.5}
  const est=k=>{const r=Math.max(.05,comRit(k));return{k,off:0,y:0,dm:dmTotal(k),v:r,v0:r}};
  return{a:A,b:B,l,f,F,t:raceT,tu:raceT,h:0,q,p,m,n,cm,ca,lap:Math.max(1,l.lap),dv,X:[est(l),est(f)],S:karts.map(comS),ini:raceT<40&&l.lap<=1,agua:CLI.on&&CLI.ag>.12,fin:6,pr:0,av:0,dev:0,dvt:0}}
 // consecuencias para uno de los dos: 0 ninguna, 1 leve, 2 clara, 3 grave. Un lugar perdido cuenta solo si además perdió ritmo: si no, lo pasaron y ya
@@ -91,7 +94,7 @@ function comFalla(I,r){const{C,V,n}=r,ab=!!(C&&C.dnf&&r.s),s=ab?0:r.s,F=I.F,P=I.
 // los avisos: siempre si toca al jugador; entre rivales, por radio y solo si pelean cerca
 function comDice(I,c){const{C,V,s}=c,o=I.a===player?I.b:I.a,dice=(t,ms=2600)=>COM.fin?setTimeout(()=>flash(t,ms,true),2700):flash(t,ms,true);
  if(I.a===player||I.b===player){
-  if(s&&C===player){dice(L({es:`${s} s de penalización por el choque con ${o.short}`,en:`${s} s penalty for the collision with ${o.short}`,pt:`${s} s de punição pela batida com ${o.short}`,it:`${s} s di penalità per il contatto con ${o.short}`,fr:`${s} s de pénalité pour le contact avec ${o.short}`,de:`${s} s Strafe für die Kollision mit ${o.short}`}));if(!COM.fin){snd('deny');vib(60)}
+  if(s&&C===player){dice(L({es:`${s} s de penalización`,en:`${s} s penalty`,pt:`${s} s de punição`,it:`${s} s di penalità`,fr:`${s} s de pénalité`,de:`${s} s Strafe`})+'. '+comTexto(c).replace(/<[^>]*>/g,''),3200);if(!COM.fin){snd('deny');vib(60)}
    const par=s<=10&&RC.box&&!player.fin&&laps-player.lap>0&&(tyDebe(player)||player.pitReq);
    radSay(()=>par&&penPar(player)?L({es:`Nos dieron ${s} s por el choque con ${o.short}. Los cumplimos en la próxima parada.`,en:`We got ${s} s for the contact with ${o.short}. We serve it at the next stop.`,pt:`Recebemos ${s} s pela batida com ${o.short}. Cumprimos na próxima parada.`,it:`Ci hanno dato ${s} s per il contatto con ${o.short}. Li scontiamo alla prossima sosta.`,fr:`On a pris ${s} s pour le contact avec ${o.short}. On les purge au prochain arrêt.`,de:`Wir haben ${s} s für den Kontakt mit ${o.short} bekommen. Die sitzen wir beim nächsten Stopp ab.`}):L({es:`Nos dieron ${s} s por el choque con ${o.short}. Se suman al final: hay que sacarle más de ${penDe(player)} s al de atrás.`,en:`We got ${s} s for the contact with ${o.short}. It is added at the end: we need more than ${penDe(player)} s over the car behind.`,pt:`Recebemos ${s} s pela batida com ${o.short}. Somam no final: é preciso abrir mais de ${penDe(player)} s para quem vem atrás.`,it:`Ci hanno dato ${s} s per il contatto con ${o.short}. Si sommano alla fine: servono più di ${penDe(player)} s su chi sta dietro.`,fr:`On a pris ${s} s pour le contact avec ${o.short}. Elles s’ajoutent à la fin : il faut plus de ${penDe(player)} s sur la voiture de derrière.`,de:`Wir haben ${s} s für den Kontakt mit ${o.short} bekommen. Sie kommen am Ende dazu: Wir brauchen mehr als ${penDe(player)} s Vorsprung nach hinten.`}),3,'san',4,()=>!player.fin)}
   else if(s)dice(L({es:`${C.short}: ${s} s de penalización por chocarte`,en:`${C.short}: ${s} s penalty for hitting you`,pt:`${C.short}: ${s} s de punição por bater em você`,it:`${C.short}: ${s} s di penalità per averti colpito`,fr:`${C.short} : ${s} s de pénalité pour le choc avec toi`,de:`${C.short}: ${s} s Strafe, weil du getroffen wurdest`}));

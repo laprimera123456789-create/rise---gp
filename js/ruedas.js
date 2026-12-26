@@ -151,10 +151,11 @@ function rueTick(k,dt,sa){const m=k.m,T=m.T,Rr=k.rue||(k.rue={a:[0,0,0,0],w:[0,0
  if(dt>0){Rr.T=Rr.T?Rr.T+(dt-Rr.T)*.12:dt;let dh=k.h-Rr.h;dh-=6.2831853*Math.round(dh/6.2831853);Rr.h=k.h;Rr.r+=((Math.abs(dh)>.35?0:dh/dt)-Rr.r)*(1-Math.exp(-dt*14));
   const v=k.vf,vl=k.vx*Math.cos(k.h)-k.vz*Math.sin(k.h),ag=cliAgK(k);
   // bloqueo: dura un instante, como cuando el piloto suelta un poco y vuelve a apretar. En las fórmulas aparece al final de la frenada, cuando ya no hay
-  // carga aerodinámica que apriete las gomas; cede primero la de adentro de la curva, que va descargada. No pasa en todas las frenadas: más con lluvia o doblando
+  // carga aerodinámica que apriete las gomas; cede primero la de adentro de la curva, que va descargada. No pasa en una frenada normal, ni siquiera a fondo: hay que llegar pasado, bastante más
+  // rápido de lo que ese lugar permite (con agua, un poco menos). Los rivales también, cuando se equivocan
   if(Rr.lt>0){Rr.lt-=dt;if(!(k.brkIn>.3)||k.off&&!k.asf)Rr.lt=Math.min(Rr.lt,.05)}else if(Rr.lc>0)Rr.lc-=dt;
-  if(k.lock){if(Rr.nb>.5)Rr.pl=Math.random()<(k===player?.35:.1)+.25*ag;Rr.nb=0}else Rr.nb+=dt;
-  if(k.lock&&(!k.off||k.asf)&&Rr.lt<=0&&Rr.lc<=0&&(kt||v<46+20*ag)&&(Rr.pl||Math.abs(k.steer)>.22&&Math.random()<dt*(k===player?1.6:.5))){Rr.pl=false;Rr.lt=(ej?.14:.24)+Math.random()*.34;Rr.lc=1.2+Math.random()*1.6;Rr.ls=Math.abs(k.steer)>.08?(k.steer>0?1:0):Math.random()<.5?0:1}
+  if(k.lock){if(Rr.nb>.5)Rr.pl=true;Rr.nb=0}else Rr.nb+=dt;
+  if(k.lock&&(!k.off||k.asf)&&Rr.lt<=0&&Rr.lc<=0&&(kt||v<46+20*ag||v<66&&v>1.2*k.vt[k.idx])&&(v>(1.12-.05*ag)*k.vt[k.idx]||k!==player&&k.ai&&raceT-(k.ai.mT??-9)<k.ai.mD)&&(Rr.pl||Math.random()<dt*1.6)){Rr.pl=false;Rr.lt=(ej?.14:.24)+Math.random()*.34;Rr.lc=1.2+Math.random()*1.6;Rr.ls=Math.abs(k.steer)>.08?(k.steer>0?1:0):Math.random()<.5?0:1}
   const tr=Rr.lt>0;
   // tracción: metros por segundo que la goma motriz gira de más
   const x=state==='countdown'||k.pitPh||!(k.thr>.3)?0:(k.thr-.3)/.7*(kt?1.5:5.5)*Math.max(0,1-Math.abs(v)/(kt?9:26))*(1+1.3*ag);Rr.sp+=(x-Rr.sp)*(1-Math.exp(-dt/(x>Rr.sp?.09:.16)));
