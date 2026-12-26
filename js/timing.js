@@ -67,14 +67,14 @@ function tmPlayerLap(lt){const k=player,N=trk.N,solo=tmSolo(),inv=solo&&TM.offT>
  const Lp={t:lt,sec:[k.s1,k.s2-k.s1,s3],tr:curTrace,v:TM.cv,b:TM.cb,g:TM.rec,inv};k.s1=k.s2=NaN;
  if(SIM)return!inv;
  TM.laps.push(Lp);
- if(inv){tmNote(solo?tr('Vuelta anulada: te saliste de la pista'):L({es:'Vuelta sin valor: límites de pista',en:'Lap deleted: track limits'}),'r',3.2);return false}
+ if(inv){tmNote(solo?tr('Vuelta anulada: te saliste de la pista'):L({es:'Vuelta sin valor: límites de pista',en:'Lap deleted: track limits',pt:'Volta sem valor: limites de pista'}),'r',3.2);return false}
  const prevCmp=TM.cmp,key=recKey();
  if(!TM.best||lt<TM.best.t){TM.best=Lp;if(solo&&S.set.ghost&&(!TM.gsrc||!TM.ref||lt<TM.ref.t))TM.gsrc=Lp.g}
  if(solo){if(!TM.cmp||lt<TM.cmp.t){TM.cmp=Lp;bestTrace=Lp.tr}}else if(!TM.cmp||lt<TM.cmp.t){TM.cmp=Lp;bestTrace=Lp.tr}
  if(Lp.sec.every(isFinite)){if(!S.bs)S.bs={};S.bs[key]=TM.at.map((a,j)=>Math.min(a,Lp.sec[j]));TM.at=S.bs[key].slice()}
  if(lt<TM.recT&&Lp.g&&Lp.g.x.length>10){saveRef(key,Lp);TM.recT=lt;if(solo)TM.ref=Lp}
  // devolución curva por curva contra la vuelta de comparación anterior (en contrarreloj y clasificación)
- if(solo&&prevCmp&&prevCmp!==Lp){if(lt<prevCmp.t)tmNote(L({es:'Mejoraste ',en:'Improved by '})+decT(prevCmp.t-lt,3)+' s','g',3.4);
+ if(solo&&prevCmp&&prevCmp!==Lp){if(lt<prevCmp.t)tmNote(L({es:'Mejoraste ',en:'Improved by ',pt:'Você melhorou '})+decT(prevCmp.t-lt,3)+' s','g',3.4);
   else{const A=tmAnalyze(Lp,prevCmp);if(A.length){const w=A.slice().sort((a,b)=>b.d-a.d)[0];if(w.d>.04)setTimeout(()=>{if(state==='race')tmNote(tmSay(w),'r',4.4)},1700)}}}
  tmTargetUpd();return true}
 // fantasma: copia translúcida de tu mejor vuelta, del mismo auto
@@ -108,12 +108,12 @@ function tmAnalyze(A,B){if(!A||!B||!A.tr||!B.tr||A.tr.length!==B.tr.length)retur
 const kmhD=v=>Math.round(Math.abs(v)*(S.set.unit?2.237:3.6))+(S.set.unit?' mph':' km/h');
 function tmSay(w){return(LANG==='en'?'Turn ':'Curva ')+w.n+': '+(w.d>=0?'+':'−')+decT(Math.abs(w.d),2)+' s. '+tmWhy(w)}
 function tmWhy(w){const en=LANG==='en',c='';
- if(w.d>=0){if(w.db<-6)return c+(en?`You braked ${Math.round(-w.db)} m earlier`:`Frenaste ${Math.round(-w.db)} m antes`);
-  if(w.dv<-.9)return c+(en?`${kmhD(w.dv)} slower at the apex`:`Pasaste ${kmhD(w.dv)} más lento por el vértice`);
-  if(w.dx<-.9)return c+(en?`You exited ${kmhD(w.dx)} slower`:`Saliste ${kmhD(w.dx)} más lento`);
-  if(w.dv>.9)return c+(en?'Too fast on entry, you lost the exit':'Entraste muy rápido y perdiste la salida');
-  return c+(en?'Lost on the line through the corner':'Perdiste en la trazada')}
- return c+(w.db>6?(en?`You braked ${Math.round(w.db)} m later`:`Frenaste ${Math.round(w.db)} m más tarde`):w.dv>.9?(en?`${kmhD(w.dv)} faster at the apex`:`Pasaste ${kmhD(w.dv)} más rápido por el vértice`):(en?'Better exit':'Mejor salida'))}
+ if(w.d>=0){if(w.db<-6)return c+(en?`You braked ${Math.round(-w.db)} m earlier`:PTB?`Você freou ${Math.round(-w.db)} m antes`:`Frenaste ${Math.round(-w.db)} m antes`);
+  if(w.dv<-.9)return c+(en?`${kmhD(w.dv)} slower at the apex`:PTB?`Passou ${kmhD(w.dv)} mais lento pelo ápice`:`Pasaste ${kmhD(w.dv)} más lento por el vértice`);
+  if(w.dx<-.9)return c+(en?`You exited ${kmhD(w.dx)} slower`:PTB?`Saiu ${kmhD(w.dx)} mais lento`:`Saliste ${kmhD(w.dx)} más lento`);
+  if(w.dv>.9)return c+(en?'Too fast on entry, you lost the exit':PTB?'Entrou rápido demais e perdeu a saída':'Entraste muy rápido y perdiste la salida');
+  return c+(en?'Lost on the line through the corner':PTB?'Perdeu no traçado':'Perdiste en la trazada')}
+ return c+(w.db>6?(en?`You braked ${Math.round(w.db)} m later`:PTB?`Freou ${Math.round(w.db)} m mais tarde`:`Frenaste ${Math.round(w.db)} m más tarde`):w.dv>.9?(en?`${kmhD(w.dv)} faster at the apex`:PTB?`Passou ${kmhD(w.dv)} mais rápido pelo ápice`:`Pasaste ${kmhD(w.dv)} más rápido por el vértice`):(en?'Better exit':PTB?'Melhor saída':'Mejor salida'))}
 // vuelta modelo: la velocidad límite de cada punto (agarre y frenada, ya en vtFor) acotada además por la aceleración del auto
 function tmModelLap(){if(!player||!trk)return null;const N=trk.N,ds=trk.ds,st=player.st,vt=player.vt,v=new Float32Array(N),b=new Float32Array(N),tr=new Float32Array(N);
  let u=Math.min(vt[0],st.vmax*.8);for(let p=0;p<2;p++)for(let i=0;i<N;i++){u=Math.min(vt[i],Math.min(st.vmax,Math.sqrt(u*u+1.9*accOf(st,u)*ds)));v[i]=u}
@@ -181,30 +181,30 @@ function qToRace(){const Q=QW;if(!Q)return;const g=Q.grid.slice();QW=null;if(Q.r
 /* ---------- análisis en la pantalla de resultados ---------- */
 function tmAnaHTML(){const en=LANG==='en',B=TM.best,key=recKey();let h='';
  const cell=(t,j,row)=>{if(!isFinite(t))return'<b>—</b>';const c=t<=TM.at[j]+1e-6?'p':row==='me'&&t<=TM.me[j]+1e-6?'g':'y';return`<b class="${c}">${decT(t,3)}</b>`};
- h+=`<h3>${en?'Sectors':'Sectores'}</h3><div class="secg"><div class="sh"><span></span><span>S1</span><span>S2</span><span>S3</span><span>${en?'Ideal lap':'Vuelta ideal'}</span></div>`+
-  `<div><span>${en?'Best today':'Tu mejor de hoy'}</span>${TM.me.map((t,j)=>cell(t,j,'me')).join('')}<b>${fmt(idealOf(TM.me))}</b></div>`+
-  `<div><span>${en?'All-time best':'Tu mejor histórico'}</span>${TM.at.map((t,j)=>cell(t,j,'at')).join('')}<b>${fmt(idealOf(TM.at))}</b></div></div>`;
+ h+=`<h3>${en?'Sectors':PTB?'Setores':'Sectores'}</h3><div class="secg"><div class="sh"><span></span><span>S1</span><span>S2</span><span>S3</span><span>${en?'Ideal lap':PTB?'Volta ideal':'Vuelta ideal'}</span></div>`+
+  `<div><span>${en?'Best today':PTB?'Sua melhor de hoje':'Tu mejor de hoy'}</span>${TM.me.map((t,j)=>cell(t,j,'me')).join('')}<b>${fmt(idealOf(TM.me))}</b></div>`+
+  `<div><span>${en?'All-time best':PTB?'Sua melhor histórica':'Tu mejor histórico'}</span>${TM.at.map((t,j)=>cell(t,j,'at')).join('')}<b>${fmt(idealOf(TM.at))}</b></div></div>`;
  // curvas: la mejor vuelta de hoy contra tu récord anterior; si no había, la última vuelta contra la mejor
  let A=null,lbl='';const valid=TM.laps.filter(l=>!l.inv&&l.tr),any=TM.laps.filter(l=>l.tr);
- if(B&&TM.ref0&&TM.ref0.tr){A=tmAnalyze(B,TM.ref0);lbl=B.t<TM.ref0.t?(en?`Best lap against your previous record (${fmt(TM.ref0.t)})`:`Tu mejor vuelta contra tu récord anterior (${fmt(TM.ref0.t)})`):(en?`Best lap against your record (${fmt(TM.ref0.t)})`:`Tu mejor vuelta contra tu récord (${fmt(TM.ref0.t)})`)}
- else if(B&&valid.length>1){const o=valid.filter(l=>l!==B).pop();A=tmAnalyze(o,B);lbl=en?`Lap ${fmt(o.t)} against your best (${fmt(B.t)})`:`Vuelta de ${fmt(o.t)} contra tu mejor (${fmt(B.t)})`}
+ if(B&&TM.ref0&&TM.ref0.tr){A=tmAnalyze(B,TM.ref0);lbl=B.t<TM.ref0.t?(en?`Best lap against your previous record (${fmt(TM.ref0.t)})`:PTB?`Sua melhor volta contra o seu recorde anterior (${fmt(TM.ref0.t)})`:`Tu mejor vuelta contra tu récord anterior (${fmt(TM.ref0.t)})`):(en?`Best lap against your record (${fmt(TM.ref0.t)})`:PTB?`Sua melhor volta contra o seu recorde (${fmt(TM.ref0.t)})`:`Tu mejor vuelta contra tu récord (${fmt(TM.ref0.t)})`)}
+ else if(B&&valid.length>1){const o=valid.filter(l=>l!==B).pop();A=tmAnalyze(o,B);lbl=en?`Lap ${fmt(o.t)} against your best (${fmt(B.t)})`:PTB?`Volta de ${fmt(o.t)} contra a sua melhor (${fmt(B.t)})`:`Vuelta de ${fmt(o.t)} contra tu mejor (${fmt(B.t)})`}
  // sin dos vueltas limpias: también cuentan las anuladas; con una sola (o ninguna completa), contra la vuelta modelo del auto
- if(!A||!A.length){const inv=any.some(l=>l.inv),srt=any.slice().sort((a,b)=>a.t-b.t),nt=en?' Includes deleted laps.':' Incluye vueltas anuladas.';
-  if(any.length>1){const b=srt[0],o=any.filter(l=>l!==b).pop();A=tmAnalyze(o,b);lbl=(en?`Lap ${fmt(o.t)} against your fastest (${fmt(b.t)}).`:`Vuelta de ${fmt(o.t)} contra tu más rápida (${fmt(b.t)}).`)+(inv?nt:'')}
+ if(!A||!A.length){const inv=any.some(l=>l.inv),srt=any.slice().sort((a,b)=>a.t-b.t),nt=en?' Includes deleted laps.':PTB?' Inclui voltas anuladas.':' Incluye vueltas anuladas.';
+  if(any.length>1){const b=srt[0],o=any.filter(l=>l!==b).pop();A=tmAnalyze(o,b);lbl=(en?`Lap ${fmt(o.t)} against your fastest (${fmt(b.t)}).`:PTB?`Volta de ${fmt(o.t)} contra a sua mais rápida (${fmt(b.t)}).`:`Vuelta de ${fmt(o.t)} contra tu más rápida (${fmt(b.t)}).`)+(inv?nt:'')}
   else{const one=any[0]||(curTrace&&TM.cv?{tr:curTrace,v:TM.cv,b:TM.cb,part:1}:null),Mo=one&&tmModelLap();
-   if(one&&TM.ref0&&TM.ref0.tr&&!one.part){A=tmAnalyze(one,TM.ref0);lbl=en?`Your lap against your record (${fmt(TM.ref0.t)})`:`Tu vuelta contra tu récord (${fmt(TM.ref0.t)})`}
-   else if(one&&Mo){A=tmAnalyze(one,Mo).map(w=>Object.assign(w,{model:1}));lbl=(one.part?(en?'The corners you completed':'Las curvas que llegaste a hacer'):(en?'Your lap':'Tu vuelta'))+(en?` against the reference lap (${fmt(Mo.t)}).`:` contra la vuelta de referencia (${fmt(Mo.t)}).`)}}}
- h+=`<h3>${en?'Corner by corner':'Curva por curva'}</h3>`;
+   if(one&&TM.ref0&&TM.ref0.tr&&!one.part){A=tmAnalyze(one,TM.ref0);lbl=en?`Your lap against your record (${fmt(TM.ref0.t)})`:PTB?`Sua volta contra o seu recorde (${fmt(TM.ref0.t)})`:`Tu vuelta contra tu récord (${fmt(TM.ref0.t)})`}
+   else if(one&&Mo){A=tmAnalyze(one,Mo).map(w=>Object.assign(w,{model:1}));lbl=(one.part?(en?'The corners you completed':PTB?'As curvas que você chegou a fazer':'Las curvas que llegaste a hacer'):(en?'Your lap':PTB?'Sua volta':'Tu vuelta'))+(en?` against the reference lap (${fmt(Mo.t)}).`:PTB?` contra a volta de referência (${fmt(Mo.t)}).`:` contra la vuelta de referencia (${fmt(Mo.t)}).`)}}}
+ h+=`<h3>${en?'Corner by corner':PTB?'Curva a curva':'Curva por curva'}</h3>`;
  if(A&&A.length){const L2=A.slice().sort((a,b)=>Math.abs(b.d)-Math.abs(a.d)).slice(0,5),mx=Math.max(.05,...L2.map(x=>Math.abs(x.d)));
   h+=`<p class="anote">${lbl}</p>`+L2.map(w=>{const p=Math.min(50,Math.abs(w.d)/mx*50),lost=w.d>0;return`<div class="cn"><b>${en?'Turn':'Curva'} ${w.n}</b><div class="bar"><i style="${lost?`left:50%;width:${p}%;background:#ff6a52`:`right:50%;width:${p}%;background:#33e07a`}"></i></div><em>${(lost?'+':'−')+decT(Math.abs(w.d),2)}</em><small>${tmWhy(w)}</small></div>`}).join('')}
- else h+=`<p class="anote">${en?'No corner data yet: drive through at least one corner to see where you gain and lose time.':'Todavía no hay datos de curvas: pasá por lo menos una curva para ver dónde ganás y dónde perdés tiempo.'}</p>`;
+ else h+=`<p class="anote">${en?'No corner data yet: drive through at least one corner to see where you gain and lose time.':PTB?'Ainda não há dados de curvas: passe por pelo menos uma curva para ver onde você ganha e onde perde tempo.':'Todavía no hay datos de curvas: pasá por lo menos una curva para ver dónde ganás y dónde perdés tiempo.'}</p>`;
  const T=trk.T,C=CATS[RC.ci],tg=medalTargets(T.id,C.id),bb=S.best[key]??1/0,m=medalKy(key,bb);
- if(tg.length)h+=`<h3>${en?'Medals':'Medallas'}</h3><div class="mdl">`+tg.map(x=>`<div class="${m>=0&&m<=x.i?'got':''}">${medalSvg(x.i,16)}<b>${tr(x.n)}</b>${fmt(x.t)}</div>`).join('')+'</div>';
+ if(tg.length)h+=`<h3>${en?'Medals':PTB?'Medalhas':'Medallas'}</h3><div class="mdl">`+tg.map(x=>`<div class="${m>=0&&m<=x.i?'got':''}">${medalSvg(x.i,16)}<b>${tr(x.n)}</b>${fmt(x.t)}</div>`).join('')+'</div>';
  return h}
 // pestaña de los comisarios: solo en carreras, con la cantidad de decisiones
-function rTabCom(on){const b=$('#rTabs [data-rt="2"]');b.hidden=!on;if(on){const n=comFilas().length;b.innerHTML=L({es:'Comisarios',en:'Stewards'})+(n?`<i>${n}</i>`:'')}}
+function rTabCom(on){const b=$('#rTabs [data-rt="2"]');b.hidden=!on;if(on){const n=comFilas().length;b.innerHTML=L({es:'Comisarios',en:'Stewards',pt:'Comissários'})+(n?`<i>${n}</i>`:'')}}
 const rTabN=()=>$$('#rTabs .rtab').filter(b=>!b.hidden).length,rTabI=()=>$$('#rTabs .rtab').findIndex(b=>b.classList.contains('on'));
-function rTab(i){const t0=$('#rTabs .rtab');if(t0)t0.textContent=L({es:'Clasificación',en:'Results'});// «Clasificación» suelta se traduce como la sesión del sábado
+function rTab(i){const t0=$('#rTabs .rtab');if(t0)t0.textContent=L({es:'Clasificación',en:'Results',pt:'Classificação'});// «Clasificación» suelta se traduce como la sesión del sábado
  const o=$('#rTabs .on'),q=$$('#rTabs .rtab');q.forEach((b,j)=>b.classList.toggle('on',j===i));SOFT.tabs(o,q[i]);$('#rTbl').hidden=i!==0;$('#rAna').hidden=i!==1;$('#rCom').hidden=i!==2;if(i===1)$('#rAna').innerHTML=tmAnaHTML();if(i===2)$('#rCom').innerHTML=comHTML();if(i===0)requestAnimationFrame(()=>{rCabe();rShowMe()})}
 // si un nombre no entra (nombre largo más la marca de sanción): primero se juntan las columnas y, si no alcanza, toda la tabla pasa al apellido, como en la tele
 function rCabe(){const t=$('#rTbl');if(!t||t.hidden)return;const no=()=>[...t.querySelectorAll('tbody td:nth-child(2)')].some(d=>d.scrollWidth>d.clientWidth+1);t.classList.remove('ap','cor');if(no()){t.classList.add('ap');if(no())t.classList.add('cor')}}

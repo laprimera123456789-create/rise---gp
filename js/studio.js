@@ -293,7 +293,7 @@ function hgEnter(sel){if(!STU.sc)stuBuild();if(!HG.g)hgDecor();hgEvents();HG.on=
 function hgExit(){HG.on=false;HG.an=null;if(hgSh&&hgSh.parent)hgSh.parent.remove(hgSh);if(HG.g)HG.g.visible=false;hgLight(false);if(STU.fog){STU.fog.near=12;STU.fog.far=30}
  const k=player;if(k&&k._home){k.x=k._home.x;k.z=k._home.z;k.h=k._home.h;k.vf=0;k.steer=0;k._home=null}$('#garage').classList.remove('hov')}
 function hgMode(){const el=$('#garage');el.classList.toggle('hov',HG.ov);
- $('#gHint').textContent=isTouch?L({es:'Tocá un auto para mejorarlo',en:'Tap a car to upgrade it'}):L({es:'Hacé clic en un auto o elegilo con las flechas',en:'Click a car or pick one with the arrow keys'});
+ $('#gHint').textContent=isTouch?L({es:'Tocá un auto para mejorarlo',en:'Tap a car to upgrade it',pt:'Toque em um carro para melhorá-lo'}):L({es:'Hacé clic en un auto o elegilo con las flechas',en:'Click a car or pick one with the arrow keys',pt:'Clique em um carro ou escolha com as setas'});
  $('#gCat').textContent=HG.ov?'':CATS[player.ci].n;HG.gapT=0;if(HG.ov&&window.gOvUI)gOvUI();if(window.gHints)gHints()}
 function hgFocus(d){const n=CATS.length;HG.kb=true;HG.foc=(HG.foc+d+n)%n;snd('move');if(window.gOvUI)gOvUI()}
 function hgPick(c){if(!HG.ov||HG.an&&HG.an.rev)return;snd('ok');

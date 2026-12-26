@@ -22,13 +22,13 @@ function errCheck(){if(ERR.busy)return;const fd=document.getElementById('fade'),
  if(ERR.boot&&ld&&ld.classList.contains('on')){clearTimeout(ERR.bt);ERR.bt=setTimeout(()=>{if(ld.classList.contains('on'))errFatal()},6000);return}
  const dark=fd&&!fd.classList.contains('esp')&&+getComputedStyle(fd).opacity>.9;
  if(ERR.n>=15||dark){if(dark)setTimeout(()=>{if(+getComputedStyle(fd).opacity>.9)errRecover()},500);else errRecover()}}
-function errT(es,en){return typeof LANG!=='undefined'&&LANG==='en'?en:es}
+function errT(es,en,pt){return typeof LANG==='undefined'?es:LANG==='en'?en:LANG==='pt'?pt||es:es}
 function errRecover(){if(ERR.busy)return;ERR.busy=1;ERR.n=0;const now=Date.now();let r=[];
  try{r=JSON.parse(sessionStorage.getItem('risegp.rec')||'[]').filter(t=>now-t<60000)}catch(e){}
  r.push(now);try{sessionStorage.setItem('risegp.rec',JSON.stringify(r))}catch(e){}
  if(r.length>=3){errReload();return}
  try{const fd=document.getElementById('fade');fd.style.transitionDuration='0ms';fd.style.opacity=0;if(typeof thrN!=='undefined'){thrN=0;thrTapa()}
-  if(typeof toMenu==='function'){try{state='menu'}catch(_){}toMenu(false);errToast(errT('Algo falló y volviste al menú. Tu progreso está guardado.','Something went wrong and you are back at the menu. Your progress is saved.'))}
+  if(typeof toMenu==='function'){try{state='menu'}catch(_){}toMenu(false);errToast(errT('Algo falló y volviste al menú. Tu progreso está guardado.','Something went wrong and you are back at the menu. Your progress is saved.','Algo falhou e você voltou ao menu. Seu progresso está salvo.'))}
   else errReload()}
  catch(e){errNote(e,'recuperar');errReload();return}
  setTimeout(()=>{ERR.busy=0;ERR.n=0},2500)}
@@ -37,7 +37,7 @@ function errReload(){let t=0;try{t=+sessionStorage.getItem('risegp.rld')||0}catc
  if(Date.now()-t<60000){errFatal();return}
  try{sessionStorage.setItem('risegp.rld',Date.now())}catch(e){}location.reload()}
 function errFatal(){if(document.getElementById('errF'))return;ERR.busy=1;const d=document.createElement('div');d.id='errF';
- d.innerHTML=`<b>${errT('Rise GP no pudo seguir','Rise GP could not continue')}</b><p>${errT('Tu progreso está guardado. Probá de nuevo; si vuelve a pasar, en Ajustes, Datos, está el informe de errores para mandarlo.','Your progress is saved. Try again; if it happens again, Settings, Info has the error report to send.')}</p><button type="button">${errT('Reintentar','Try again')}</button>`;
+ d.innerHTML=`<b>${errT('Rise GP no pudo seguir','Rise GP could not continue','O Rise GP não conseguiu continuar')}</b><p>${errT('Tu progreso está guardado. Probá de nuevo; si vuelve a pasar, en Ajustes, Datos, está el informe de errores para mandarlo.','Your progress is saved. Try again; if it happens again, Settings, Info has the error report to send.','Seu progresso está salvo. Tente de novo; se acontecer outra vez, em Ajustes, Dados, está o relatório de erros para enviar.')}</p><button type="button">${errT('Reintentar','Try again','Tentar de novo')}</button>`;
  d.querySelector('button').onclick=()=>{try{sessionStorage.removeItem('risegp.rld');sessionStorage.removeItem('risegp.rec')}catch(e){}location.reload()};
  document.body.appendChild(d)}
 function errToast(t){let d=document.getElementById('errT');if(!d){d=document.createElement('div');d.id='errT';document.body.appendChild(d)}

@@ -27,14 +27,14 @@ function volAtlas(){const id=LANG+(S.set.unit?1:0);if(VOL.at[id])return VOL.at[i
    for(const ch of s){const w0=g.measureText(ch).width,w=ch==='1'?(ad+w0)/2:/[0-9]/.test(ch)?ad:w0;/* el 1 es angosto: con el ancho de los demás quedaría suelto */put(id+ch,w+2*p,px+2*p,(W,H)=>{font(px,wt);g.textAlign='center';g.textBaseline='alphabetic';g.fillStyle='#fff';g.fillText(ch,W/2,H-p)});G['_'+id].a[ch]=w/k}};
  set('G','RN12345678',106,.92);set('M','0123456789%',46,k);set('S','0123456789:.+-/PLV',21,k);
  const word=(id,s,cap)=>{font(cap*k,700);const w=g.measureText(s).width,p=4,ex=/[ÁÉÍÓÚÜÑ]/.test(s)?Math.ceil(cap*k*.34):0;/* lugar para la tilde */put('w'+id,w+2*p,cap*k+2*p+ex,(W,H)=>{font(cap*k,700);g.textAlign='center';g.textBaseline='alphabetic';g.fillStyle='#fff';g.fillText(s,W/2,H-p)});G['w'+id].push((w+2*p)/k,cap+(2*p+ex)/k,ex/k)};
- word('drs','DRS',24);word('vsc','VSC',24);word('pit',L({es:'LÍMITE DE BOXES',en:'PIT LIMITER'}),34);word('box','BOX',24);word('ok','OK',24);
+ word('drs','DRS',24);word('vsc','VSC',24);word('pit',L({es:'LÍMITE DE BOXES',en:'PIT LIMITER',pt:'LIMITE DOS BOXES'}),34);word('box','BOX',24);word('ok','OK',24);
  X=VA.W;
  // fondo: columnas, marco de la marcha y rótulos
  put('bg',VA.w*k,VA.h*k,()=>{g.scale(k,k);g.fillStyle='#06070a';g.fillRect(0,0,480,260);g.fillStyle='#14171d';g.fillRect(0,0,480,38);g.fillStyle='#ff3b24';g.fillRect(0,38,480,2);
   const b=(x,y,w,h,f,s)=>{g.beginPath();g.roundRect?g.roundRect(x,y,w,h,7):g.rect(x,y,w,h);g.fillStyle=f;g.fill();if(s){g.strokeStyle=s;g.lineWidth=2;g.stroke()}},t=(s,x,y,cap,al,col)=>{font(cap,600);g.textAlign=al;g.textBaseline='alphabetic';g.fillStyle=col||'#8e96a3';g.fillText(s,x,y)};
   b(184,50,112,140,'#0e1116','#39414d');b(8,140,168,50,'#0e1116');b(304,140,168,50,'#0e1116');
-  t(S.set.unit?'MPH':'KM/H',92,128,11,'center');t(L({es:'GOMAS',en:'TYRES'}),388,128,11,'center');t(L({es:'ÚLTIMA',en:'LAST'}),18,159,10,'left');t(L({es:'DIFERENCIA',en:'GAP'}),314,159,10,'left');
-  t(L({es:'FRENO',en:'BRAKE'}),8,216,10,'left');t(L({es:'ACELERADOR',en:'THROTTLE'}),472,216,10,'right');b(8,224,168,14,'#171b21');b(304,224,168,14,'#171b21');b(184,202,112,46,'#0e1116','#2a3038');
+  t(S.set.unit?'MPH':'KM/H',92,128,11,'center');t(L({es:'GOMAS',en:'TYRES',pt:'PNEUS'}),388,128,11,'center');t(L({es:'ÚLTIMA',en:'LAST',pt:'ÚLTIMA'}),18,159,10,'left');t(L({es:'DIFERENCIA',en:'GAP',pt:'DIFERENÇA'}),314,159,10,'left');
+  t(L({es:'FRENO',en:'BRAKE',pt:'FREIO'}),8,216,10,'left');t(L({es:'ACELERADOR',en:'THROTTLE',pt:'ACELERADOR'}),472,216,10,'right');b(8,224,168,14,'#171b21');b(304,224,168,14,'#171b21');b(184,202,112,46,'#0e1116','#2a3038');
   const q=g.createLinearGradient(0,0,300,260);q.addColorStop(0,'rgba(255,255,255,.07)');q.addColorStop(.5,'rgba(255,255,255,.02)');q.addColorStop(.51,'rgba(255,255,255,0)');g.fillStyle=q;g.fillRect(0,0,480,260)});
  put('wh',12,12,(w,h)=>{g.fillStyle='#fff';g.fillRect(0,0,w,h)});
  const rad=(id,n,st)=>put(id,n,n,()=>{const q=g.createRadialGradient(n/2,n/2,0,n/2,n/2,n/2);st.forEach(([a,o])=>q.addColorStop(a,`rgba(255,255,255,${o})`));g.fillStyle=q;g.fillRect(0,0,n,n)});

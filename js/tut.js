@@ -9,7 +9,7 @@ const TSTEPS=['gas','steer','brake','cam','lap'];
 const TUT={o:null,next:null,menu:false,from:'menu',rc:null,dead:null,on:false,i:0,fin:false,okT:-1,acc:0,t:0,pt:0,sig:'',cam0:0,idx:0,cov:0,need:1,side:'',box:null,hi:null};
 
 // ---- oferta: se muestra en lugar de largar; la respuesta queda guardada y no se vuelve a preguntar
-const tutGoLabel=k=>k==='tt'?L({es:'Ir a la contrarreloj',en:'Go to the time trial'}):k==='prac'?L({es:'Ir a la práctica',en:'Go to practice'}):k==='chal'?L({es:'Ir al desafío',en:'Go to the challenge'}):L({es:'Ir a la carrera',en:'Go to the race'});
+const tutGoLabel=k=>k==='tt'?L({es:'Ir a la contrarreloj',en:'Go to the time trial',pt:'Ir para o contra o relógio'}):k==='prac'?L({es:'Ir a la práctica',en:'Go to practice',pt:'Ir para o treino'}):k==='chal'?L({es:'Ir al desafío',en:'Go to the challenge',pt:'Ir para o desafio'}):L({es:'Ir a la carrera',en:'Go to the race',pt:'Ir para a corrida'});
 // devuelve true si mostró la pregunta: quien llamó no larga y run() se llama después, con la respuesta
 function tutAsk(run,o){if(S.tut||typeof run!=='function')return false;TUT.next=run;TUT.o=o;TUT.menu=false;TUT.from=cur;audioInit();snd('ok');
  const b=$('#tutq [data-t="go"] .tx b');if(b)b.textContent=tutGoLabel(o.kind);selIx.tutq=0;show('tutq');return true}
@@ -39,40 +39,40 @@ const tutCtl=()=>{const c=$('#ctl');return c&&c.dataset.m||'arrows'};
 const tutSteerSel=()=>({arrows:'#arrows',wheel:'#wheel',tilt:'#tiltW'}[tutCtl()]||'#arrows');
 // rectángulo en pantalla de un elemento visible (null si no se ve)
 function tutR(s){const e=typeof s==='string'?$(s):s;if(!e)return null;const q=lrect(e);if(!(q.width>0&&q.height>0))return null;const cs=getComputedStyle(e);return cs.visibility==='hidden'||cs.display==='none'?null:q}
-const tutLR=(l,en)=>en?(l?'left':'right'):(l?'izquierda':'derecha');
+const tutLR=(l,en)=>en?(l?'left':'right'):PTB?(l?'esquerda':'direita'):(l?'izquierda':'derecha');
 // lado de la pantalla de un control («las flechas de la izquierda»)
 function tutSide(sel){const q=tutR(sel);return tutLR(!!q&&q.left+q.width/2<vpW/2,LANG==='en')}
 // los dos pedales están juntos en la misma esquina: se nombran uno respecto del otro; con un solo pedal, sin lado
 function tutPedal(which){const g=tutR('#pGas'),k=tutR('#pBrk');if(!g||!k)return'';const gx=g.left+g.width/2,kx=k.left+k.width/2;
  return tutLR(which==='gas'?gx<kx:kx<gx,LANG==='en')}
 function tutText(st,d){
- if(st==='gas'){const sd=tutPedal('gas');return[L({es:'Acelerá',en:'Accelerate'}),S.set.auto?L({es:'Con el acelerador automático el auto acelera solo: dejalo tomar velocidad.',en:'With auto-accelerate on, the car speeds up by itself: let it pick up speed.'})
-  :d==='pad'?L({es:'Mantené apretado el gatillo derecho (RT) y tomá velocidad.',en:'Hold the right trigger (RT) and pick up speed.'})
-  :d==='touch'?L({es:`Mantené apretado el pedal ${sd?'de la '+sd:'de acelerar'} y tomá velocidad.`,en:`Hold the ${sd?sd+' pedal':'accelerator'} and pick up speed.`})
-  :L({es:'Mantené apretada la flecha ↑ o la W y tomá velocidad.',en:'Hold ↑ or W and pick up speed.'})]}
- if(st==='steer'){const m=tutCtl(),sd=tutSide(tutSteerSel());return[L({es:'Doblá',en:'Steer'}),
-  d==='pad'?L({es:'Doblá con el stick izquierdo. Movelo de a poco: no hace falta llevarlo al tope.',en:'Steer with the left stick. Move it gradually: no need to push it all the way.'})
-  :d!=='touch'?L({es:'Doblá con las flechas ← → o con A y D.',en:'Steer with ← → or A and D.'})
-  :m==='wheel'?L({es:`Girá el volante de la ${sd} con el dedo, en círculo. Al soltarlo vuelve solo al centro.`,en:`Turn the wheel on the ${sd} with your finger, in a circle. Let go and it recentres.`})
-  :m==='tilt'?L({es:'Incliná el teléfono hacia los costados, como un volante.',en:'Tilt the phone sideways, like a steering wheel.'})
-  :L({es:`Usá las flechas de la ${sd}: un toque corrige poco y si mantenés, dobla más.`,en:`Use the arrows on the ${sd}: a tap corrects a little, holding turns more.`})]}
- if(st==='brake'){const sd=tutPedal('brk');return[L({es:'Frená',en:'Brake'}),d==='pad'?L({es:'Con el auto andando, frená con el gatillo izquierdo (LT) antes de la curva.',en:'With the car moving, brake with the left trigger (LT) before the corner.'})
-  :d==='touch'?L({es:`Con el auto andando, apretá el pedal ${sd?'de la '+sd:'de freno'} antes de la curva.`,en:`With the car moving, press the ${sd?sd+' pedal':'brake'} before the corner.`})
-  :L({es:'Con el auto andando, frená con ↓, S o la barra espaciadora antes de la curva.',en:'With the car moving, brake with ↓, S or the space bar before the corner.'})]}
- if(st==='cam')return[L({es:'Cambiá la cámara',en:'Change the camera'}),d==='pad'?L({es:'Apretá Y (triángulo) para cambiar la vista. La que elijas queda guardada.',en:'Press Y (triangle) to change the view. The one you pick is saved.'})
-  :d==='touch'?L({es:'Tocá el botón de la cámara, arriba a la derecha. La vista que elijas queda guardada.',en:'Tap the camera button at the top right. The view you pick is saved.'})
-  :L({es:'Apretá C o tocá el botón de la cámara, arriba a la derecha. La vista que elijas queda guardada.',en:'Press C or click the camera button at the top right. The view you pick is saved.'})];
- if(st==='lap')return[L({es:'Llegá a la meta',en:'Reach the finish line'}),L({es:'Seguí la pista hasta cruzar la línea de llegada. Si te salís, volvé al asfalto.',en:'Follow the track until you cross the finish line. If you go off, get back on the tarmac.'})];
- return[L({es:'¡Listo!',en:'All set!'}),L({es:'¿La dirección quedó dura o muy sensible? Cambiá la sensibilidad en Ajustes, en Controles. La cámara y las ayudas también se cambian en Ajustes.',en:'Steering too heavy or too sensitive? Change the sensitivity in Settings, under Controls. Camera and assists are in Settings too.'})]}
+ if(st==='gas'){const sd=tutPedal('gas');return[L({es:'Acelerá',en:'Accelerate',pt:'Acelere'}),S.set.auto?L({es:'Con el acelerador automático el auto acelera solo: dejalo tomar velocidad.',en:'With auto-accelerate on, the car speeds up by itself: let it pick up speed.',pt:'Com o acelerador automático o carro acelera sozinho: deixe pegar velocidade.'})
+  :d==='pad'?L({es:'Mantené apretado el gatillo derecho (RT) y tomá velocidad.',en:'Hold the right trigger (RT) and pick up speed.',pt:'Mantenha apertado o gatilho direito (RT) e ganhe velocidade.'})
+  :d==='touch'?L({es:`Mantené apretado el pedal ${sd?'de la '+sd:'de acelerar'} y tomá velocidad.`,en:`Hold the ${sd?sd+' pedal':'accelerator'} and pick up speed.`,pt:`Mantenha apertado o pedal ${sd?'da '+sd:'do acelerador'} e ganhe velocidade.`})
+  :L({es:'Mantené apretada la flecha ↑ o la W y tomá velocidad.',en:'Hold ↑ or W and pick up speed.',pt:'Mantenha apertada a seta ↑ ou o W e ganhe velocidade.'})]}
+ if(st==='steer'){const m=tutCtl(),sd=tutSide(tutSteerSel());return[L({es:'Doblá',en:'Steer',pt:'Vire'}),
+  d==='pad'?L({es:'Doblá con el stick izquierdo. Movelo de a poco: no hace falta llevarlo al tope.',en:'Steer with the left stick. Move it gradually: no need to push it all the way.',pt:'Vire com o analógico esquerdo. Mova aos poucos: não é preciso levar até o limite.'})
+  :d!=='touch'?L({es:'Doblá con las flechas ← → o con A y D.',en:'Steer with ← → or A and D.',pt:'Vire com as setas ← → ou com A e D.'})
+  :m==='wheel'?L({es:`Girá el volante de la ${sd} con el dedo, en círculo. Al soltarlo vuelve solo al centro.`,en:`Turn the wheel on the ${sd} with your finger, in a circle. Let go and it recentres.`,pt:`Gire o volante da ${sd} com o dedo, em círculo. Ao soltar, ele volta sozinho ao centro.`})
+  :m==='tilt'?L({es:'Incliná el teléfono hacia los costados, como un volante.',en:'Tilt the phone sideways, like a steering wheel.',pt:'Incline o celular para os lados, como um volante.'})
+  :L({es:`Usá las flechas de la ${sd}: un toque corrige poco y si mantenés, dobla más.`,en:`Use the arrows on the ${sd}: a tap corrects a little, holding turns more.`,pt:`Use as setas da ${sd}: um toque corrige pouco e, se segurar, vira mais.`})]}
+ if(st==='brake'){const sd=tutPedal('brk');return[L({es:'Frená',en:'Brake',pt:'Freie'}),d==='pad'?L({es:'Con el auto andando, frená con el gatillo izquierdo (LT) antes de la curva.',en:'With the car moving, brake with the left trigger (LT) before the corner.',pt:'Com o carro andando, freie com o gatilho esquerdo (LT) antes da curva.'})
+  :d==='touch'?L({es:`Con el auto andando, apretá el pedal ${sd?'de la '+sd:'de freno'} antes de la curva.`,en:`With the car moving, press the ${sd?sd+' pedal':'brake'} before the corner.`,pt:`Com o carro andando, aperte o pedal ${sd?'da '+sd:'do freio'} antes da curva.`})
+  :L({es:'Con el auto andando, frená con ↓, S o la barra espaciadora antes de la curva.',en:'With the car moving, brake with ↓, S or the space bar before the corner.',pt:'Com o carro andando, freie com ↓, S ou a barra de espaço antes da curva.'})]}
+ if(st==='cam')return[L({es:'Cambiá la cámara',en:'Change the camera',pt:'Troque a câmera'}),d==='pad'?L({es:'Apretá Y (triángulo) para cambiar la vista. La que elijas queda guardada.',en:'Press Y (triangle) to change the view. The one you pick is saved.',pt:'Aperte Y (triângulo) para trocar a vista. A que você escolher fica salva.'})
+  :d==='touch'?L({es:'Tocá el botón de la cámara, arriba a la derecha. La vista que elijas queda guardada.',en:'Tap the camera button at the top right. The view you pick is saved.',pt:'Toque no botão da câmera, em cima à direita. A vista que você escolher fica salva.'})
+  :L({es:'Apretá C o tocá el botón de la cámara, arriba a la derecha. La vista que elijas queda guardada.',en:'Press C or click the camera button at the top right. The view you pick is saved.',pt:'Aperte C ou toque no botão da câmera, em cima à direita. A vista que você escolher fica salva.'})];
+ if(st==='lap')return[L({es:'Llegá a la meta',en:'Reach the finish line',pt:'Chegue à linha de chegada'}),L({es:'Seguí la pista hasta cruzar la línea de llegada. Si te salís, volvé al asfalto.',en:'Follow the track until you cross the finish line. If you go off, get back on the tarmac.',pt:'Siga a pista até cruzar a linha de chegada. Se sair, volte ao asfalto.'})];
+ return[L({es:'¡Listo!',en:'All set!',pt:'Pronto!'}),L({es:'¿La dirección quedó dura o muy sensible? Cambiá la sensibilidad en Ajustes, en Controles. La cámara y las ayudas también se cambian en Ajustes.',en:'Steering too heavy or too sensitive? Change the sensitivity in Settings, under Controls. Camera and assists are in Settings too.',pt:'A direção ficou dura ou sensível demais? Mude a sensibilidade em Ajustes, em Controles. A câmera e as ajudas também são trocadas em Ajustes.'})]}
 function tutHiEl(st,d){if(st==='cam')return d==='pad'?null:$('#camB');if(d!=='touch')return null;
  if(st==='gas')return S.set.auto?null:$('#pGas');if(st==='steer')return $(tutSteerSel());if(st==='brake')return $('#pBrk');return null}
 function tutBar(p){const b=TUT.box;if(!b)return;const w=b.querySelector('.tbb');w.style.visibility=p===null?'hidden':'';if(p!==null)w.firstElementChild.style.width=(clamp(p,0,1)*100).toFixed(1)+'%'}
 function tutRender(){const b=tutEl();if(!b)return;const st=TUT.fin?'fin':TSTEPS[TUT.i],d=tutDev();
  b.classList.toggle('fin',TUT.fin);b.classList.remove('ok');
- b.querySelector('.tbn').textContent=TUT.fin?L({es:'Tutorial completo',en:'Tutorial complete'}):L({es:`Paso ${TUT.i+1} de ${TSTEPS.length}`,en:`Step ${TUT.i+1} of ${TSTEPS.length}`});
+ b.querySelector('.tbn').textContent=TUT.fin?L({es:'Tutorial completo',en:'Tutorial complete',pt:'Tutorial completo'}):L({es:`Paso ${TUT.i+1} de ${TSTEPS.length}`,en:`Step ${TUT.i+1} of ${TSTEPS.length}`,pt:`Passo ${TUT.i+1} de ${TSTEPS.length}`});
  const[t,p]=tutText(st,d);b.querySelector('.tbt').textContent=t;b.querySelector('.tbp').textContent=p;
- const sk=b.querySelector('.tbs');sk.textContent=L({es:'Saltar',en:'Skip'});sk.setAttribute('aria-label',L({es:'Saltar el tutorial',en:'Skip the tutorial'}));
- b.querySelector('.tbgo').textContent=TUT.menu?L({es:'Volver al menú',en:'Back to menu'}):tutGoLabel(TUT.o&&TUT.o.kind);
+ const sk=b.querySelector('.tbs');sk.textContent=L({es:'Saltar',en:'Skip',pt:'Pular'});sk.setAttribute('aria-label',L({es:'Saltar el tutorial',en:'Skip the tutorial',pt:'Pular o tutorial'}));
+ b.querySelector('.tbgo').textContent=TUT.menu?L({es:'Volver al menú',en:'Back to menu',pt:'Voltar ao menu'}):tutGoLabel(TUT.o&&TUT.o.kind);
  tutBar(st==='cam'||TUT.fin?null:0);tutHi(TUT.fin?null:tutHiEl(st,d));tutPlace()}
 // ubicación: debajo de todo lo de arriba (torre, espejo, botones) y por encima de los controles de abajo. Se prueba a la izquierda,
 // a la derecha y en el centro, entre los controles; primero de tamaño normal, después compacta y, como último recurso, sin el texto

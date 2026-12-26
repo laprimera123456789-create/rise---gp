@@ -12,15 +12,15 @@ function vscDebris(k){if(!vscOk()||VSC.on||raceT<6)return;const lead=ranking()[0
  if(VSC.n>=2||rnd()>.75)return;// no siempre: a veces los restos quedan fuera de la trazada
  setTimeout(()=>{if(!vscOk()||VSC.on)return;vscStart()},1200+rnd()*900)}
 function vscStart(){VSC.on=true;VSC.n++;VSC.t=16+rnd()*7;VSC.warn=false;
- flash(L({es:'Auto de seguridad virtual: bajá el ritmo',en:'Virtual safety car: slow down'}),2400,true);snd('deny');vscHud();
+ flash(L({es:'Auto de seguridad virtual: bajá el ritmo',en:'Virtual safety car: slow down',pt:'Safety car virtual: baixe o ritmo'}),2400,true);snd('deny');vscHud();
  // con la carrera neutralizada, la parada cuesta menos: la IA con desgaste entra en esta vuelta
  if(RC.pit)for(const k of karts){if(k.ai&&k!==player&&!k.pitDone&&!k.pitReq&&!k.fin&&k.tw>.45&&k.lap<laps&&!cliEspera(k))k.pitReq=true}
- if(player&&vscConv(player)){const k=player;setTimeout(()=>{if(player===k&&vscConv(k))radSay(()=>L({es:`Box, box. Con el VSC la parada cuesta menos: ponemos ${gomN(tyPick(k))}.`,en:`Box, box. The stop is cheaper under the VSC: we fit ${gomN(tyPick(k))}.`})+radBoxHint(),3,'vscb',30,()=>vscConv(k))||flash(L({es:'Parada barata: tocá Boxes',en:'Cheap stop: tap Pits'}),2000,true)},2600)}}
+ if(player&&vscConv(player)){const k=player;setTimeout(()=>{if(player===k&&vscConv(k))radSay(()=>L({es:`Box, box. Con el VSC la parada cuesta menos: ponemos ${gomN(tyPick(k))}.`,en:`Box, box. The stop is cheaper under the VSC: we fit ${gomN(tyPick(k))}.`,pt:`Box, box. Com o VSC a parada custa menos: vamos colocar ${gomN(tyPick(k))}.`})+radBoxHint(),3,'vscb',30,()=>vscConv(k))||flash(L({es:'Parada barata: tocá Boxes',en:'Cheap stop: tap Pits',pt:'Parada barata: toque em Boxes'}),2000,true)},2600)}}
 // parar con el auto de seguridad virtual solo es más barato si la parada sirve para algo y se llega a la entrada antes de que termine
 const vscConv=k=>VSC.on&&state==='race'&&!!RC.pit&&k.lap<laps&&!k.pitReq&&!k.pitPh&&!k.fin&&!k.dnf&&!!boxSirve(k)&&vscLlega(k)&&(!cliEspera(k)||cliPide(k)>=0);
 function vscTick(dt){if(!VSC.on)return;if(state!=='race'&&state!=='done'){return}VSC.t-=dt;
- if(VSC.t<3.2&&!VSC.warn){VSC.warn=true;if(!SIM)flash(L({es:'El VSC termina',en:'VSC ending'}),1600,true)}
- if(VSC.t<=0){VSC.on=false;debClear();if(!SIM){flash(L({es:'Bandera verde',en:'Green flag'}),1500,true);snd('go')}vscHud()}}
+ if(VSC.t<3.2&&!VSC.warn){VSC.warn=true;if(!SIM)flash(L({es:'El VSC termina',en:'VSC ending',pt:'O VSC termina'}),1600,true)}
+ if(VSC.t<=0){VSC.on=false;debClear();if(!SIM){flash(L({es:'Bandera verde',en:'Green flag',pt:'Bandeira verde'}),1500,true);snd('go')}vscHud()}}
 function vscCap(k,vmax){return VSC.on&&!k.pitPh?Math.min(vmax,k.st.vmax*VSC.f):vmax}
 function vscHud(){const e=document.getElementById('hVsc');if(e)e.classList.toggle('on',VSC.on);const h=document.getElementById('hud');if(h)h.classList.toggle('vsc',VSC.on)}
 
@@ -35,7 +35,7 @@ function tlCheck(k,dt){const lv=tlLevel();if(!lv||state!=='race'||k.pitPh||k.fin
 function tlStrike(k){k.tlN=(k.tlN||0)+1;k.tlInv=true;const n=k.tlN;
  if(n>=4)penPon(k,{t:'tl',s:5});
  if(k!==player||SIM)return;
- if(n<3)flash(L({es:`Límites de pista: advertencia ${n} de 3`,en:`Track limits: warning ${n} of 3`}),1700,true);
- else if(n===3)flash(L({es:'Bandera blanca y negra: una más y son 5 s',en:'Black and white flag: one more is 5 s'}),2200,true);
- else{const q=(n-3)*5;flash(L({es:`Penalización de 5 s por límites de pista`,en:`5 s penalty for track limits`})+(q>5?L({es:` (ya son ${q} s)`,en:` (${q} s so far)`}):''),2200,true)}
+ if(n<3)flash(L({es:`Límites de pista: advertencia ${n} de 3`,en:`Track limits: warning ${n} of 3`,pt:`Limites de pista: advertência ${n} de 3`}),1700,true);
+ else if(n===3)flash(L({es:'Bandera blanca y negra: una más y son 5 s',en:'Black and white flag: one more is 5 s',pt:'Bandeira preta e branca: mais uma e são 5 s'}),2200,true);
+ else{const q=(n-3)*5;flash(L({es:`Penalización de 5 s por límites de pista`,en:`5 s penalty for track limits`,pt:`Punição de 5 s por limites de pista`})+(q>5?L({es:` (ya son ${q} s)`,en:` (${q} s so far)`,pt:` (já são ${q} s)`}):''),2200,true)}
  vib(40)}

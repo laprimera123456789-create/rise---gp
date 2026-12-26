@@ -18,7 +18,7 @@ const dec=(x,d=1)=>LANG==='en'?x.toFixed(d):x.toFixed(d).replace('.',',');
 // cronometraje (diferencias, sectores, deltas): siempre con punto, igual que las vueltas (1:25.534); la coma queda para el texto corrido
 const decT=(x,d=1)=>x.toFixed(d);
 // diferencia con el ganador en la tabla final: doblados en vueltas (con su propio promedio de vuelta), un minuto o más en m:ss.mmm
-const lapsTxt=n=>'+'+n+(n>1?L({es:' vueltas',en:' laps'}):L({es:' vuelta',en:' lap'})),gapTxt=(t,lead)=>{const d=t-lead,lp=Math.floor(d*laps/t+1e-6);return lp>=1?lapsTxt(lp):d>=60?'+'+fmt(d):'+'+decT(d,3)};
+const lapsTxt=n=>'+'+n+(n>1?L({es:' vueltas',en:' laps',pt:' voltas'}):L({es:' vuelta',en:' lap',pt:' volta'})),gapTxt=(t,lead)=>{const d=t-lead,lp=Math.floor(d*laps/t+1e-6);return lp>=1?lapsTxt(lp):d>=60?'+'+fmt(d):'+'+decT(d,3)};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
 /* ================= datos ================= */
@@ -77,7 +77,7 @@ const TRACKS=[
  {id:'austin',pitf:[291,80,150,160,-60],ps:-1,n:'Austin',cc:'us',type:'f',env:'texas',dusk:1,d:'Antihorario y al atardecer. Subida brusca a la primera curva y una secuencia rápida copiada de los clásicos.'},
  {id:'monaco',n:'Mónaco',cc:'mc',type:'f',env:'riviera',urb:1,riel:3,tun:[.4562,.5804,6.2],w:11,run:2.5,grav:0,pitf:[150,78,92],lm:[['yate',.62,-1,0],['yate',.95,-1,0]],d:'Entre edificios y el puerto, sin escapatorias. Una sola recta de verdad, el túnel y la horquilla más lenta del año: adelantar es casi imposible.'},
  {id:'suzuka',pitf:[226,80,150,160,5],n:'Suzuka',cc:'jp',type:'f',env:'mie',br:1,run:11,lm:[['rueda',.985,-1,140]],d:'El único ocho del calendario: el trazado pasa por debajo de sí mismo. Las eses del primer sector exigen ritmo y la 130R se toma casi a fondo.'},
- {id:'shanghai',pitf:[161,140,150,160,70],n:'Shanghái',cc:'cn',type:'f',env:'shanghai',d:'La primera curva se cierra sobre sí misma como un caracol y la contrarrecta es de más de un kilómetro, con una horquilla al final.'},
+ {id:'shanghai',pitf:[161,140,150,160,70],n:'Shanghái',cc:'cn',type:'f',env:'shanghai',lm:[['alas',0,0,0]],d:'La primera curva se cierra sobre sí misma como un caracol y la contrarrecta es de más de un kilómetro, con una horquilla al final.'},
  {id:'miami',pitf:[216,85,150,160,15],n:'Miami',cc:'us',type:'f',env:'miami',lm:[['estadio',0,0,0]],run:9,d:'Alrededor del estadio de fútbol americano, entre palmeras. Rectas largas, un sector lento con muros y mucho calor.'},
  {id:'madrid',pitf:[151,130,150,160,80],n:'Madrid',cc:'es',type:'f',env:'meseta',run:10,d:'Circuito nuevo entre la feria y el barrio de Valdebebas, con una curva peraltada larga y tramos semiurbanos.'},
  {id:'baku',pitf:[130,93,105,160,65],ps:-1,n:'Bakú',cc:'az',type:'f',env:'caspio',urb:1,w:12,run:4,grav:0,lm:[['llamas',0,0,0],['arco',0,0,0]],d:'Callejero junto al Caspio: la recta más larga del año y un paso de siete metros entre las murallas de la ciudad vieja.'},
@@ -86,7 +86,7 @@ const TRACKS=[
  {id:'vegas',pitf:[190,43,105,160,5],ps:-1,n:'Las Vegas',cc:'us',type:'f',env:'vegas',night:1,urb:1,run:6,grav:0,lm:[['esfera',0,0,0],['rueda',.5,1,240]],d:'Callejero de noche sobre el bulevar de los casinos. Recta de casi dos kilómetros y frenadas fuertes con el asfalto frío.'},
  {id:'lusail',pitf:[246,80,150,160,-15],n:'Lusail',cc:'qa',type:'f',env:'lusail',night:1,d:'En el desierto, bajo los focos. Curvas rápidas enlazadas de media y alta velocidad, pianos altos y mucha carga en el cuello.'},
  {id:'abudhabi',pitf:[116,185,150,160,115],n:'Abu Dabi',cc:'ae',type:'f',env:'yas',night:1,lm:[['hotel',.9,1,0],['yate',.82,1,0]],d:'Cierra el año: empieza al atardecer y termina de noche. Pasa junto a la marina y por debajo del hotel.'},
- {id:'imola',pitf:[436,80,150,160,-205],n:'Imola',cc:'it',type:'f',env:'romana',run:10,d:'Antihorario y a la antigua, junto al río. Subidas y bajadas, chicanas y pianos que hay que saber usar.'},
+ {id:'imola',pitf:[436,80,150,160,-205],n:'Imola',cc:'it',type:'f',env:'romana',run:10,lm:[['torre',0,0,0]],d:'Antihorario y a la antigua, junto al río. Subidas y bajadas, chicanas y pianos que hay que saber usar.'},
  {id:'mugello',pitf:[226,80,150,160,5],n:'Mugello',cc:'it',type:'f',env:'toscana',d:'Entre las colinas de la Toscana. Recta larga en bajada y una cadena de curvas rápidas que no perdonan.'},
  {id:'ricard',pitf:[291,80,150,160,-60],n:'Le Castellet',cc:'fr',type:'f',env:'provenza',pal:0,run:18,d:'Meseta de Provenza con escapatorias pintadas de azul y rojo. La recta del Mistral desemboca en una curva rápida a fondo.'},
  {id:'hockenheim',pitf:[60,178,90,160,150],n:'Hockenheim',cc:'de',type:'f',env:'hardt',d:'Recta larga entre los pinos del bosque y vuelta al estadio, rodeado de tribunas, para el sector lento final.'},
@@ -288,7 +288,7 @@ try{let o=JSON.parse(localStorage.getItem(KEY)||'null');
 S.tut=S.tut?1:0;
 // lo guardado puede venir de un código importado: los textos no pueden traer marcado y los números tienen que ser números
 (function cl(o,d){if(d>8)return;for(const k in o){const v=o[k];if(typeof v==='string')o[k]=v.replace(/[<>"`\\]/g,'').slice(0,200);else if(v&&typeof v==='object')cl(v,d+1)}})(S,0);
-S.pilot.num=clamp(parseInt(S.pilot.num,10)||17,2,99);S.coins=Math.max(0,+S.coins||0);if(!['','es','en'].includes(S.set.lang))S.set.lang='';
+S.pilot.num=clamp(parseInt(S.pilot.num,10)||17,2,99);S.coins=Math.max(0,+S.coins||0);if(!['','es','en','pt'].includes(S.set.lang))S.set.lang='';
 const pilName=()=>(S.pilot.fn+' '+S.pilot.ln).trim()||'Vos',pilShort=()=>S.pilot.ln||S.pilot.fn||'Vos';
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const UPG0=()=>({motor:0,trans:0,tires:0,brakes:0,crew:0});

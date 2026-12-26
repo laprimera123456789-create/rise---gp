@@ -5,15 +5,15 @@
    Cadete: WSK Super Master Series (Mini). Junior: Europeo FIA OK-Junior. Senior: Europeo FIA OK y Mundial.
    F4: F4 italiana. Regional: Europeo de Fórmula Regional. F3, F2 y Mundial: los campeonatos FIA. */
 const SEASON={
- cad:{s:{es:'Serie invernal italiana, clase Mini',en:'Italian winter series, Mini class'},r:[['laconca','01-25'],['sarno','02-08'],['viterbo','02-22'],['lonato','03-08'],['franciacorta','03-22']]},
- jun:{s:{es:'Campeonato Europeo, OK-Junior',en:'European Championship, OK-Junior'},r:[['laconca','04-12'],['valencia','05-10'],['mulsen','06-14'],['kristianstad','08-02']]},
- sen:{s:{es:'Campeonato Europeo OK y Mundial',en:'OK European Championship and World Championship'},r:[['laconca','04-12'],['valencia','05-10'],['mulsen','06-14'],['kristianstad','08-02'],['laconca','11-08',{wc:1}]]},
- f4:{s:{es:'Fórmula 4 italiana',en:'Italian F4'},r:[['misano','05-10'],['vallelunga','05-24'],['monza','06-21'],['mugello','07-26'],['imola','09-06'],['misano','09-20'],['mugello','11-01']]},
- freg:{s:{es:'Campeonato Europeo Regional',en:'European Regional Championship'},r:[['spielberg','04-26',{r3:1}],['zandvoort','05-24'],['spa','05-31',{r3:1}],['monza','06-21',{r3:1}],['mogyorod','07-05'],['ricard','07-19'],['imola','09-06',{r3:1}],['hockenheim','09-13']]},
- f3:{s:{es:'Campeonato de Fórmula 3',en:'Formula 3 Championship'},r:[['melbourne','03-08'],['monaco','06-07'],['montmelo','06-14'],['spielberg','06-28'],['silverstone','07-05'],['spa','07-19'],['mogyorod','07-26'],['monza','09-06'],['madrid','09-13',{f2x:1}]]},
- f2:{s:{es:'Campeonato de Fórmula 2',en:'Formula 2 Championship'},r:[['melbourne','03-08'],['miami','05-03'],['montreal','05-24'],['monaco','06-07'],['montmelo','06-14'],['spielberg','06-28'],['silverstone','07-05'],['spa','07-19'],['mogyorod','07-26'],['monza','09-06'],['madrid','09-13'],['baku','09-26'],['lusail','11-29'],['abudhabi','12-06']]},
- fm:{s:{es:'Campeonato Mundial de Fórmula',en:'World Formula Championship'},r:[['melbourne','03-08'],['shanghai','03-15',{sp:1}],['suzuka','03-29'],['miami','05-03',{sp:1}],['montreal','05-24',{sp:1}],['monaco','06-07'],['montmelo','06-14'],['spielberg','06-28'],['silverstone','07-05',{sp:1}],
-  ['spa','07-19'],['mogyorod','07-26'],['zandvoort','08-23',{sp:1}],['monza','09-06'],['madrid','09-13'],['baku','09-26'],['sepang','10-04',{gp:{es:'Gran Premio de Baréin en Malasia',en:'Bahrain Grand Prix in Malaysia'}}],['singapur','10-11',{sp:1}],
+ cad:{s:{es:'Serie invernal italiana, clase Mini',en:'Italian winter series, Mini class',pt:'Série de inverno italiana, classe Mini'},r:[['laconca','01-25'],['sarno','02-08'],['viterbo','02-22'],['lonato','03-08'],['franciacorta','03-22']]},
+ jun:{s:{es:'Campeonato Europeo, OK-Junior',en:'European Championship, OK-Junior',pt:'Campeonato Europeu, OK-Junior'},r:[['laconca','04-12'],['valencia','05-10'],['mulsen','06-14'],['kristianstad','08-02']]},
+ sen:{s:{es:'Campeonato Europeo OK y Mundial',en:'OK European Championship and World Championship',pt:'Campeonato Europeu OK e Mundial'},r:[['laconca','04-12'],['valencia','05-10'],['mulsen','06-14'],['kristianstad','08-02'],['laconca','11-08',{wc:1}]]},
+ f4:{s:{es:'Fórmula 4 italiana',en:'Italian F4',pt:'Fórmula 4 italiana'},r:[['misano','05-10'],['vallelunga','05-24'],['monza','06-21'],['mugello','07-26'],['imola','09-06'],['misano','09-20'],['mugello','11-01']]},
+ freg:{s:{es:'Campeonato Europeo Regional',en:'European Regional Championship',pt:'Campeonato Europeu Regional'},r:[['spielberg','04-26',{r3:1}],['zandvoort','05-24'],['spa','05-31',{r3:1}],['monza','06-21',{r3:1}],['mogyorod','07-05'],['ricard','07-19'],['imola','09-06',{r3:1}],['hockenheim','09-13']]},
+ f3:{s:{es:'Campeonato de Fórmula 3',en:'Formula 3 Championship',pt:'Campeonato de Fórmula 3'},r:[['melbourne','03-08'],['monaco','06-07'],['montmelo','06-14'],['spielberg','06-28'],['silverstone','07-05'],['spa','07-19'],['mogyorod','07-26'],['monza','09-06'],['madrid','09-13',{f2x:1}]]},
+ f2:{s:{es:'Campeonato de Fórmula 2',en:'Formula 2 Championship',pt:'Campeonato de Fórmula 2'},r:[['melbourne','03-08'],['miami','05-03'],['montreal','05-24'],['monaco','06-07'],['montmelo','06-14'],['spielberg','06-28'],['silverstone','07-05'],['spa','07-19'],['mogyorod','07-26'],['monza','09-06'],['madrid','09-13'],['baku','09-26'],['lusail','11-29'],['abudhabi','12-06']]},
+ fm:{s:{es:'Campeonato Mundial de Fórmula',en:'World Formula Championship',pt:'Campeonato Mundial de Fórmula'},r:[['melbourne','03-08'],['shanghai','03-15',{sp:1}],['suzuka','03-29'],['miami','05-03',{sp:1}],['montreal','05-24',{sp:1}],['monaco','06-07'],['montmelo','06-14'],['spielberg','06-28'],['silverstone','07-05',{sp:1}],
+  ['spa','07-19'],['mogyorod','07-26'],['zandvoort','08-23',{sp:1}],['monza','09-06'],['madrid','09-13'],['baku','09-26'],['sepang','10-04',{gp:{es:'Gran Premio de Baréin en Malasia',en:'Bahrain Grand Prix in Malaysia',pt:'Grande Prêmio do Bahrein na Malásia'}}],['singapur','10-11',{sp:1}],
   ['austin','10-25'],['mexico','11-01'],['interlagos','11-08'],['vegas','11-21'],['lusail','11-29'],['abudhabi','12-06']]}};
 const P25=[25,18,15,12,10,8,6,4,2,1],PF1S=[8,7,6,5,4,3,2,1],PF2S=[10,8,6,5,4,3,2,1],PF3S=[10,9,8,7,6,5,4,3,2,1],
  PF4=[30,26,22,20,18,16,14,12,10,9,8,6,4,2,1],PKH=[25,22,19,17,15,13,11,9,7,6,5,4,3,2,1],PKF=[50,44,38,34,30,26,22,18,14,10,8,6,4,2,1];
@@ -47,12 +47,13 @@ const GPN={melbourne:['Australia','Australian'],shanghai:['China','Chinese'],suz
  montmelo:['Barcelona-Cataluña','Barcelona-Catalunya'],spielberg:['Austria','Austrian'],silverstone:['Gran Bretaña','British'],spa:['Bélgica','Belgian'],mogyorod:['Hungría','Hungarian'],zandvoort:['Países Bajos','Dutch'],
  monza:['Italia','Italian'],madrid:['España','Spanish'],baku:['Azerbaiyán','Azerbaijan'],singapur:['Singapur','Singapore'],austin:['Estados Unidos','United States'],mexico:['la Ciudad de México','Mexico City'],
  interlagos:['São Paulo','São Paulo'],vegas:['Las Vegas','Las Vegas'],lusail:['Qatar','Qatar'],abudhabi:['Abu Dabi','Abu Dhabi']};
+const GPT={melbourne:'da Austrália',shanghai:'da China',suzuka:'do Japão',miami:'de Miami',montreal:'do Canadá',monaco:'de Mônaco',montmelo:'de Barcelona-Catalunha',spielberg:'da Áustria',silverstone:'da Grã-Bretanha',spa:'da Bélgica',mogyorod:'da Hungria',zandvoort:'dos Países Baixos',monza:'da Itália',madrid:'da Espanha',baku:'do Azerbaijão',singapur:'de Singapura',austin:'dos Estados Unidos',mexico:'da Cidade do México',interlagos:'de São Paulo',vegas:'de Las Vegas',lusail:'do Catar',abudhabi:'de Abu Dhabi'};
 const roundName=(c,i)=>{const f=(c.flags||[])[i]||{},T=TRACKS[c.tracks[i]],g=GPN[T.id];if(f.gp)return L(f.gp);
- if(g&&['f3','f2','fm'].includes(CATS[c.ci].id))return LANG==='en'?g[1]+' Grand Prix':'Gran Premio de '+g[0];
- if(f.wc)return L({es:'Mundial de Karting',en:'Karting World Championship'});return T.n};
+ if(g&&['f3','f2','fm'].includes(CATS[c.ci].id))return LANG==='en'?g[1]+' Grand Prix':PTB?'Grande Prêmio '+GPT[T.id]:'Gran Premio de '+g[0];
+ if(f.wc)return L({es:'Mundial de Karting',en:'Karting World Championship',pt:'Mundial de Kart'});return T.n};
 // fecha "8 de marzo"
-const MES={es:['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'],en:['January','February','March','April','May','June','July','August','September','October','November','December']};
-const fmtDate=d=>{if(!d)return'';const[m,dd]=d.split('-').map(Number);return LANG==='en'?MES.en[m-1]+' '+dd:dd+' de '+MES.es[m-1]};
+const MES={es:['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'],en:['January','February','March','April','May','June','July','August','September','October','November','December'],pt:['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro']};
+const fmtDate=d=>{if(!d)return'';const[m,dd]=d.split('-').map(Number);return LANG==='en'?MES.en[m-1]+' '+dd:dd+' de '+(MES[LANG]||MES.es)[m-1]};
 // grilla de una carrera a partir de las clasificaciones y la carrera anterior
 function wkGrid(c,se){const w=wkOf(c),all=['me',...c.field.map(f=>f.n)];let g;
  const q=w.g[se.grid]||w.g.q;

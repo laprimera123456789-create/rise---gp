@@ -304,9 +304,10 @@ html.h500 #settings .main{padding-top:8px}html.h500 #sList .it{min-height:46px;f
 html.h430 #sList .it{min-height:44px}html.h430 .spanel{gap:7px}
 html.w760 #settings .scats{width:calc(31*var(--vw) + var(--fpl));padding-right:10px}html.w760 #pilot .scats{padding-right:10px}html.w760 #settings .scats .tx small,html.w760 #pilot .scats .tx small{display:none!important}
 html.w760 #settings .scats .it,html.w760 #pilot .scats .it{font-size:17.5px;grid-template-columns:34px minmax(0,1fr) auto;column-gap:12px;padding-right:14px}html.w760 #settings .scats .ic::after,html.w760 #pilot .scats .ic::after{right:-6px}html.w760 #sList{padding:0 10px}html.w760 #sList .it{column-gap:10px}
+html.w760:lang(pt) #pilot .scats .it{font-size:14px;grid-template-columns:26px minmax(0,1fr) auto;column-gap:6px}html.w760:lang(pt) #menu .mlist .it b{font-size:.94em;letter-spacing:-.01em}
 html.w600 #settings .scats .it{font-size:16px;column-gap:9px}
 html.w760 .cyc{grid-template-columns:30px minmax(8.5ch,auto) 30px}
-.touch #settings .hints,.touch #garage:not(.hov) .hints{display:none}
+.touch #settings:not(.pen) .hints,.touch #garage:not(.hov) .hints{display:none}#settings:not(.pen) .acts{display:none}#sList .it.pend .sl::after{content:'';display:inline-block;width:7px;height:7px;margin-left:9px;border-radius:50%;background:#ff5a45;vertical-align:middle}
 /* garaje (según la referencia): en la vista general, pestañas de categoría inclinadas arriba, nombre y datos abajo a la
    izquierda y el botón rojo abajo a la derecha. Con un auto elegido, la lista de mejoras en placas con ícono y el panel de datos */
 .gtabs{display:none;gap:7px;padding:10px 14px 2px 16px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:pan-x}.gtabs::-webkit-scrollbar{display:none}
@@ -1074,7 +1075,7 @@ txFit();layoutVP();setTimeout(()=>{const t=TXS;txFit();if(Math.abs(TXS-t)>.02&&w
       <p class="sinfo"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 8.7v5.4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="10" cy="5.9" r="1.15" fill="currentColor"/></svg><span id="sDesc"></span></p>
     </div>
   </div>
-  <footer class="hints"><div class="kb"></div></footer>
+  <footer class="hints"><div class="kb"></div><div class="acts"><span id="sState" class="pst" role="status"></span><button class="cta sm" id="bSApl" disabled>Aplicar</button></div></footer>
 </section>
 
 <section id="hud" class="frame">
@@ -1147,7 +1148,7 @@ txFit();layoutVP();setTimeout(()=>{const t=TXS;txFit();if(Math.abs(TXS-t)>.02&&w
 <script src="js/guard.js"></script>
 <script src="lib/three.min.js"></script>
 <script src="lib/GLTFLoader.js"></script>
-<script src="js/i18n.js"></script><script src="js/i18n_en.js"></script>
+<script src="js/i18n.js"></script><script src="js/i18n_en.js"></script><script src="js/i18n_pt.js"></script>
 <script src="js/circuits.js"></script>
 <script src="js/core.js"></script>
 <script src="js/apoyo.js"></script>

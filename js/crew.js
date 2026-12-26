@@ -372,23 +372,23 @@ function crewTV(k){CREW.tv=false;if(!CREW.on||!RC||!RC.box)return null;const c=C
 const PCK={on:0,tv:false,f:0,h:0,s:'',l:0};
 const pckRow=(s,c='')=>{if(PCK.s!==s+c){PCK.s=s+c;const e=$('#pclk em');e.textContent=s;$('#pclk').className=c}};
 // rótulo: la sanción que se cumple o la parada
-const pckLab=p=>{if(PCK.l!==p){PCK.l=p;$('#pclk span').textContent=p?L({es:'Sanción',en:'Penalty'}):tr('Parada')}};
+const pckLab=p=>{if(PCK.l!==p){PCK.l=p;$('#pclk span').textContent=p?L({es:'Sanción',en:'Penalty',pt:'Punição'}):tr('Parada')}};
 function pckOff(){PCK.on=PCK.f=0;PCK.tv=false;PCK.s='';$('#hud').classList.remove('pc','tv');$('#ctl').classList.remove('tv')}
 // qué se está cambiando
-function pckWhat(k){const d=dmOf(k),n=k.dmg>0||d.fw>=.2,r=d.rw>=.3;return RC.pit?tyN(k.nextT,1)+(n?L({es:' y nariz nueva',en:' and a new nose'}):'')+(r?L({es:' y alerón trasero',en:' and rear wing'}):''):n&&r?L({es:'Cambio de nariz y alerón trasero',en:'New nose and rear wing'}):r?L({es:'Cambio de alerón trasero',en:'New rear wing'}):L({es:'Cambio de nariz',en:'New nose'})}
+function pckWhat(k){const d=dmOf(k),n=k.dmg>0||d.fw>=.2,r=d.rw>=.3;return RC.pit?tyN(k.nextT,1)+(n?L({es:' y nariz nueva',en:' and a new nose',pt:' e bico novo'}):'')+(r?L({es:' y alerón trasero',en:' and rear wing',pt:' e asa traseira'}):''):n&&r?L({es:'Cambio de nariz y alerón trasero',en:'New nose and rear wing',pt:'Troca de bico e asa traseira'}):r?L({es:'Cambio de alerón trasero',en:'New rear wing',pt:'Troca de asa traseira'}):L({es:'Cambio de nariz',en:'New nose',pt:'Troca de bico'})}
 function crewClock(dt){const k=player,tv=!!CREW.tv;if(tv!==PCK.tv){PCK.tv=tv;$('#hud').classList.toggle('tv',tv);$('#ctl').classList.toggle('tv',tv)}
  if(tv&&!PCK.on&&k.pitPh<4){PCK.on=1;PCK.f=0;PCK.w=pckWhat(k);$('#hud').classList.add('pc');$('#pclk b').textContent=dec(0,2);pckRow(PCK.w)}
  if(!PCK.on)return;const b=$('#pclk b'),t0=k.pitT0||0;
  pckLab(k.pitPh===3&&k.pnT>0?1:0);
- if(k.pitPh===3&&k.pnT>0){b.textContent=dec(k.pnT,2);pckRow(L({es:'Nadie puede tocar el auto',en:'Nobody may touch the car'}),'mal')}
+ if(k.pitPh===3&&k.pnT>0){b.textContent=dec(k.pnT,2);pckRow(L({es:'Nadie puede tocar el auto',en:'Nobody may touch the car',pt:'Ninguém pode tocar no carro'}),'mal')}
  else if(k.pitPh===3){const t=clamp(t0-k.pitT,0,t0),q=1.7*k.pitB/2.5;b.textContent=dec(t,2);
-  if(k.pitE&&t>q&&t<q+k.pitE){const c=CREW.list.find(c=>c.k===k),lf=c&&(k.pitW%2?-1:1)*c.sg>0,f=k.pitW<2;pckRow(L({es:`Tuerca trabada: ${f?'delantera':'trasera'} ${lf?'izquierda':'derecha'}`,en:`Stuck nut: ${f?'front':'rear'} ${lf?'left':'right'}`}),'mal')}else pckRow(PCK.w)}
+  if(k.pitE&&t>q&&t<q+k.pitE){const c=CREW.list.find(c=>c.k===k),lf=c&&(k.pitW%2?-1:1)*c.sg>0,f=k.pitW<2;pckRow(L({es:`Tuerca trabada: ${f?'delantera':'trasera'} ${lf?'izquierda':'derecha'}`,en:`Stuck nut: ${f?'front':'rear'} ${lf?'left':'right'}`,pt:`Porca travada: ${f?'dianteira':'traseira'} ${lf?'esquerda':'direita'}`}),'mal')}else pckRow(PCK.w)}
  else if(!PCK.f&&k.pitPh===4){PCK.f=1;PCK.h=4;b.textContent=dec(t0,2);const id=CATS[RC.ci].id,mine=S.pst[id],o=karts.filter(o=>o!==k&&o.pitCl&&(o.pitDone||o.pitPh===3)).map(o=>o.pitT0),mn=Math.min(...o);
   if(k.pitCl&&!(mine<=t0)){S.pst[id]=Math.round(t0*100)/100;save()}
-  if(k.pnS)pckRow(L({es:`Sanción cumplida: ${k.pnS} s`,en:`Penalty served: ${k.pnS} s`}));
-  else if(k.pitE)pckRow(L({es:`Tuerca trabada: perdiste ${dec(k.pitE)} s`,en:`Stuck nut: ${dec(k.pitE)} s lost`}),'mal');
+  if(k.pnS)pckRow(L({es:`Sanción cumplida: ${k.pnS} s`,en:`Penalty served: ${k.pnS} s`,pt:`Punição cumprida: ${k.pnS} s`}));
+  else if(k.pitE)pckRow(L({es:`Tuerca trabada: perdiste ${dec(k.pitE)} s`,en:`Stuck nut: ${dec(k.pitE)} s lost`,pt:`Porca travada: você perdeu ${dec(k.pitE)} s`}),'mal');
   else if(!k.pitCl)pckRow(PCK.w);
-  else if(o.length>2&&t0<=mn)pckRow(L({es:'La más rápida de la carrera',en:'Fastest stop of the race'}),'bien');
-  else if(o.length)pckRow(L({es:`La mejor de la carrera: ${dec(mn,2)} s`,en:`Best of the race: ${dec(mn,2)} s`}));
-  else pckRow(mine<=t0?L({es:`Tu mejor parada: ${dec(mine,2)} s`,en:`Your best stop: ${dec(mine,2)} s`}):L({es:'Tu mejor parada',en:'Your best stop'}),mine<=t0?'':'bien')}
+  else if(o.length>2&&t0<=mn)pckRow(L({es:'La más rápida de la carrera',en:'Fastest stop of the race',pt:'A mais rápida da corrida'}),'bien');
+  else if(o.length)pckRow(L({es:`La mejor de la carrera: ${dec(mn,2)} s`,en:`Best of the race: ${dec(mn,2)} s`,pt:`A melhor da corrida: ${dec(mn,2)} s`}));
+  else pckRow(mine<=t0?L({es:`Tu mejor parada: ${dec(mine,2)} s`,en:`Your best stop: ${dec(mine,2)} s`,pt:`Seu melhor pit stop: ${dec(mine,2)} s`}):L({es:'Tu mejor parada',en:'Your best stop',pt:'Seu melhor pit stop'}),mine<=t0?'':'bien')}
  if(PCK.f&&(PCK.h-=dt)<=0||!PCK.f&&!tv){PCK.on=0;$('#hud').classList.remove('pc')}}
