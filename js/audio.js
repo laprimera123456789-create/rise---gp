@@ -72,11 +72,7 @@ function motPide(id){const D=MOTD[id],ac=AU.ac;if(!D||!ac||!ac.createConstantSou
 // reparte el volumen entre los dos tramos vecinos al régimen actual, sin que el pasaje suba ni baje
 function motCruce(S,rpm,niv,c,t){const x=Math.log(Math.max(200,rpm)),n=S.length;let i=0;while(i<n-2&&x>S[i+1].lr)i++;const f=n>1?clamp(((x-S[i].lr)/(S[i+1].lr-S[i].lr)-.12)/.76,0,1)*Math.PI/2:0,a=Math.cos(f),b=Math.sin(f),k=niv/Math.sqrt(1+2*c*a*b);
  for(let j=0;j<n;j++){const s=S[j],v=j===i?a*k:j===i+1?b*k:0;if(Math.abs(v-s.v)>.004||v<.002&&s.v>=.002){s.v=v<.002?0:v;s.g.setTargetAtTime(s.v,t,.016)}}}
-// limitador de boxes: para no pasar de 80 km/h el encendido se corta y vuelve unas 16 veces por segundo, nunca del todo parejo
-function limBuf(ac){if(AU.limB&&AU.limB.ac===ac)return AU.limB.b;const m=8000,w=500,n=48,b=ac.createBuffer(1,w*n,m),d=b.getChannelData(0);
- for(let j=0;j<n;j++){const a=.84+.16*rnd(),c=w*(.48+.1*rnd());for(let i=0;i<w;i++)d[j*w+i]=a*Math.max(.08,i<24?i/24:i<c?1-.25*(i-24)/(c-24):.75*Math.exp(-(i-c)/60))-1}
- AU.limB={ac,b};return b}
-function mkMotor(M,en,dest,simple){const ac=AU.ac,D=M.D,out=gainN(0),lp=filt('lowpass',16000,.5),pan=panN(dest),lo=simple?null:filt('lowshelf',700),gt=simple?null:gainN(1);lo?chain(lp,lo,gt,out,pan):chain(lp,out,pan);
+function mkMotor(M,en,dest,simple){const ac=AU.ac,D=M.D,out=gainN(0),lp=filt('lowpass',16000,.5),pan=panN(dest),lo=simple?null:filt('lowshelf',700);lo?chain(lp,lo,out,pan):chain(lp,out,pan);
  const v={p:VOICE[en.v],nuevo:true,M,out,lp,pan,tb:null,hy:null,fir:en.fir,S:null,bl:0,vg:0,tp:ac.currentTime,sp:0,ob:-1,src:[],
   arma(){if(this.fin||!M.ok)return;const L=simple?D.r.map(i=>M.L[i]):M.L,t0=ac.currentTime+.03,j=simple?rnd()*8|0:0,cs=this.cs=ac.createConstantSource(),bus=this.bus=gainN(1);cs.offset.value=en.idle/1000;
    const S=L.map(q=>{const s=ac.createBufferSource(),k=gainN(1000/q.r),g=gainN(0);s.buffer=simple?q.m:q.b;s.loop=true;s.playbackRate.value=0;cs.connect(k);k.connect(s.playbackRate);chain(s,g,bus);s.start(t0,j*q.T);this.src.push(s);return{lr:Math.log(q.r),on:q.on,g:g.gain,v:0}});
@@ -89,13 +85,11 @@ function mkMotor(M,en,dest,simple){const ac=AU.ac,D=M.D,out=gainN(0),lp=filt('lo
    this.bl*=Math.exp(-dt/.08);load=Math.max(load,this.bl);this.vg+=((rnd()-.5)*.03-this.vg)*Math.min(1,dt*9);/* las vueltas nunca están clavadas */
    this.cs.offset.setTargetAtTime(Math.max(600,rpm)*dop*(1+this.vg)/1000,t,.012);
    const r=clamp((rpm-en.idle)/(en.red-en.idle),0,1.05),q=sstep(.05,.7,load)*Math.PI/2;
-   motCruce(this.A,rpm,Math.sin(q)*(.42+.58*Math.pow(r,.7))+Math.cos(q)*(.05+.11*r)*Math.min(1,r*4),D.c[0],t);/* sin gas sigue el mismo motor limpio, bajito y apagado; las tomas sin gas (con explosiones) quedan solo para el ralentí */motCruce(this.B,rpm,Math.cos(q)*.3*Math.max(0,1-r*4),D.c[1],t);
-   if(lo){lp.frequency.setTargetAtTime(4000+13500*load,t,.05);lo.gain.setTargetAtTime(-5*(1-Math.min(1,load*1.6))*Math.min(1,r*4),t,.05)}},
-  // soplido del escape al subir una marcha alta con el encendido cortado: entra de a poco y sin agudos, para que no suene a explosión
+   motCruce(this.A,rpm,Math.sin(q)*(.42+.58*Math.pow(r,.7)),D.c[0],t);/* sin gas el motor queda bien atrás y sin los graves que rugen; parado, en ralentí, se oye igual que siempre */motCruce(this.B,rpm,Math.cos(q)*(.15+.11*r+.15*Math.max(0,1-r*4)),D.c[1],t);
+   if(lo){lp.frequency.setTargetAtTime(9000+8500*load,t,.05);lo.gain.setTargetAtTime(-7*(1-Math.min(1,load*1.6))*Math.min(1,r*4),t,.05)}},
+  // soplido del escape, al soltar a muchas vueltas y al subir una marcha alta: entra de a poco y sin agudos, para que no suene a explosión
   pop(vol,rt=1,dl=0){if(!this.S||!M.e.length||!auSuena())return;const s=ac.createBufferSource(),g=gainN(0),t=ac.currentTime+dl;g.gain.setTargetAtTime(vol,t,.018);s.buffer=M.e[rnd()*M.e.length|0];s.playbackRate.value=rt*(.9+rnd()*.22);chain(s,filt('lowpass',1100,.5),g,this.bus);s.start(t)},
-  lim(on,rpm,t){if(!gt)return;if(on&&!this.lb){const s=this.lb=ac.createBufferSource();this.lg=gainN(0);s.buffer=limBuf(ac);s.loop=true;s.connect(this.lg);this.lg.connect(gt.gain);s.start()}if(!this.lb)return;
-   this.lg.gain.setTargetAtTime(on?1:0,t,on?.015:.04);if(on){this.lt=t;this.lb.playbackRate.setTargetAtTime(clamp(rpm/520,13,18)/16,t,.06)}else if(t-this.lt>.6){this.lb.stop();this.lg.disconnect();this.lb=null}},
-  stop(){this.fin=true;if(this.lb)this.lb.stop();for(const s of this.src)try{s.stop()}catch(e){}if(this.tb){this.tb.stop();this.tb.nz.stop()}if(this.hy)this.hy.stop();out.disconnect()}};
+  stop(){this.fin=true;for(const s of this.src)try{s.stop()}catch(e){}if(this.tb){this.tb.stop();this.tb.nz.stop()}if(this.hy)this.hy.stop();out.disconnect()}};
  if(!simple){if(v.p.turbo){const o=v.tb=ac.createOscillator(),g=o.g=gainN(0),nz=o.nz=noiseSrc();o.f=filt('bandpass',4000,9);const ng=gainN(1.6),og=gainN(.55);chain(nz,o.f,ng,g);chain(o,og,g);g.connect(dest);o.start()}
   if(v.p.hyb){const h=v.hy=ac.createOscillator(),g=h.g=gainN(0);h.type='triangle';chain(h,filt('lowpass',6500),g,dest);h.start()}}
  v.arma();return v}
@@ -148,12 +142,10 @@ function audioFrame(dt,pl,others,camPos,camRight,camFwd,crowdBoost){
  // motor propio. En la repetición por televisión el auto pasa por delante del micrófono: distancia, costado y Doppler
  const P=AU.pv,nv=!!P.nuevo,rep=state==='replay',ob=rep?REP.cm===2:S.set.cam===2||S.set.cam===3,ext=rep&&(REP.cm===0||REP.cm===3);let vp=1;
  // en la grilla los motores suben de vueltas cuando se prenden las luces rojas y quedan esperando el verde
- const pg=nv&&state==='countdown'&&RC&&RC.mode!=='quali'&&RC.mode!=='prac'?sstep(3.1,1.7,cdT):0,vu=(k,i)=>pg?lerp(k.rpm,CATS[k.ci].en.red*(.54+.05*Math.sin(t*(3.3+i*.41)+i*2.1)+.03*Math.sin(t*(7.9+i*.6)+i)),pg):k.rpm,/* en la calle de boxes, a la velocidad límite */lm=nv&&!!pl.pitPh&&pl.pitPh!==3&&pl.T.type!=='kart'&&v>PITV-3&&v<PITV+1.8,cg=(k,i)=>lm&&k===pl?.8:pg?Math.max(k.load,pg*(.42+.2*Math.sin(t*(4.1+i*.5)+i))):k.load;
- if(ext){const dx=pl.x-camPos.x,dy=pisoEje(pl)-camPos.y,dz=pl.z-camPos.z,d=Math.max(1,Math.hypot(dx,dy,dz)),rel=(pl.vx*dx+pl.vz*dz)/d;vp=1.1/(1+Math.pow(d/42,1.5));P.set(vu(pl,0),cg(pl,0),vp,(dx*camRight.x+dz*camRight.z)/d*.8,clamp(343/(343+rel),.74,1.4));if(nv)P.lado(0,t)}
- else{if(nv)P.lado(ob?1:0,t);P.set(vu(pl,0),cg(pl,0),pl.cut>0?nv?.72:.25:lm?1.3:1)}
- /* al soltar, el motor propio baja y los rivales quedaban más fuertes que él: un rugido sucio de fondo. Ahora bajan con él */
- {const q=lm||pl.load>.3||v<12?1:0;AU.dk=AU.dk===undefined?q:AU.dk+(q-AU.dk)*Math.min(1,dt*(q?7:9))}
- if(nv){P.lim(lm,pl.rpm,t);const r=pl.rpm/CATS[pl.ci].en.red,c=ext?vp*.5:ob?1:.55;if(P.gr)P.gr.gain.setTargetAtTime((ob?.1:.2)+.75*CER.dt,t,.15);/* en el túnel rebota */
+ const pg=nv&&state==='countdown'&&RC&&RC.mode!=='quali'&&RC.mode!=='prac'?sstep(3.1,1.7,cdT):0,vu=(k,i)=>pg?lerp(k.rpm,CATS[k.ci].en.red*(.54+.05*Math.sin(t*(3.3+i*.41)+i*2.1)+.03*Math.sin(t*(7.9+i*.6)+i)),pg):k.rpm,cg=(k,i)=>pg?Math.max(k.load,pg*(.42+.2*Math.sin(t*(4.1+i*.5)+i))):k.load;
+ if(ext){const dx=pl.x-camPos.x,dy=pisoEje(pl)-camPos.y,dz=pl.z-camPos.z,d=Math.max(1,Math.hypot(dx,dy,dz)),rel=(pl.vx*dx+pl.vz*dz)/d;vp=1.1/(1+Math.pow(d/42,1.5));P.set(vu(pl,0),pl.load,vp,(dx*camRight.x+dz*camRight.z)/d*.8,clamp(343/(343+rel),.74,1.4));if(nv)P.lado(0,t)}
+ else{if(nv)P.lado(ob?1:0,t);P.set(vu(pl,0),cg(pl,0),pl.cut>0?nv?.72:.25:1)}
+ if(nv){const r=pl.rpm/CATS[pl.ci].en.red,c=ext?vp*.5:ob?1:.55;if(P.gr)P.gr.gain.setTargetAtTime((ob?.1:.2)+.75*CER.dt,t,.15);/* en el túnel rebota */
   if(P.tb){const q=pl.load*Math.pow(r,.8);P.sp+=(q-P.sp)*Math.min(1,dt*(q>P.sp?3.4:1.6));const f=(P.p.hyb?3600:2700)+6000*P.sp;P.tb.frequency.setTargetAtTime(f,t,.05);P.tb.f.frequency.setTargetAtTime(f,t,.05);P.tb.g.gain.setTargetAtTime(.02*c*P.sp*P.sp,t,.05)}
   if(P.hy){P.hy.frequency.setTargetAtTime(pl.rpm*.32,t,.03);P.hy.g.gain.setTargetAtTime(.007*c*(pl.load>.5?1:pl.brkIn>.1?1.3:.5)*Math.min(1,vr*3),t,.08)}}
  else{if(P.tb){const r=pl.rpm/CATS[pl.ci].en.red;AU.pv.tb.frequency.setTargetAtTime(2600+5200*r,t,.05);AU.pv.tb.g.gain.setTargetAtTime(.022*r*r*pl.load,t,.06)}
@@ -172,7 +164,7 @@ function audioFrame(dt,pl,others,camPos,camRight,camFwd,crowdBoost){
  const cand=others.map(o=>({o,d:Math.hypot(o.x-camPos.x,o.z-camPos.z)})).sort((a,b)=>a.d-b.d).slice(0,3);
  AU.rv.forEach((rv,i)=>{const c=cand[i];if(!c){rv.out.gain.setTargetAtTime(0,t,.1);return}const o=c.o,dx=o.x-camPos.x,dz=o.z-camPos.z,d=Math.max(1,c.d),ux=dx/d,uz=dz/d;
   const rel=ext?o.vx*ux+o.vz*uz:(o.vx-pl.vx)*ux+(o.vz-pl.vz)*uz,dop=clamp(343/(343+rel),.8,1.25),pn=(dx*camRight.x+dz*camRight.z)/d;
-  const vol=(nv?(.13+.18*AU.dk):.75)/(1+(d/(pl.T.len*4.5))**2);rv.set(vu(o,i+1),cg(o,i+1),vol,pn*.9,dop);rv.lp.frequency.setTargetAtTime(nv?Math.max(700,15000/(1+d/26)):Math.max(500,7000/(1+d/30)),t,.05)});
+  const vol=(nv?.42:.75)/(1+(d/(pl.T.len*4.5))**2);rv.set(vu(o,i+1),cg(o,i+1),vol,pn*.9,dop);rv.lp.frequency.setTargetAtTime(nv?Math.max(700,15000/(1+d/26)):Math.max(500,7000/(1+d/30)),t,.05)});
  // público cerca de la tribuna y ambiente
  let cv=0;if(trk&&trk.stand){const d=Math.hypot(camPos.x-trk.stand[0],camPos.z-trk.stand[1]);cv=.28/(1+(d/45)**2)}AU.crowd.gain.setTargetAtTime(cv+(crowdBoost||0),t,.3);AU.bed.gain.setTargetAtTime(.03,t,.5)}
 /* efectos sueltos */
@@ -197,7 +189,7 @@ function snd(n,alta){if(!AU.ac)return;({
  shift:()=>{if(AU.pv&&AU.pv.nuevo){if(alta)AU.pv.pop(.12+rnd()*.04,.92);return}burst(.035,2600,4,.3);burst(.05,900,2,.3,'bandpass',AU.sfx,.01);burst(.06,120,1,.5,'lowpass')},
  down:()=>{if(AU.pv&&AU.pv.nuevo){AU.pv.bl=alta?.24:.16;return}burst(.04,700,2,.28);for(let i=0;i<2;i++)burst(.03,260+rnd()*160,1.6,.5,'bandpass',AU.sfx,.05+i*.06)},
  pitgo:()=>{tone(1320,.12,.12,'triangle',null,AU.sfx)},
- pop:()=>{if(AU.pv&&AU.pv.nuevo)return;for(let i=0;i<2+(rnd()*3|0);i++)burst(.035,220+rnd()*200,1.4,.55,'bandpass',AU.sfx,i*.07+rnd()*.04)},
+ pop:()=>{if(AU.pv&&AU.pv.nuevo){if(rnd()<.6)AU.pv.pop(.32,1,.02);if(rnd()<.25)AU.pv.pop(.2,.95,.16+rnd()*.2);return}for(let i=0;i<2+(rnd()*3|0);i++)burst(.035,220+rnd()*200,1.4,.55,'bandpass',AU.sfx,i*.07+rnd()*.04)},
  bov:()=>{if(AU.pv&&AU.pv.nuevo){if(!auSuena()||AU.pv.p.hyb)return;const t=AU.ac.currentTime+.03,s=noiseSrc(),f=filt('bandpass',4600,1.1),g=gainN(0);f.frequency.setValueAtTime(4600,t);f.frequency.exponentialRampToValueAtTime(1500,t+.26);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.26,t+.012);g.gain.exponentialRampToValueAtTime(.0005,t+.3);chain(s,f,g,AU.sfx);s.stop(t+.35);return}burst(.28,3200,.8,.2,'highpass')},
  flag:()=>{[880,660,880,660].forEach((f,i)=>setTimeout(()=>tone(f,.12,.1),i*120))},
  cheer:()=>{if(AU.crowd){const t=AU.ac.currentTime;AU.crowd.gain.cancelScheduledValues(t);AU.crowd.gain.setTargetAtTime(.55,t,.2)}}})[n]?.()}

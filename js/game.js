@@ -344,7 +344,7 @@ function vfxKart(k,dt){if(k.m.T.type!=='f'||!k.m.g.visible||SIM)return;const d2=
  if(k.gear>(k.pg??k.gear)&&k.thr>.5)flame(k,false);k.pthr2=k.thr;k.pg=k.gear;
  if(k.flq>0&&(k.flt-=dt)<=0){flame(k,true);k.flq--;k.flt=.045+rnd()*.05}
  roceFx(k,dt);if(k.luS>0){k.luS-=dt*8;const s=Math.sin(k.h),c=Math.cos(k.h),z=-.24*(k.m.T.len||4.5),X=k.x+z*s,Z=k.z+z*c,i=k.luS*(.7+rnd()*.3)*chiLz(k);chiLuz(0,X,pisoK(k,X,Z)+.03,Z,2.6,i*.5,k.gpv?k.gpv.x:0,k.gpv?k.gpv.y:0)}/* las que saca el piso del auto también alumbran */
- if(sp>26){const lo=S.set.q>=3?.5:1;let r=k.kerb&&!k.off?28*lo*clamp((sp-26)/30,.3,1):0;if(sp>62&&!k.off&&rnd()<dt*.35)k.spb=.12;if(k.spb>0){k.spb-=dt;r+=60*lo}
+ if(sp>26){const lo=S.set.q>=3?.5:1;let r=k.kerb&&!k.off?32.2*lo*clamp((sp-26)/30,.3,1):0;if(sp>62&&!k.off&&rnd()<dt*.4025)k.spb=.12;/* una ráfaga cada dos segundos y medio a fondo */if(k.spb>0){k.spb-=dt;r+=60*lo}
   k.spA=(k.spA||0)+r*dt;if(k.spA>=1){const n=k.spA|0;k.spA-=n;spark(k,Math.min(n,6))}}}
 function updVfx(dt){esqTick(dt);for(const f of VFX.fl){if(f.life<=0)continue;f.life-=dt;if(f.life<=0){f.s.visible=false;continue}const t=1-f.life/f.l0;
   f.s.position.addScaledVector(f.v,dt);f.s.scale.setScalar(f.sz*(.7+t*.9));f.s.material.opacity=t<.25?t*4:1-(t-.25)/.75}
