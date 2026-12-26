@@ -54,11 +54,11 @@ function mkVoice(vk,dest,simple){
 const MOTP=2400,MOTD={cad:{t:2,l:[[125,105920,1],[82,54880,1],[103,54880,1],[130,55040,1],[163,55200,1],[203,55200,1],[253,55200,1],[125,105920,0],[61,40800,0],[76,40480,0],[96,40640,0],[120,40640,0],[150,40800,0],[187,40800,0]],r:[0,2,4,6,8,12],e:[],c:[0.24,0.11]},
  jun:{t:2,l:[[139,105280,1],[92,55200,1],[115,55200,1],[144,55360,1],[178,55200,1],[220,55040,1],[268,55200,1],[139,105280,0],[68,40800,0],[85,40800,0],[106,40640,0],[132,40800,0],[163,40800,0],[198,40800,0]],r:[0,2,4,6,8,12],e:[],c:[0.24,0.15]},
  sen:{t:2,l:[[154,105600,1],[100,55360,1],[125,55360,1],[155,55040,1],[194,55360,1],[241,55040,1],[299,55200,1],[154,105600,0],[74,40960,0],[92,40800,0],[115,40960,0],[143,40800,0],[178,40640,0],[221,40800,0]],r:[0,2,4,6,8,12],e:[],c:[0.22,0.24]},
- f4:{t:4,l:[[44,105600,1],[29,55680,1],[35,54560,1],[43,55040,1],[52,55520,1],[60,54880,1],[44,105600,0],[21,40320,0],[26,40480,0],[32,40960,0],[38,40480,0],[45,41120,0]],r:[0,2,4,5,7,10],e:[14400,14400,14400,14400],c:[0.4,0.35]},
- freg:{t:4,l:[[51,104960,1],[34,56000,1],[41,54880,1],[51,55360,1],[61,54880,1],[73,55360,1],[51,104960,0],[25,41120,0],[30,40160,0],[38,41280,0],[45,40480,0],[54,40960,0]],r:[0,2,4,5,7,10],e:[14400,14400,14400,14400],c:[0.41,0.27]},
- f3:{t:4,l:[[66,105600,1],[41,54880,1],[49,55360,1],[57,54720,1],[67,55200,1],[77,55360,1],[66,105600,0],[30,40160,0],[36,40640,0],[42,40320,0],[50,41120,0],[57,40960,0]],r:[0,2,4,5,7,10],e:[14400,14400,14400,14400],c:[0.28,0.28]},
- f2:{t:4,l:[[73,105120,1],[46,55200,1],[55,55520,1],[64,55040,1],[74,55360,1],[84,55360,1],[73,105120,0],[34,40800,0],[40,40480,0],[47,40480,0],[55,41120,0],[62,40800,0]],r:[0,2,4,5,7,10],e:[14400,14400,14400,14400],c:[0.46,0.36]},
- fm:{t:4,l:[[82,104960,1],[54,55520,1],[66,55040,1],[80,54880,1],[98,55360,1],[119,55200,1],[82,104960,0],[40,41120,0],[49,40960,0],[60,41120,0],[72,40640,0],[88,40800,0]],r:[0,2,4,5,7,10],e:[14400,14400,14400,14400],c:[0.47,0.29]}};
+ f4:{t:4,l:[[44,105600,1],[29,55680,1],[35,54560,1],[43,55040,1],[52,55520,1],[60,54880,1],[44,105600,0],[21,40320,0],[26,40480,0],[32,40960,0],[38,40480,0],[45,41120,0]],r:[0,2,4,5,7,10],e:[14400,14400,14400,14400],c:[0.65,0.66]},
+ freg:{t:4,l:[[51,104960,1],[34,56000,1],[41,54880,1],[51,55360,1],[61,54880,1],[73,55360,1],[51,104960,0],[25,41120,0],[30,40160,0],[38,41280,0],[45,40480,0],[54,40960,0]],r:[0,2,4,5,7,10],e:[14400,14400,14400,14400],c:[0.66,0.64]},
+ f3:{t:4,l:[[66,105600,1],[41,54880,1],[49,55360,1],[57,54720,1],[67,55200,1],[77,55360,1],[66,105600,0],[30,40160,0],[36,40640,0],[42,40320,0],[50,41120,0],[57,40960,0]],r:[0,2,4,5,7,10],e:[14400,14400,14400,14400],c:[0.65,0.66]},
+ f2:{t:4,l:[[73,105120,1],[46,55200,1],[55,55520,1],[64,55040,1],[74,55360,1],[84,55360,1],[73,105120,0],[34,40800,0],[40,40480,0],[47,40480,0],[55,41120,0],[62,40800,0]],r:[0,2,4,5,7,10],e:[14400,14400,14400,14400],c:[0.72,0.74]},
+ fm:{t:4,l:[[82,104960,1],[54,55520,1],[66,55040,1],[80,54880,1],[98,55360,1],[119,55200,1],[82,104960,0],[40,41120,0],[49,40960,0],[60,41120,0],[72,40640,0],[88,40800,0]],r:[0,2,4,5,7,10],e:[14400,14400,14400,14400],c:[0.56,0.59]}};
 const MOT={},MOTG=4.2;/* volumen de los tramos frente al resto de los sonidos */
 function motPide(id){const D=MOTD[id],ac=AU.ac;if(!D||!ac||!ac.createConstantSource)return null;let M=MOT[id];if(M&&M.mal&&performance.now()-M.us>2e4){delete MOT[id];M=null}if(M){M.us=performance.now();return M}
  M=MOT[id]={id,D,ok:false,mal:false,us:performance.now()};
@@ -85,7 +85,7 @@ function mkMotor(M,en,dest,simple){const ac=AU.ac,D=M.D,out=gainN(0),lp=filt('lo
    this.bl*=Math.exp(-dt/.08);load=Math.max(load,this.bl);this.vg+=((rnd()-.5)*.03-this.vg)*Math.min(1,dt*9);/* las vueltas nunca están clavadas */
    this.cs.offset.setTargetAtTime(Math.max(600,rpm)*dop*(1+this.vg)/1000,t,.012);
    const r=clamp((rpm-en.idle)/(en.red-en.idle),0,1.05),q=sstep(.05,.7,load)*Math.PI/2;
-   motCruce(this.A,rpm,Math.sin(q)*(.42+.58*Math.pow(r,.7)),D.c[0],t);/* sin gas el motor queda bien atrás y sin los graves que rugen; parado, en ralentí, se oye igual que siempre */motCruce(this.B,rpm,Math.cos(q)*(.15+.11*r+.15*Math.max(0,1-r*4)),D.c[1],t);
+   motCruce(this.A,rpm,Math.sin(q)*(.42+.58*Math.pow(r,.7)),D.c[0],t);/* sin gas el motor queda bien atrás y sin los graves que rugen; parado, en ralentí, se oye igual que siempre */motCruce(this.B,rpm,Math.cos(q)*(simple?.15+.11*r+.15*Math.max(0,1-r*4):.2+.15*r+.1*Math.max(0,1-r*4)),D.c[1],t);
    if(lo){lp.frequency.setTargetAtTime(9000+8500*load,t,.05);lo.gain.setTargetAtTime(-7*(1-Math.min(1,load*1.6))*Math.min(1,r*4),t,.05)}},
   // soplido del escape, al soltar a muchas vueltas y al subir una marcha alta: entra de a poco y sin agudos, para que no suene a explosión
   pop(vol,rt=1,dl=0){if(!this.S||!M.e.length||!auSuena())return;const s=ac.createBufferSource(),g=gainN(0),t=ac.currentTime+dl;g.gain.setTargetAtTime(vol,t,.018);s.buffer=M.e[rnd()*M.e.length|0];s.playbackRate.value=rt*(.9+rnd()*.22);chain(s,filt('lowpass',1100,.5),g,this.bus);s.start(t)},
@@ -146,8 +146,8 @@ function audioFrame(dt,pl,others,camPos,camRight,camFwd,crowdBoost){
  if(ext){const dx=pl.x-camPos.x,dy=pisoEje(pl)-camPos.y,dz=pl.z-camPos.z,d=Math.max(1,Math.hypot(dx,dy,dz)),rel=(pl.vx*dx+pl.vz*dz)/d;vp=1.1/(1+Math.pow(d/42,1.5));P.set(vu(pl,0),pl.load,vp,(dx*camRight.x+dz*camRight.z)/d*.8,clamp(343/(343+rel),.74,1.4));if(nv)P.lado(0,t)}
  else{if(nv)P.lado(ob?1:0,t);P.set(vu(pl,0),cg(pl,0),pl.cut>0?nv?.72:.25:1)}
  if(nv){const r=pl.rpm/CATS[pl.ci].en.red,c=ext?vp*.5:ob?1:.55;if(P.gr)P.gr.gain.setTargetAtTime((ob?.1:.2)+.75*CER.dt,t,.15);/* en el túnel rebota */
-  if(P.tb){const q=pl.load*Math.pow(r,.8);P.sp+=(q-P.sp)*Math.min(1,dt*(q>P.sp?3.4:1.6));const f=(P.p.hyb?3600:2700)+6000*P.sp;P.tb.frequency.setTargetAtTime(f,t,.05);P.tb.f.frequency.setTargetAtTime(f,t,.05);P.tb.g.gain.setTargetAtTime(.02*c*P.sp*P.sp,t,.05)}
-  if(P.hy){P.hy.frequency.setTargetAtTime(pl.rpm*.32,t,.03);P.hy.g.gain.setTargetAtTime(.007*c*(pl.load>.5?1:pl.brkIn>.1?1.3:.5)*Math.min(1,vr*3),t,.08)}}
+  if(P.tb){const q=pl.load*Math.pow(r,.8);P.sp+=(q-P.sp)*Math.min(1,dt*(q>P.sp?3.4:1.6));const f=(P.p.hyb?3600:2700)+6000*P.sp;P.tb.frequency.setTargetAtTime(f,t,.05);P.tb.f.frequency.setTargetAtTime(f,t,.05);P.tb.g.gain.setTargetAtTime(.008*c*P.sp*P.sp,t,.05)}
+  if(P.hy){P.hy.frequency.setTargetAtTime(pl.rpm*.32,t,.03);P.hy.g.gain.setTargetAtTime(.003*c*(pl.load>.5?1:pl.brkIn>.1?1.3:.5)*Math.min(1,vr*3),t,.08)}}
  else{if(P.tb){const r=pl.rpm/CATS[pl.ci].en.red;AU.pv.tb.frequency.setTargetAtTime(2600+5200*r,t,.05);AU.pv.tb.g.gain.setTargetAtTime(.022*r*r*pl.load,t,.06)}
  if(AU.pv.hy){AU.pv.hy.frequency.setTargetAtTime(1400+2600*vr,t,.05);AU.pv.hy.g.gain.setTargetAtTime(.012*(pl.load>.5?1:.4)*Math.min(1,vr*2),t,.08)}}
  if(AU.wh){const g=CATS[pl.ci].en.gears;AU.who.playbackRate.setTargetAtTime(Math.max(60,v*(g?34:0))/598,t,.03);AU.wh.gain.setTargetAtTime(g&&v>3?(ext?.008*vp:ob?.045:.018)*Math.min(1,v/30)*(pl.load>.3?1:.7):0,t,.06)}
@@ -164,7 +164,7 @@ function audioFrame(dt,pl,others,camPos,camRight,camFwd,crowdBoost){
  const cand=others.map(o=>({o,d:Math.hypot(o.x-camPos.x,o.z-camPos.z)})).sort((a,b)=>a.d-b.d).slice(0,3);
  AU.rv.forEach((rv,i)=>{const c=cand[i];if(!c){rv.out.gain.setTargetAtTime(0,t,.1);return}const o=c.o,dx=o.x-camPos.x,dz=o.z-camPos.z,d=Math.max(1,c.d),ux=dx/d,uz=dz/d;
   const rel=ext?o.vx*ux+o.vz*uz:(o.vx-pl.vx)*ux+(o.vz-pl.vz)*uz,dop=clamp(343/(343+rel),.8,1.25),pn=(dx*camRight.x+dz*camRight.z)/d;
-  const vol=(nv?.42:.75)/(1+(d/(pl.T.len*4.5))**2);rv.set(vu(o,i+1),cg(o,i+1),vol,pn*.9,dop);rv.lp.frequency.setTargetAtTime(nv?Math.max(700,15000/(1+d/26)):Math.max(500,7000/(1+d/30)),t,.05)});
+  const vol=(nv?.3:.75)/(1+(d/(pl.T.len*4.5))**2);rv.set(vu(o,i+1),cg(o,i+1),vol,pn*.9,dop);rv.lp.frequency.setTargetAtTime(nv?Math.max(700,15000/(1+d/26)):Math.max(500,7000/(1+d/30)),t,.05)});
  // público cerca de la tribuna y ambiente
  let cv=0;if(trk&&trk.stand){const d=Math.hypot(camPos.x-trk.stand[0],camPos.z-trk.stand[1]);cv=.28/(1+(d/45)**2)}AU.crowd.gain.setTargetAtTime(cv+(crowdBoost||0),t,.3);AU.bed.gain.setTargetAtTime(.03,t,.5)}
 /* efectos sueltos */
