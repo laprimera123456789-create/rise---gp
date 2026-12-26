@@ -56,7 +56,7 @@ El progreso queda en el navegador (localStorage). Desde **Ajustes › Datos** se
 | Relieve, alturas de edificios y suelo de Mónaco; relieve de Le Castellet: RGE ALTI, LiDAR HD y BD ORTHO | IGN (Francia), consultados en diciembre de 2026 y modificados | Licence Ouverte Etalab 2.0, ver `licenses/Relieve-IGN-USGS-Mapzen.txt` |
 | Relieve de Austin, Miami y Las Vegas: 3DEP | U.S. Geological Survey | Dominio público |
 | Relieve de Montreal: Mapzen Terrain Tiles | Mapzen, Government of Canada, U.S. Geological Survey | Contiene información con licencia Open Government Licence – Canada, ver `licenses/Relieve-IGN-USGS-Mapzen.txt` |
-| Música de los menús: «Gain» (álbum ESCAPE), «No Time», «What We Do», «EZDNB2» y «EZDNB3» (LOOP BOX #2), cortadas y remasterizadas | Of Far Different Nature, fardifferent.carrd.co | CC BY 4.0, ver `licenses/Musica-Of-Far-Different-Nature-CC-BY-4.0.txt` |
+| Música de los menús: «Gain» (álbum ESCAPE), «Focus», «What We Do», «EZDNB2» y «EZDNB3» (LOOP BOX #2), cortadas y remasterizadas | Of Far Different Nature, fardifferent.carrd.co | CC BY 4.0, ver `licenses/Musica-Of-Far-Different-Nature-CC-BY-4.0.txt` |
 | Medidas de las escapatorias, tomadas sobre fotos aéreas oficiales (las fotos no se distribuyen) | los organismos que figuran en el archivo de licencias | ver `licenses/Escapatorias-fotos-aereas.txt` |
 | Trazados de los circuitos de Fórmula: bacinger/f1-circuits | Tomislav Bacinger | MIT, ver `licenses/f1-circuits-MIT.txt` |
 | Trazados de kartódromos y tribunas | colaboradores de OpenStreetMap | ODbL |

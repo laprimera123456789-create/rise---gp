@@ -3,7 +3,7 @@ Música de los menús / Menu music
 
 "Gain", from the album "ESCAPE", by Of Far Different Nature (https://fardifferent.carrd.co/)
   Source: https://opengameart.org/content/escape-album-14-tracks-deep-massive
-"No Time", "What We Do", "EZDNB2" and "EZDNB3", from "LOOP BOX #2", by Of Far Different Nature (https://fardifferent.carrd.co/)
+"Focus", "What We Do", "EZDNB2" and "EZDNB3", from "LOOP BOX #2", by Of Far Different Nature (https://fardifferent.carrd.co/)
   Source: https://opengameart.org/content/huge-loop-box-2-heavy-bass-music-for-action-racing-fighting-rpg-adventure-and-cutscenes
 
 License: Creative Commons Attribution 4.0 International (CC BY 4.0)
@@ -11,5 +11,5 @@ License: Creative Commons Attribution 4.0 International (CC BY 4.0)
   Full text: https://creativecommons.org/licenses/by/4.0/legalcode
 
 Changes: each track was cut to whole musical phrases, "EZDNB2" and "EZDNB3" were joined into one piece, and all of them were equalised for phone
-speakers, limited, levelled to about -12 LUFS and encoded as MP3 (snd/mus_gain.mp3, mus_time.mp3, mus_what.mp3, mus_dnb.mp3).
+speakers, limited, levelled to about -12 LUFS and encoded as MP3 (snd/mus_gain.mp3, mus_focus.mp3, mus_what.mp3, mus_dnb.mp3).
 The author does not endorse this game.

@@ -206,7 +206,7 @@ function thud(v,kind){if(!AU.ac||performance.now()-thudT<120)return;thudT=perfor
    Cuatro temas de drum & bass, electro y bass de «Of Far Different Nature» (CC BY 4.0), cortados en frases enteras, ecualizados para parlante de
    celular y nivelados. Suenan uno detrás del otro en orden sorteado; el siguiente entra encima del final del anterior. Van por elementos de audio en
    streaming: no ocupan decenas de MB decodificados. Durante la carrera se pausan y al volver al menú siguen donde estaban. */
-const MUSL=['time','gain','what','dnb'],MUS={on:false,el:null,ot:null,q:[],ul:'',er:0};
+const MUSL=['focus','gain','what','dnb'],MUS={on:false,el:null,ot:null,q:[],ul:'',er:0};
 // pasan los cuatro antes de que se repita uno, y nunca suena dos veces seguidas el mismo
 function musSig(){if(!MUS.q.length){const l=MUSL.slice();for(let i=l.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1)),x=l[i];l[i]=l[j];l[j]=x}if(l[0]===MUS.ul)l.push(l.shift());MUS.q=l}
  return'snd/mus_'+(MUS.ul=MUS.q.shift())+'.mp3'}
