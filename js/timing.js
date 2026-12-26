@@ -57,9 +57,6 @@ function tmSector(k,j,t){if(!isFinite(t)||t<=0)return;const solo=tmSolo();
  const pur=solo?t<TM.at[j]:t<TM.ov[j],grn=t<TM.me[j],pm=TM.me[j],po=TM.ov[j];TM.chips[j]=pur?1:grn?2:3;if(t<TM.ov[j])TM.ov[j]=t;if(t<TM.me[j])TM.me[j]=t;
  if(SIM)return;
  if(!solo&&typeof radSector==='function')radSector(k,j,t,pm,po,pur);
- // tiempo parcial acumulado contra la vuelta de comparación (como los parciales de la transmisión)
- const C=TM.cmp,cum=j===0?k.s1:j===1?k.s2:null;
- if(C&&C.sec&&cum!==null){const rc=j===0?C.sec[0]:C.sec[0]+C.sec[1],d=cum-rc;tmNote(`S${j+1}  ${d>=0?'+':'−'}${decT(Math.abs(d),3)}`,d<0?'g':'r',2.6)}
  tmChips()}
 // fin de vuelta del jugador: devuelve si la vuelta vale
 function tmPlayerLap(lt){const k=player,N=trk.N,solo=tmSolo(),inv=solo&&TM.offT>1.2||!!k.tlInv;
@@ -157,8 +154,8 @@ function qRows(){const Q=QW,me={n:pilName(),sh:pilShort(),cc:S.pilot.cc,me:true,
  const ai=Q.ai.map(a=>({n:a.r.n,sh:a.r.sh,cc:a.r.cc,c1:a.r.c1,t:raceT>=a.at||state==='results'?a.t:1/0}));
  return[me,...ai].sort((a,b)=>a.t-b.t)}
 function qTowerBuild(){const r=$('#tRows');r.innerHTML='';const Q=QW;const all=[{n:pilName(),sh:pilShort(),cc:S.pilot.cc,me:true,c1:player.color},...Q.ai.map(a=>({n:a.r.n,sh:a.r.sh,cc:a.r.cc,c1:a.r.c1}))];
- Q.rowEl={};all.forEach(x=>{const el=document.createElement('div');el.className='tr'+(x.me?' me':'');el.innerHTML='<span class="p"></span><i></i><span class="n"></span><span class="g"></span>';el.querySelector('i').style.background=hexs(x.c1);el.querySelector('.n').innerHTML=(x.cc?flagEl(x.cc):'')+esc(x.sh);r.appendChild(el);Q.rowEl[x.me?'me':x.n]=el});
- $('#tower').classList.remove('solo');towN=towFit(all.length);$('#tRows').style.height=`calc(${towN*23}px*var(--hs))`}
+ Q.rowEl={};all.forEach(x=>{const el=document.createElement('div');el.className='tr'+(x.me?' me':'');el.innerHTML='<span class="p"></span><i></i><span class="n"></span><span class="g"></span>';el.querySelector('i').style.background=hexs(x.c1);el.querySelector('.n').textContent=x.sh;r.appendChild(el);Q.rowEl[x.me?'me':x.n]=el});
+ $('#tower').classList.remove('solo');towN=Math.min(5,towFit(all.length));$('#tRows').style.height=`calc(${towN*23}px*var(--hs))`}
 function qTower(){const Q=QW;if(!Q||!Q.rowEl)return;const rows=qRows(),pi0=rows.findIndex(x=>x.me),cut=Q.f.ko&&Q.stage<2?rows.length-Q.f.out[Q.stage]:99;const lo=towLo(pi0,rows.length);
  rows.forEach((x,i)=>{const el=Q.rowEl[x.me?'me':x.n];if(!el)return;const vis=i>=lo&&i<lo+towN;el.style.opacity=vis?1:0;el.style.transform=`translateY(${(i-lo)*100}%)`;el.children[0].textContent=i+1;el.classList.toggle('ko',i>=cut);
   el.children[3].textContent=!isFinite(x.t)?'—':i===0?fmt(x.t):'+'+decT(x.t-rows[0].t,3)});

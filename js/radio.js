@@ -34,12 +34,15 @@ function radSay(txt,pr=2,key,cd=30,ok,no){if(!RAD.on||SIM||RAD.p!==player)return
  const Q=RAD.q,i=key?Q.findIndex(o=>o.key===key):-1;if(i>=0)Q.splice(i,1);Q.push(m);Q.sort((a,b)=>b.pr-a.pr||a.at-b.at);while(Q.length>3)radNo(Q.pop());return true}
 const radTxt=m=>m.ok&&!m.ok()?'':typeof m.txt==='function'?m.txt()||'':m.txt,radNo=m=>{if(m.key)RAD.cd[m.key]=-1;if(m.no)m.no()};
 function radShow(m){if(typeof m!=='object')m={txt:m,pr:2};const e=$('#radio'),p=$('#radM');if(!e||!p)return false;const s=radTxt(m);if(!s)return false;
- RAD.t=raceT;RAD.cur=m;m.s=s;m.mal=0;m.u=RAD.rj;m.fin=RAD.rj+clamp(2.4+s.length*.055,3.8,8);p.textContent=s;e.className='';void e.offsetWidth;e.className='on';clearTimeout(RAD.h2);
+ RAD.t=raceT;RAD.cur=m;m.s=s;m.mal=0;m.u=RAD.rj;m.fin=RAD.rj+clamp(2.4+s.length*.055,3.8,8);p.textContent=s;e.className='';void e.offsetWidth;e.className='on';radCabe();clearTimeout(RAD.h2);
  if(typeof tone==='function'){tone(1250,.05,.04,'sine');setTimeout(()=>tone(1660,.07,.035,'sine'),75)}return true}
+// con la interfaz y los botones en grande, en un celu chico la placa no entra entre la tabla y los controles: achica la letra hasta un 20 % y, si no alcanza, sube sobre la última fila de la tabla
+function radCabe(){const e=$('#radio'),l=TWF.lim;if(!e||!l)return;e.style.setProperty('--rs',1);e.style.marginTop='';const t=()=>e.offsetHeight*(parseFloat(getComputedStyle($('#hud')).zoom)||1),y=lrect($('#tRows')).bottom+8*(parseFloat($('#hud').style.getPropertyValue('--hs'))||1),q=l-y;
+ if(t()<=q)return;for(const s of[.93,.86,.8]){e.style.setProperty('--rs',s);if(t()<=q)return}e.style.marginTop=(q-t()).toFixed(1)+'px'}
 function radSale(){const e=$('#radio');RAD.cur=null;if(!e)return;e.className='on out';clearTimeout(RAD.h2);RAD.h2=setTimeout(()=>{if(!RAD.cur)e.className=''},280)}
 // lo que está en pantalla sigue vivo. El reloj de la placa es el real y se frena en la pausa: el mensaje no se pierde
 function radVivo(){const n=performance.now(),m=RAD.cur;RAD.rj+=clamp((n-(RAD.pn||n))/1000,0,.9);RAD.pn=n;
- if(m){if(RAD.rj>=m.fin)radSale();else if(m.ok||typeof m.txt==='function'){const s=radTxt(m);if(!s){if(++m.mal>1){radSale();RAD.t=Math.min(RAD.t,raceT-6)}}else{m.mal=0;if(s!==m.s&&RAD.rj-m.u>=.5){m.u=RAD.rj;m.s=s;$('#radM').textContent=s}}}}
+ if(m){if(RAD.rj>=m.fin)radSale();else if(m.ok||typeof m.txt==='function'){const s=radTxt(m);if(!s){if(++m.mal>1){radSale();RAD.t=Math.min(RAD.t,raceT-6)}}else{m.mal=0;if(s!==m.s&&RAD.rj-m.u>=.5){m.u=RAD.rj;m.s=s;$('#radM').textContent=s;radCabe()}}}}
  const Q=RAD.q;for(let i=Q.length;i--;){const q=Q[i];if(raceT-q.at>RADV[q.pr]||q.ok&&!q.ok()){Q.splice(i,1);radNo(q)}}
  while(Q.length&&raceT-RAD.t>=radGap(Q[0].pr)){const q=Q.shift();if(radShow(q))break;radNo(q)}}
 // dónde saldrías si parás ahora (como la ventana de boxes): posición y si hay pista libre

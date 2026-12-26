@@ -23,7 +23,7 @@
    PICTURE: la escena 3D siempre a pantalla completa; la UI son listas y datos sobre un oscurecido
    COLOUR and TYPE: grafito, blanco y un solo acento rojo bandera #ff3b24; Saira: RiseD para títulos y números, RiseT para textos
    LAYOUT: lista a la izquierda con cursor inclinado que se desliza, datos a la derecha, barra de teclas abajo */
-:root{--fpl:max(22px,env(safe-area-inset-left));color-scheme:dark;--vw:1vw;--vh:1vh;--ink:#f4f5f7;--mute:#a7adb6;--lo1:rgba(236,238,242,.5);--lo2:rgba(236,238,242,.5);--dim:#6d737c;--line:rgba(255,255,255,.15);--acc:#ff3b24;--e:cubic-bezier(.2,.8,.2,1);--hs:1}
+:root{--slt:linear-gradient(180deg,rgba(48,58,70,.5),rgba(18,23,29,.6));--sl:linear-gradient(180deg,rgba(44,54,65,.88),rgba(20,25,31,.92));--slb:rgba(170,186,203,.34);--fpl:max(22px,env(safe-area-inset-left));color-scheme:dark;--vw:1vw;--vh:1vh;--ink:#f4f5f7;--mute:#a7adb6;--lo1:rgba(236,238,242,.5);--lo2:rgba(236,238,242,.5);--dim:#6d737c;--line:rgba(255,255,255,.15);--acc:#ff3b24;--e:cubic-bezier(.2,.8,.2,1);--hs:1}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;overflow:hidden;background:#0d0e11;color:var(--ink);font:500 16px/1.45 RiseT,system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:none;overscroll-behavior:none}
 #gl{position:fixed;inset:0;width:100%;height:100%;display:block}
@@ -497,28 +497,31 @@ html.h380 #pilot .scats .tx small{display:none!important}html.h380 #pilot .scats
 #vig{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:0;transition:opacity .5s;background:radial-gradient(ellipse 120% 100% at 50% 46%,transparent 55%,rgba(0,0,0,.32) 100%)}html.vigon #vig{opacity:1}/* viñeteado de lente en Alta y Ultra */
 #hud{pointer-events:none;padding:max(10px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
 #hud.enter>*{animation:inF .5s both .2s}
-#tower{position:absolute;left:max(14px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));width:calc(178px*var(--hs));font:600 calc(13.5px*var(--hs))/1 var(--fd)}
-#tower .th{display:flex;justify-content:space-between;align-items:center;height:calc(30px*var(--hs));padding:0 9px;background:var(--acc);color:#fff}
+#tower{position:absolute;left:max(14px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));width:calc(188px*var(--hs));font:600 calc(13.5px*var(--hs))/1 var(--fd)}#hud.pit #tower{width:calc(212px*var(--hs))}
+#tower .th{display:flex;justify-content:space-between;align-items:center;height:calc(30px*var(--hs));padding:0 calc(10px*var(--hs));background:var(--acc);color:#fff;border-radius:calc(9px*var(--hs)) calc(9px*var(--hs)) 0 0}
 #hPos{font:700 calc(19px*var(--hs))/1 var(--fd);font-variant-numeric:tabular-nums;font-stretch:112.5%}
 #hLap{font:700 calc(12.6px*var(--hs))/1 var(--fd);font-stretch:112.5%}
 #tower.solo #hPos{display:none}
-#tRows{position:relative;transition:height .3s,opacity .3s;overflow:hidden}
+#tRows{position:relative;box-sizing:content-box;transition:height .3s,opacity .3s;overflow:hidden;background:var(--sl);border:1px solid var(--slb);border-top:0;border-radius:0 0 calc(9px*var(--hs)) calc(9px*var(--hs))}
 /* radio del equipo: placa debajo de la torre, con la onda de audio en vivo */
-#radio{display:none;position:absolute;left:0;top:calc(100% + 8px*var(--hs));width:calc(214px*var(--hs));max-width:calc(50*var(--vw) - 24px);padding:calc(6px*var(--hs)) calc(10px*var(--hs)) calc(7px*var(--hs));background:rgba(11,12,15,.8);border-left:calc(3px*var(--hs)) solid var(--acc);box-sizing:border-box;pointer-events:none}
+#radio{display:none;position:absolute;left:0;top:calc(100% + 8px*var(--hs));width:calc(212px*var(--hs));max-width:calc(50*var(--vw) - 24px);padding:calc(6px*var(--hs)) calc(10px*var(--hs)) calc(7px*var(--hs));background:var(--sl);border:1px solid var(--slb);border-left:calc(3px*var(--hs)) solid var(--acc);border-radius:calc(4px*var(--hs)) calc(9px*var(--hs)) calc(9px*var(--hs)) calc(4px*var(--hs));box-sizing:border-box;pointer-events:none}
 #radio.on{display:block;animation:radIn .28s var(--e) both}#radio.out{animation:radOut .26s ease-in both}
 @keyframes radIn{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:none}}@keyframes radOut{to{opacity:0;transform:translateX(-10px)}}
-#radio .rh{display:flex;align-items:center;gap:calc(6px*var(--hs));font:700 calc(10px*var(--hs))/1 var(--fd);letter-spacing:.09em;text-transform:uppercase;color:#aab0b8;white-space:nowrap}
+#radio .rh{display:flex;align-items:center;gap:calc(6px*var(--hs));font:700 calc(10px*var(--hs)*var(--rs,1))/1 var(--fd);letter-spacing:.09em;text-transform:uppercase;color:#aab0b8;white-space:nowrap}
 #radio .rw{display:flex;align-items:center;gap:calc(1.5px*var(--hs));height:calc(10px*var(--hs))}#radio .rw b{width:calc(2px*var(--hs));height:100%;background:var(--acc);animation:rwv .8s ease-in-out infinite alternate}
 #radio .rw b:nth-child(2){animation-delay:-.45s}#radio .rw b:nth-child(3){animation-delay:-.2s}#radio .rw b:nth-child(4){animation-delay:-.65s}@keyframes rwv{from{transform:scaleY(.25)}to{transform:scaleY(1)}}
 @media (prefers-reduced-motion:reduce){#radio .rw b{animation:none}}
-#radM{margin:calc(4px*var(--hs)) 0 0;font:600 calc(12.5px*var(--hs))/1.3 RiseT;color:#f1f2f4;overflow-wrap:break-word}
-.tr{position:absolute;left:0;right:0;top:0;height:calc(23px*var(--hs));display:grid;grid-template-columns:calc(24px*var(--hs)) 3px minmax(0,1fr) auto;align-items:center;gap:7px;padding-right:8px;background:rgba(11,12,15,.72);border-top:1px solid rgba(255,255,255,.06);transition:transform .45s var(--e),opacity .3s}
-.tr .p{height:100%;display:grid;place-items:center;background:rgba(255,255,255,.1);font:700 calc(13.1px*var(--hs)) var(--fd);font-stretch:112.5%}
-.tr i{height:64%}.tr .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tr .g{font:600 calc(12.3px*var(--hs)) var(--fd);color:var(--mute);font-variant-numeric:tabular-nums;font-stretch:112.5%}
+#radM{margin:calc(4px*var(--hs)) 0 0;font:600 calc(12.5px*var(--hs)*var(--rs,1))/1.3 RiseT;color:#f1f2f4;overflow-wrap:break-word}
+.tr{position:absolute;left:0;right:0;top:0;height:calc(23px*var(--hs));display:flex;align-items:center;gap:calc(6px*var(--hs));padding-right:calc(8px*var(--hs));border-top:1px solid rgba(255,255,255,.07);transition:transform .45s var(--e),opacity .3s}
+.tr .p{flex:none;width:calc(25px*var(--hs));height:100%;display:grid;place-items:center;background:rgba(255,255,255,.08);font:700 calc(13.1px*var(--hs)) var(--fd);font-stretch:112.5%}
+/* la línea lleva el color de la escudería; el borde fino la separa del fondo cuando el auto es negro o blanco */
+.tr i{flex:none;width:calc(5px*var(--hs));height:68%;border-radius:1.5px;box-shadow:0 0 0 1px rgba(255,255,255,.2)}.tr.me i{box-shadow:0 0 0 1px rgba(0,0,0,.2)}.tr .n{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tr .g{order:6;flex:none;min-width:calc(35px*var(--hs));text-align:right;font:600 calc(12.3px*var(--hs)) var(--fd);color:#b9c0c8;font-variant-numeric:tabular-nums;font-stretch:112.5%}
+/* compuesto que lleva puesto cada auto */
+.tr .cm{order:5;flex:none;display:grid;place-items:center;width:calc(17px*var(--hs));height:calc(17px*var(--hs));border:calc(2.4px*var(--hs)) solid;border-radius:50%;background:#0d0f12;color:#fff;font:700 calc(9.2px*var(--hs))/1 var(--fd);font-style:normal}.tr.lg .cm{display:none}.tr.me .cm{box-shadow:0 0 0 calc(1px*var(--hs)) rgba(17,17,17,.5)}
 .tr.fl .n{color:#c79bff}.tr.me.fl .n{color:#6a1fd0}td.fl{color:#c79bff}.tr.me{background:#f4f5f7;color:#111}.tr.me .p{background:var(--acc);color:#fff}.tr.me .g{color:#444}
 #mirwrap{position:absolute;left:50%;top:max(8px,env(safe-area-inset-top));transform:translateX(-50%);display:flex;flex-direction:column;align-items:center}
-#mir{width:calc(172px*var(--hs));height:calc(42px*var(--hs));border:2px solid #15171b;border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+#mir{width:calc(172px*var(--hs));height:calc(42px*var(--hs));margin-bottom:calc(4px*var(--hs));border:2px solid #15171b;border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,.3)}
 #hud.nomir #mir{display:none}
 #rp{justify-content:space-between;pointer-events:none}#rp .rpf{pointer-events:auto}#rp .crumb b,#rp .crumb span{color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.75),0 0 10px rgba(0,0,0,.35)}#rp .crumb span{font-variant-numeric:tabular-nums;font-weight:600}
 .rpf{display:flex;flex-direction:column;gap:8px}#rpBar{height:22px;display:flex;align-items:center;cursor:pointer;touch-action:none}#rpBar::before{content:'';position:absolute;left:0;right:0;height:4px;background:rgba(255,255,255,.22)}#rpBar{position:relative}
@@ -527,17 +530,16 @@ html.h380 #pilot .scats .tx small{display:none!important}html.h380 #pilot .scats
 .rb{border:0;background:rgba(11,12,15,.66);color:#f2f3f5;font:700 15px/1 var(--fd);min-height:42px;padding:0 15px;white-space:nowrap;font-variant-numeric:tabular-nums}.rb:active{background:rgba(40,42,48,.8)}.rpw{min-width:104px}
 #pod{justify-content:flex-end;pointer-events:none}#pod::before{content:"";position:absolute;left:0;right:0;bottom:0;height:36%;background:linear-gradient(rgba(8,9,11,0),rgba(8,9,11,.86));pointer-events:none}#pod>*{position:relative}#pod .acts,#pod .podl{pointer-events:auto}
 .podl{display:flex;gap:22px;align-items:center;font:600 15px var(--fb,inherit);color:#f2f3f5;text-shadow:0 1px 3px rgba(0,0,0,.6)}.podl em{font:700 18px var(--fd);font-style:normal;margin-right:7px;opacity:.75}.podl .ch{display:flex;flex-direction:column;gap:6px;font:700 italic 30px/1 var(--fd)}.podl .ch em{font:700 15px/1 var(--fd);opacity:1;color:#ff3b24}
-#timer{margin-top:3px;text-align:center;text-shadow:0 2px 8px rgba(0,0,0,.6);display:flex;align-items:baseline;gap:12px}
-#timer b{font:700 calc(17px*var(--hs))/1 var(--fd);font-variant-numeric:tabular-nums;font-stretch:112.5%}
+#tpan{display:flex;flex-direction:column;align-items:stretch;padding:calc(3px*var(--hs)) calc(13px*var(--hs)) calc(4px*var(--hs));background:var(--sl);border:1px solid var(--slb);border-radius:calc(9px*var(--hs));transition:opacity .3s}
+#timer{text-align:center;display:flex;flex-direction:column;align-items:center}
+#timer b{font:700 calc(24px*var(--hs))/1 var(--fd);font-variant-numeric:tabular-nums;font-stretch:112.5%}
 /* cuadros por segundo: chiquito en la esquina de arriba a la izquierda, lejos del tiempo; la tabla baja un renglón para dejarle lugar */
 #hFps{display:none;position:absolute;left:max(14px,env(safe-area-inset-left));top:max(5px,env(safe-area-inset-top));font:700 calc(11.5px*var(--hs))/1 var(--fd);letter-spacing:.03em;color:#d6d9de;font-variant-numeric:tabular-nums;text-shadow:0 1px 4px rgba(0,0,0,.75);white-space:nowrap}#hFps.lo{color:#f2c230}#hFps.bad{color:#ff6a55}
 #hud.fpsv #hFps{display:block}#hud.fpsv #tower{top:calc(max(5px,env(safe-area-inset-top)) + 17px*var(--hs))}
 #timer span{font:600 calc(12px*var(--hs))/1.3 RiseT;color:#e6e8eb;white-space:nowrap}
-#hDelta{font:700 calc(13.9px*var(--hs))/1.2 var(--fd) !important;color:#7ff0a8 !important;font-stretch:112.5%}
-#hDelta.up{color:#ff8a78 !important}
 /* reloj de la parada en boxes: toma el lugar del tiempo de carrera mientras el auto está detenido y unos segundos después */
-#pclk{display:none;margin-top:3px;min-width:calc(186px*var(--hs));padding:calc(6px*var(--hs)) calc(12px*var(--hs)) calc(7px*var(--hs)) calc(12px*var(--hs));background:rgba(11,12,15,.82);border-left:calc(3px*var(--hs)) solid var(--acc);box-sizing:border-box}
-#hud.pc #pclk{display:block;animation:inF .22s both}#hud.pc #timer,#hud.pc #secs,#hud.pc #hNote{display:none}
+#pclk{display:none;margin-top:0;min-width:calc(186px*var(--hs));padding:calc(6px*var(--hs)) calc(12px*var(--hs)) calc(7px*var(--hs)) calc(12px*var(--hs));background:var(--sl);border:1px solid var(--slb);border-left:calc(3px*var(--hs)) solid var(--acc);border-radius:calc(4px*var(--hs)) calc(9px*var(--hs)) calc(9px*var(--hs)) calc(4px*var(--hs));box-sizing:border-box}
+#hud.pc #pclk{display:block;animation:inF .22s both}#hud.pc:not(.up) #tpan,#hud.pc.tv #tpan,#hud.pc #hNote{display:none}#hud.up.pc #pclk{margin-top:calc(4px*var(--hs))}
 #pclk div{display:flex;align-items:baseline;justify-content:space-between;gap:calc(16px*var(--hs))}
 #pclk span{font:700 calc(11px*var(--hs))/1 var(--fd);letter-spacing:.09em;text-transform:uppercase;color:#aab0b8}
 #pclk b{font:700 calc(33px*var(--hs))/1 var(--fd);font-variant-numeric:tabular-nums;font-stretch:112.5%;color:#fff}
@@ -545,50 +547,67 @@ html.h380 #pilot .scats .tx small{display:none!important}html.h380 #pilot .scats
 #pclk.bien b,#pclk.bien em{color:#7ff0a8}#pclk.mal em{color:#ffb4a6}
 /* plano de televisión de la parada: quedan la tabla, la radio, el reloj y la pausa */
 #hud .mmw,#hud .hcol,#hud .mmx,#camB,#ctl{transition:opacity .2s}#hud.tv #dash,#hud.tv .mmw,#hud.tv .hcol,#hud.tv .mmx,#hud.tv #camB,#ctl.tv{opacity:0}
-#hud.tv #boxB,#hud.tv #camB,#hud.tv #tsel{pointer-events:none}#hud.tv #mir{visibility:hidden}
+#hud.tv #boxB,#ctl.tv #boxB,#hud.tv #camB,#hud.tv #tsel{pointer-events:none}#hud.tv #tsel{opacity:0}#hud.tv #mir{visibility:hidden}
 /* sectores, notas de tiempo y medallas */
-#secs{display:flex;gap:3px;margin-top:4px;width:calc(96px*var(--hs))}
-#secs i{flex:1;height:calc(3px*var(--hs));background:rgba(255,255,255,.22);transition:background .25s}
+#secs{display:flex;gap:calc(4px*var(--hs));margin:calc(1px*var(--hs)) 0 calc(5px*var(--hs))}
+#secs i{flex:1;height:calc(4.5px*var(--hs));border-radius:calc(2px*var(--hs));background:rgba(255,255,255,.2);transition:background .25s}
 #secs i.now{background:rgba(255,255,255,.55);animation:secp 1s ease-in-out infinite alternate}
 @keyframes secp{to{background:rgba(255,255,255,.3)}}
-#hNote{margin-top:5px;min-height:calc(20px*var(--hs));font:700 calc(13.5px*var(--hs))/1.25 var(--fd);font-stretch:112.5%;padding:2px 10px;background:rgba(11,12,15,.72);opacity:0;transform:translateY(-4px);transition:opacity .2s,transform .2s;white-space:nowrap;font-variant-numeric:tabular-nums}
+#hNote{margin-top:5px;min-height:calc(20px*var(--hs));font:700 calc(13.5px*var(--hs))/1.25 var(--fd);font-stretch:112.5%;padding:3px 11px;background:var(--sl);border:1px solid var(--slb);border-radius:7px;opacity:0;transform:translateY(-4px);transition:opacity .2s,transform .2s;white-space:nowrap;font-variant-numeric:tabular-nums}
 #hNote.on{opacity:1;transform:none}#hNote.g{color:#7ff0a8}#hNote.r{color:#ffb4a6}
 #hTarget{display:inline-flex;align-items:center;gap:4px}
 #hTarget svg{vertical-align:-2px}
 .tr.ko{background:rgba(70,14,10,.86)}.tr.ko .g{color:#ffb4a6}
 .medal{flex:none;display:inline-block;vertical-align:middle}
-#hud.nomir #timer{flex-direction:column;align-items:center;gap:0}#hud.nomir #timer b{font-size:calc(34px*var(--hs))}
+#hud.nomir #timer b{font-size:calc(35px*var(--hs))}
 #trc{position:absolute;right:max(14px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));display:flex;gap:10px;align-items:flex-start}
 #mm{width:calc(var(--mm)*var(--hs));height:calc(var(--mm)*var(--hs));display:block;background:none}
 /* botones de la HUD: placas grafito, íconos de trazo parejo */
-#pauseB,#camB,#boxB{pointer-events:auto;width:44px;height:44px;border:1px solid rgba(255,255,255,.16);background:rgba(14,15,18,.76);display:grid;place-items:center;border-radius:3px;padding:0;color:#fff;transition:background .12s,border-color .12s,transform .08s}
+#pauseB,#camB,#boxB{pointer-events:auto;width:44px;height:44px;border:1px solid var(--slb);background:var(--sl);display:grid;place-items:center;border-radius:9px;padding:0;color:#fff;transition:background .12s,border-color .12s,transform .08s}
 #pauseB:active,#camB:active,#boxB:active{background:rgba(255,255,255,.22);transform:scale(.96)}#pauseB svg,#camB svg{display:block}
-#dash{position:absolute;left:50%;bottom:calc(max(4px,env(safe-area-inset-bottom)) - 10px*var(--hs));transform:translateX(-50%);width:calc(186px*var(--hs));display:flex;flex-direction:column;align-items:center}
-#tach{width:100%;display:block;overflow:visible}
-/* cámara de cabina en fórmula: el volante (con su pantalla de marcha, velocidad y luces de cambio) queda abajo al centro; el velocímetro se aparta */
-#hud.cock:not(.desk) #dash>svg,#hud.cock:not(.desk) #dash .dc{visibility:hidden}
-#hud.desk #dash{left:auto;transform:none;right:max(18px,env(safe-area-inset-right));bottom:max(30px,env(safe-area-inset-bottom));width:calc(236px*var(--hs))}
-#hud.desk .dc{top:calc(40px*var(--hs))}
-#tTicks line{stroke:rgba(255,255,255,.55);stroke-width:1.4}#tTicks line.mj{stroke:#fff;stroke-width:2.2}#tTicks text{fill:rgba(255,255,255,.78);font:700 9px var(--fd);text-anchor:middle;dominant-baseline:middle}
-#tArc{transition:stroke .08s}#tArc.y{stroke:#f2c230}#tArc.r{stroke:#ff3b24}#tArc.b{stroke:#4c8dff}#tArc.off{stroke-opacity:.25}
-.dc{position:absolute;left:0;right:0;top:calc(24px*var(--hs));display:flex;flex-direction:column;align-items:center;text-shadow:0 2px 10px rgba(0,0,0,.55)}
-.gbox{display:grid;place-items:center;width:calc(58px*var(--hs));height:calc(62px*var(--hs));border:2px solid rgba(255,255,255,.22);background:rgba(11,12,15,.55);border-radius:6px;transition:border-color .1s,background .1s}
-.gbox.sh{border-color:#4c8dff;background:rgba(76,141,255,.28)}.gbox.lim{border-color:#ff3b24;background:rgba(255,59,36,.3)}
-#hGear{font:700 calc(42.6px*var(--hs))/1 var(--fd);font-variant-numeric:tabular-nums;font-stretch:112.5%}
-#hGear.pop{animation:gpop .22s var(--e)}@keyframes gpop{from{transform:scale(1.35);opacity:.6}to{transform:none;opacity:1}}
-.spd{display:flex;align-items:baseline;gap:5px;margin-top:calc(4px*var(--hs))}
-#hSpd{font:700 calc(24.6px*var(--hs))/1 var(--fd);font-variant-numeric:tabular-nums;min-width:2.1ch;text-align:right;font-stretch:112.5%}
-#hUnit{font:600 calc(12px*var(--hs))/1 RiseT;color:#cfd3d8}
-#hRpm{font:600 calc(11px*var(--hs))/1 RiseT;color:#cfd3d8;margin-top:2px}#dash.kart #hRpm{display:none}
-#dash.kart .gbox{display:none}#dash.kart .spd{margin-top:calc(14px*var(--hs))}#dash.kart #hSpd{font-size:calc(52px*var(--hs))}
-.tags{display:flex;gap:8px;min-height:calc(20px*var(--hs));margin-top:calc(-14px*var(--hs))}
-.tag{position:relative;isolation:isolate;padding:1px 12px;font:700 calc(12.3px*var(--hs)) var(--fd);color:#fff;opacity:0;transition:opacity .2s;font-stretch:112.5%}
-.tag::before{content:'';position:absolute;inset:0;background:var(--acc);transform:skewX(-12deg);z-index:-1}
-.tag.on{opacity:1}
-#drs::before{background:#1fa463}#drs.av{opacity:1}#drs.av::before{background:transparent;box-shadow:inset 0 0 0 1.5px #33e07a}
+/* instrumento de carrera (js/hud.js): placa y luces en SVG, textos encima. --u = píxeles por unidad del dibujo, --hw = medio ancho, --c1 y --c2 = centro de cada renglón de las alas */
+#dash{--u:.8px;--hw:262;--c1:146;--c2:139;position:absolute;left:50%;bottom:env(safe-area-inset-bottom);width:calc(var(--u)*2*var(--hw));height:calc(var(--u)*145);margin-left:calc(var(--u)*-1*var(--hw));isolation:isolate}
+#dash.h{display:none}
+#dash>svg{position:absolute;left:50%;top:calc(var(--u)*-6);width:calc(var(--u)*660);height:calc(var(--u)*212);margin-left:calc(var(--u)*-330);will-change:transform;pointer-events:none}
+#dPl .tro{fill:#0c1014;stroke:#8d9aa7;stroke-opacity:.8;stroke-width:1.2}
+#dSh{fill:none;stroke:none}#dSh.sh{fill:rgba(63,157,255,.26);stroke:#5aaeff;stroke-width:2.2}#dSh.lim{fill:rgba(255,59,36,.28);stroke:#ff4938;stroke-width:2.2}
+#dDy .l{visibility:hidden}#dDy .l.on{visibility:visible}#dDy.cut .l{visibility:hidden}
+#dSeg{fill:#8f9ba6}#dSeg.g{fill:#43dd70}#dSeg.r{fill:#ff5a44}#dMk{fill:none;stroke:#ffd83c;stroke-width:2.6;stroke-linecap:round;filter:drop-shadow(0 0 2px rgba(255,216,60,.8))}#dMk.w{stroke:#fff;filter:none}
+#dMt{fill:none;stroke:#7fe8ff;stroke-width:2.6;stroke-linecap:round;filter:drop-shadow(0 0 2.5px rgba(127,232,255,.85))}
+#dash:not(.gom) .nt,#dash:not(.gom) .ty,#dash.gom .tm{display:none}
+#dash b,#dash span,#dash em{line-height:1;white-space:nowrap;font-style:normal}
+#dash b{font-family:var(--fd);font-weight:700;font-variant-numeric:tabular-nums;font-stretch:112.5%;color:#fff}#dash span{font-family:RiseT;font-weight:500;color:#b9c2ca}
+/* cada renglón se apoya en su línea de base: el puntal de adelante fija la altura */
+.dw{position:absolute;left:50%;display:flex;align-items:baseline;gap:calc(var(--u)*5.5);transform:translateX(-50%)}.dw::before{content:'';width:0;margin-right:calc(var(--u)*-5.5);height:calc(var(--u)*var(--b,16))}
+.d1{top:calc(var(--u)*55)}.d2{--b:15;top:calc(var(--u)*91.6)}.d1.dl{left:calc(50% - var(--u)*var(--c1))}.d1.dr{left:calc(50% + var(--u)*var(--c1))}.d2.dl{left:calc(50% - var(--u)*var(--c2))}.d2.dr{left:calc(50% + var(--u)*var(--c2))}
+.d1 span{font-size:calc(var(--u)*17.5)}.d1 b{font-size:calc(var(--u)*20.5)}.d2 span{font-size:calc(var(--u)*13.8);text-transform:uppercase}.d2 b{font-size:calc(var(--u)*18.5)}
+#hGear{position:absolute;left:0;right:0;top:calc(var(--u)*15);font-size:calc(var(--u)*91);text-align:center}
+.spd{--b:30.5;top:calc(var(--u)*97)}#hSpd{font-size:calc(var(--u)*39)}#dash #hUnit{font-size:calc(var(--u)*14.5);color:#cbd2d9}
+#dash #dAid.g{color:#5fe88c}#dash #dAid.on{color:#06120a;background:#43dd70;box-shadow:0 0 0 calc(var(--u)*3) #43dd70;border-radius:1px;font-weight:600}#dash #dAid.off{opacity:.45;text-decoration:line-through}
+#dash.dif #dAid{color:#b9c2ca}#dash #dAid.g~#dDif{color:#5fe88c}#dash #dAid.r~#dDif{color:#ff8d7c}#dDif:empty{display:none}
+.d1.ty{align-items:center;top:calc(var(--u)*54)}.d1.ty::before{height:calc(var(--u)*22)}#hCmp{box-sizing:border-box;display:grid;place-items:center;width:calc(var(--u)*22);height:calc(var(--u)*22);border:calc(var(--u)*3) solid #ffd23a;border-radius:50%;background:#0c0f12;color:#fff;font:700 calc(var(--u)*11.5)/1 var(--fd)}#dash #hCmpN{font-weight:600;color:#fff}#dash.cold #hCmpN{color:#8cc8ff}
+#dash.tw1 #hTyreT{color:#ffd23c}#dash.tw2 #hTyreT{color:#ff6a55}#dash.tw2 #hTyre{fill:#ff3b24}
+/* última y mejor vuelta: nombre a la izquierda y tiempo a la derecha, las dos en columna */
+.dw.tm{width:calc(var(--u)*110);left:calc(50% + var(--u)*149.5) !important;justify-content:space-between}#dash .tm span{font-size:calc(var(--u)*10.8);text-transform:uppercase}#dash .tm b{font-size:calc(var(--u)*17)}.d1.tm{top:calc(var(--u)*54)}.d2.tm{--b:16;top:calc(var(--u)*100)}
+/* karting: sin marchas, la velocidad ocupa el escudo */
+#dash.kart #hGear{display:none}#dash.kart.dn .spd{left:0;right:0;top:0;display:block;transform:none}#dash.kart.dn .spd::before{display:none}#dash.kart.dn #hSpd,#dash.kart.dn #hUnit{position:absolute;left:0;right:0;text-align:center}#dash.kart.dn #hSpd{top:calc(var(--u)*27.5);font-size:calc(var(--u)*71)}#dash.kart.dn #hUnit{top:calc(var(--u)*110);font-size:calc(var(--u)*18)}
+/* a bordo: la versión fina, arriba (t, s y n en js/hud.js). El recuadro del tiempo hace de escudo y las alas van a sus costados, todo sobre la misma línea de base */
+#dash.tp{bottom:auto;top:calc(max(8px,env(safe-area-inset-top)) + var(--my,0px));height:calc(var(--u)*54)}#dash.s{height:calc(var(--u)*44)}
+#dash.tp .rpm,#dash.tp .tm,#dash.tp #hCmpN,#dash.tp .d2.ty span,#dash.tp.gom .d2.dl,#dash.nu #hUnit{display:none}
+#dash.tp #hGear{left:calc(50% + var(--u)*var(--xg));right:auto;width:calc(var(--u)*40);margin-left:calc(var(--u)*-20);top:calc(var(--u)*(var(--yb) - .77*var(--fg)));font-size:calc(var(--u)*var(--fg))}
+#dash.tp .spd{--b:24;left:calc(50% + var(--u)*var(--xs));top:calc(var(--u)*(var(--yb) - 24));gap:calc(var(--u)*4)}#dash.tp #hSpd{font-size:calc(var(--u)*var(--fv))}#dash.tp #hUnit{font-size:calc(var(--u)*10.5)}
+#dash.tp .d1.ty{left:calc(50% + var(--u)*var(--xr));top:calc(var(--u)*(var(--yc) - 11))}#dash.tp #hCmp{border-color:transparent !important;background:none;font-size:calc(var(--u)*11)}#dRg{fill:none;stroke-width:3.4}
+#dash.tp .d2.ty{--b:24;left:calc(50% + var(--u)*var(--xp));top:calc(var(--u)*(var(--yb) - 24));transform:none}#dash.tp #hTyreT{font-size:calc(var(--u)*var(--fp))}#dash.tp.cold #hTyreT{color:#8cc8ff}
+#dash.tp .d2.dl{left:calc(50% + var(--u)*var(--xa));top:calc(var(--u)*var(--yc));transform:translate(-50%,-50%)}#dash.tp:not(.dif) .d2.dl::before{display:none}#dash.tp #dAid{font:600 calc(var(--u)*13.5)/1 RiseT;color:#a5b0ba;padding:calc(var(--u)*4) calc(var(--u)*8);border:calc(var(--u)*1.4) solid rgba(143,155,166,.5);border-radius:calc(var(--u)*5)}#dash.tp:not(.sdrs) #dAid{font:700 calc(var(--u)*17)/1 var(--fd);font-stretch:112.5%}
+#dash.tp #dAid.g{color:#5fe88c;border-color:#43dd70}#dash.tp #dAid.on{color:#06120a;background:#43dd70;border-color:#43dd70;box-shadow:none;border-radius:calc(var(--u)*5)}
+#dash.tp.dif .d2.dl{--b:24;top:calc(var(--u)*(var(--yb) - 24));transform:translateX(-50%)}#dash.tp.dif #dAid{padding:0;border:0;font-size:calc(var(--u)*12)}#dash.tp #dDif{font-size:calc(var(--u)*var(--fv))}#dash.tp.dif .d2.dl:has(#dDif:not(:empty)) #dAid{display:none}
+#hud.up #tpan{box-sizing:border-box;width:calc(var(--tu)*164);padding:calc(var(--tu)*14) calc(var(--tu)*12) calc(var(--tu)*4);border-radius:calc(var(--tu)*9) calc(var(--tu)*9) calc(var(--tu)*5) calc(var(--tu)*5);border-color:#8b99a6;background:linear-gradient(180deg,rgba(27,34,41,.95),rgba(51,64,74,.95))}#hud.up #timer b{font-size:calc(var(--tu)*35)}
+#hud.up2 #mirwrap{top:calc(max(8px,env(safe-area-inset-top)) + var(--tu)*48)}
+/* corto: marcha, velocidad y luces; a los costados, DRS y neumáticos */
+#dash.m .d1.dl,#dash.m .tm,#dash.m.sdrs .d2.dl,#dash.m #hCmpN,#dash.m .d2.ty span{display:none}#dash.m .d2.dl{left:calc(50% - var(--u)*84);top:calc(var(--u)*111)}#dash.m .d2.dl span{font-size:calc(var(--u)*15)}#dash.m .d1.ty{left:calc(50% + var(--u)*68);top:calc(var(--u)*109)}#dash.m .d2.ty{left:calc(50% + var(--u)*99);top:calc(var(--u)*111)}#dash.m .d2.ty b{font-size:calc(var(--u)*15)}
 #msg{margin-top:6px;display:flex;justify-content:center;pointer-events:none;min-height:calc(28px*var(--hs))}
 #msg span{position:relative;isolation:isolate;padding:5px 14px;font:700 calc(13.9px*var(--hs))/1.1 var(--fd);letter-spacing:.01em;color:#fff;opacity:0;white-space:nowrap;border-bottom:2px solid rgba(255,255,255,.35);font-stretch:112.5%}
-#msg span::before{content:'';position:absolute;inset:0;z-index:-1;background:rgba(11,12,15,.72)}
+#msg span::before{content:'';position:absolute;inset:0;z-index:-1;background:var(--sl)}
 #msg.acc span{border-bottom-color:var(--acc)}
 #msg.fl span{border-bottom-color:#a34dff}
 #msg.show span{animation:msgDn .22s var(--e) both}
@@ -609,7 +628,7 @@ html.h380 #pilot .scats .tx small{display:none!important}html.h380 #pilot .scats
 .arrows,.wheelz,.tiltz{display:none}
 #ctl[data-m=arrows] .arrows,#ctl[data-m=wheel] .wheelz,#ctl[data-m=tilt] .tiltz{display:flex}
 .arrows{gap:calc(10px*var(--bs,1))}
-.pad{position:relative;overflow:hidden;width:calc(92px*var(--bs,1));height:calc(104px*var(--bs,1));border-radius:calc(12px*var(--bs,1));background:rgba(14,15,18,.42);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.34),0 4px 14px rgba(0,0,0,.25);display:grid;place-items:center;transition:background .08s,transform .08s,box-shadow .08s}
+.pad{position:relative;overflow:hidden;width:calc(92px*var(--bs,1));height:calc(104px*var(--bs,1));border-radius:calc(12px*var(--bs,1));background:var(--slt);box-shadow:inset 0 0 0 1.5px rgba(188,204,221,.45),0 4px 14px rgba(0,0,0,.25);display:grid;place-items:center;transition:background .08s,transform .08s,box-shadow .08s}
 .pad svg{position:relative;width:calc(40px*var(--bs,1));height:calc(40px*var(--bs,1));opacity:.92}
 .pad i{position:absolute;left:0;right:0;bottom:0;height:0;background:rgba(255,255,255,.2)}
 
@@ -618,19 +637,15 @@ html.h380 #pilot .scats .tx small{display:none!important}html.h380 #pilot .scats
 .tiltz{flex-direction:column;align-items:center;gap:6px;pointer-events:auto}
 #tiltW{width:calc(96px*var(--bs,1));height:calc(96px*var(--bs,1));opacity:.85}
 .recen{border:1px solid rgba(255,255,255,.4);background:rgba(11,12,15,.5);border-radius:2px;min-height:34px;padding:0 12px;font:600 13px RiseT;color:#fff}
-.ped{position:relative;border-radius:calc(12px*var(--bs,1));background:rgba(14,15,18,.42);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.34),0 4px 14px rgba(0,0,0,.25);transform-origin:50% 100%;transition:transform .07s,background .07s,box-shadow .07s}
+.ped{position:relative;border-radius:calc(12px*var(--bs,1));background:var(--slt);box-shadow:inset 0 0 0 1.5px rgba(188,204,221,.45),0 4px 14px rgba(0,0,0,.25);transform-origin:50% 100%;transition:transform .07s,background .07s,box-shadow .07s}
 .ped::after{content:'';position:absolute;inset:18% 24%;background:repeating-linear-gradient(180deg,rgba(255,255,255,.5) 0 3px,transparent 3px calc(11px*var(--bs,1)));border-radius:2px}
 .ped.on{transform:scale(.97);background:rgba(255,255,255,.3);box-shadow:inset 0 0 0 2px #fff,0 2px 8px rgba(0,0,0,.25)}
-#pBrk{width:calc(92px*var(--bs,1));height:calc(96px*var(--bs,1))}#pGas{width:calc(70px*var(--bs,1));height:calc(132px*var(--bs,1))}
+#pBrk{width:calc(92px*var(--bs,1));height:calc(96px*var(--bs,1))}#pGas{width:calc(70px*var(--bs,1));height:calc(152px*var(--bs,1))}
+/* Boxes arriba del freno y pegado al acelerador: los tres forman un solo bloque */
+.pcol{display:flex;flex-direction:column;gap:10px}.pcol #boxB{width:100%;height:calc(56px*var(--bs,1) - 10px);border:0;border-radius:calc(12px*var(--bs,1));box-shadow:inset 0 0 0 1.5px var(--slb),0 4px 14px rgba(0,0,0,.25);font-size:calc(15px*var(--bs,1))}
 #pBrk.on{background:rgba(255,59,36,.42);box-shadow:inset 0 0 0 2px #ff3b24,0 2px 8px rgba(0,0,0,.25)}
 #ctl.auto #pGas{display:none}
 .mmw{display:flex;flex-direction:column;gap:6px}
-#tyre{display:none;align-items:center;gap:calc(7px*var(--hs));width:calc(96px*var(--hs));font:700 calc(11.5px*var(--hs))/1 var(--fd);color:#e6e8eb;text-shadow:0 1px 6px rgba(0,0,0,.6)}
-/* desgaste en 10 segmentos: la vida que queda */
-#tyre i{flex:1;height:calc(6px*var(--hs));background:rgba(255,255,255,.16);-webkit-mask:repeating-linear-gradient(90deg,#000 0 calc(10% - 1.5px),transparent calc(10% - 1.5px) 10%);mask:repeating-linear-gradient(90deg,#000 0 calc(10% - 1.5px),transparent calc(10% - 1.5px) 10%)}#tyre b{display:block;height:100%;width:100%;background:#e6e8eb;transition:width .4s,background .3s}
-#hud.pit #tyre{display:flex}
-#hCmp{flex:none;box-sizing:border-box;font:700 calc(11px*var(--hs))/1 var(--fd);font-style:normal;width:calc(22px*var(--hs));height:calc(22px*var(--hs));border:calc(3px*var(--hs)) solid #ffd23a;border-radius:50%;display:grid;place-items:center;color:#fff;background:#0d0e11;box-shadow:0 0 0 1px rgba(0,0,0,.55)}
-#hTyreT{text-align:right;font-variant-numeric:tabular-nums}#hTyreT:empty{display:none}#tyre.cold #hTyreT{color:#8cc2ff}
 #tsel{display:none;flex-direction:column;align-items:flex-end;gap:5px;pointer-events:auto;font:600 calc(11.5px*var(--hs))/1.2 RiseT;color:#e6e8eb;text-shadow:0 1px 6px rgba(0,0,0,.6)}#tsel.on{display:flex}
 .rng{position:relative;display:inline-flex;align-items:center;gap:12px;width:min(240px,calc(24*var(--vw)));touch-action:none;cursor:pointer;padding:10px 0}.rng i{position:relative;flex:1;height:4px;background:rgba(255,255,255,.18);border-radius:2px}.rng i::before{content:'';position:absolute;left:0;top:0;bottom:0;width:var(--p);background:#fff;border-radius:2px}.rng i::after{content:'';position:absolute;left:var(--p);top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.4)}.rng b{min-width:46px;text-align:right;font:700 15px/1 var(--fd);font-variant-numeric:tabular-nums;color:#fff}
 .svp{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;gap:10px;padding:12px 16px 14px;overflow:auto;pointer-events:auto;border:1px solid rgba(255,255,255,.18);background:#111215;animation:inU .22s var(--e) both}.svh{display:flex;align-items:center;justify-content:space-between;gap:12px;font:italic 700 18px/1 var(--fd);text-transform:uppercase}.svx{flex:none;display:grid;place-items:center;width:40px;height:40px;margin:-6px -8px -6px 0;border:0;background:none;color:#c9cdd3;cursor:pointer}.svx:hover{color:#fff}.svt{margin:0;color:#c9cdd3;font:500 13.5px/1.4 RiseT}.svp textarea{flex:1 1 auto;min-height:70px}
@@ -640,24 +655,24 @@ html.h380 #pilot .scats .tx small{display:none!important}html.h380 #pilot .scats
 .svb button:first-child{background:#f4f5f7;color:#111;border-color:#f4f5f7}.svp small{color:var(--mute);font:500 12px/1.4 RiseT}
 .svp .fbm{margin:0;color:#dfe2e6;font:500 14px/1.45 RiseT}.svp .fbm b{color:#fff;font-weight:600;white-space:nowrap}
 html.app #svDl{display:none}
-#hVsc{display:none;margin-left:auto;padding:2px 9px;background:#ffd23a;color:#111;font:700 calc(13px*var(--hs))/1.25 var(--fd);letter-spacing:.04em}#hVsc.on{display:block}
+#hVsc{display:none;margin-left:auto;padding:2px 9px;border-radius:5px;background:#ffd23a;color:#111;font:700 calc(13px*var(--hs))/1.25 var(--fd);letter-spacing:.04em}#hVsc.on{display:block}
 #hCar{display:none;width:calc(30px*var(--hs));margin:calc(16px*var(--hs)) 0 0;filter:drop-shadow(0 1px 3px rgba(0,0,0,.6))}#hCar.on{display:block}#hCar svg{display:block;width:100%;height:auto}#hCar svg *{fill:#e9ebee;stroke:rgba(8,9,11,.82);stroke-width:1;stroke-linejoin:round;paint-order:stroke;transition:fill .25s}#hCar svg .b{fill:#8a9099}#hCar svg .c{fill:#0d0e11}#hCar svg .s{fill:none;stroke:#8a9099;stroke-width:1.1}#hCar svg .y{fill:#f2c230}#hCar svg .r{fill:#ff3b24}#hDmg{display:none;text-align:right;font:600 calc(11.5px*var(--hs))/1.2 RiseT;color:#ff6a55;text-shadow:0 1px 6px rgba(0,0,0,.7)}#hDmg.on{display:block}#hud.rep #boxB{display:grid}
 #pitw{display:none;max-width:calc(210px*var(--hs));text-align:right;font:600 calc(11.5px*var(--hs))/1.25 RiseT;color:#e6e8eb;text-shadow:0 1px 6px rgba(0,0,0,.7)}#hud.pit #pitw.on{display:block}
 #tselL{max-width:calc(220px*var(--hs));text-align:right}
 .tsr{display:flex;gap:5px}
-#tsel button{width:calc(66px*var(--hs));padding:calc(7px*var(--hs)) 2px calc(6px*var(--hs));border-radius:8px;border:1px solid rgba(255,255,255,.16);background:rgba(11,12,15,.78);color:#e6e8eb;display:flex;flex-direction:column;align-items:center;gap:calc(3px*var(--hs));font:600 calc(10.5px*var(--hs))/1.1 RiseT;text-shadow:none}
+#tsel button{width:calc(66px*var(--hs));padding:calc(7px*var(--hs)) 2px calc(6px*var(--hs));border-radius:calc(9px*var(--hs));border:1px solid var(--slb);background:var(--sl);color:#e6e8eb;display:flex;flex-direction:column;align-items:center;gap:calc(3px*var(--hs));font:600 calc(10.5px*var(--hs))/1.1 RiseT;text-shadow:none}
 #tsel button em{width:calc(24px*var(--hs));height:calc(24px*var(--hs));border-radius:50%;border:3px solid;display:grid;place-items:center;font:700 calc(11px*var(--hs))/1 var(--fd);font-style:normal;background:#111317;color:#fff}
 #tsel button b{font-weight:700;font-size:calc(11px*var(--hs))}#tsel button small{font-size:calc(9.5px*var(--hs));color:#aeb3ba}
 #tsel button.on{background:#f2f3f5;color:#111;border-color:#f2f3f5}#tsel button.on small{color:#4a4f57}
 #tsel button:disabled{opacity:.32}
 .hb{display:flex;flex-direction:column;gap:6px}
 #boxB{font:700 10.5px/1 var(--fd);letter-spacing:.03em}
-#boxB{display:none}#hud.pit #boxB{display:grid}
+#boxB{display:none}#hud.pit #boxB,#hud.pit~#ctl #boxB,#hud.rep~#ctl #boxB{display:grid}
 #boxB.req{background:var(--acc);border-color:var(--acc)}#boxB.in{background:#f2c230;color:#111;border-color:#f2c230}#boxB.done{opacity:.45}
 /* celular: HUD compacta y controles al alcance de los pulgares */
-body.touch #hDmg{background:rgba(11,12,15,.74);padding:4px 8px;border-radius:3px;color:#ff7a66;text-shadow:none;align-self:flex-end}
-body.touch #dash{transform:translateX(-50%) scale(.84);transform-origin:50% 100%}
-body.touch #tsel button{width:calc(50px*var(--hs));padding:calc(5px*var(--hs)) 2px}
+body.touch #hDmg{background:var(--sl);border:1px solid var(--slb);padding:4px 9px;border-radius:7px;color:#ff7a66;text-shadow:none;align-self:flex-end}
+body.touch #tsel{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:calc(var(--pb,150px) + 10px)}body.touch #hud.lh #tsel{right:auto;left:calc(max(14px,env(safe-area-inset-left)) + 224px*var(--hs))}
+body.touch #tsel button{width:calc(58px*var(--hs));padding:calc(7px*var(--hs)) 2px}
 body.touch #tsel button small{display:none}
 body.touch #tselL{max-width:calc(170px*var(--hs))}
 body.touch .zone{padding:10px;margin:-10px}
@@ -667,9 +682,8 @@ body.touch .zone{padding:10px;margin:-10px}
 #pitw.on{animation:inF .25s both}
 /* celular: el mensaje central no se mete debajo de la columna derecha; velocímetro entero en pantalla; mapa más grande */
 /* celular: el mensaje central cabe en el hueco entre la tabla y el bloque derecho, en una o dos líneas */
-body.touch #msg span,body.touch #hNote{white-space:normal;text-align:center;text-wrap:balance;max-width:min(360px,calc(100*var(--vw) - 224px - 272px*var(--hs)))}
-body.touch #pclk{max-width:min(360px,calc(100*var(--vw) - 224px - 272px*var(--hs)))}body.touch #pclk em{white-space:normal}
-body.touch #dash{bottom:max(2px,env(safe-area-inset-bottom))}
+body.touch #msg span,body.touch #hNote{white-space:normal;text-align:center;text-wrap:balance;max-width:min(360px,calc(100*var(--vw) - 140px - 388px*var(--hs)))}
+body.touch #pclk{max-width:min(360px,calc(100*var(--vw) - 140px - 388px*var(--hs)))}body.touch #pclk em{white-space:normal}
 /* bloque fijo arriba a la derecha: minimapa, diagrama del auto con Boxes debajo, pausa y cámara.
    Lo que aparece y se va (neumáticos, ventana de parada, elección de compuesto, VSC) cuelga debajo, alineado a la derecha,
    y nunca cambia el ancho del bloque: el minimapa no se mueve */
@@ -690,29 +704,25 @@ body.touch #dash{bottom:max(2px,env(safe-area-inset-bottom))}
 .hcol #boxB{width:44px;height:calc(38px*var(--hs));font-size:10px}
 .mmx{position:absolute;top:calc(100% + 8px*var(--hs));right:0;display:flex;flex-direction:column;align-items:flex-end;gap:calc(6px*var(--hs));width:max-content;max-width:calc(240px*var(--hs));pointer-events:none}
 .mmx>*{max-width:100%}
-#tyre{width:calc(112px*var(--hs))}
-#hud.pit #tyre{opacity:0;transform:translateY(-3px);transition:opacity .25s,transform .25s}#hud.pit #tyre.on{opacity:1;transform:none}
 #pitw,#tselL{max-width:calc(230px*var(--hs))}
-#pitw,#tselL,#hud.pit #tyre{background:rgba(11,12,15,.74);padding:calc(4px*var(--hs)) calc(8px*var(--hs));border-radius:2px;text-shadow:none;box-sizing:border-box}
-#hud.pit #tyre{width:calc(126px*var(--hs))}
-#tsel{pointer-events:auto}.mmx:has(#tsel.on) #tyre{display:none}
-#pitG{display:none;text-align:right;background:rgba(11,12,15,.78);padding:calc(4px*var(--hs)) calc(9px*var(--hs)) calc(5px*var(--hs));border-bottom:2px solid #3d8bff;border-radius:2px;box-sizing:border-box;max-width:calc(230px*var(--hs))}
+#pitw,#tselL{background:var(--sl);border:1px solid var(--slb);padding:calc(4px*var(--hs)) calc(9px*var(--hs));border-radius:calc(7px*var(--hs));text-shadow:none;box-sizing:border-box}
+#tsel{pointer-events:auto}
+#pitG{display:none;text-align:right;background:var(--sl);padding:calc(5px*var(--hs)) calc(10px*var(--hs)) calc(6px*var(--hs));border:1px solid var(--slb);border-bottom:2px solid #3d8bff;border-radius:calc(7px*var(--hs));box-sizing:border-box;max-width:calc(230px*var(--hs))}
 #hud.pit #pitG.on,#hud.rep #pitG.on,#pitG.on{display:block;animation:inF .25s both}
 #pitG b{display:block;font:700 calc(13px*var(--hs))/1.2 var(--fd);font-stretch:112.5%;color:#fff;font-variant-numeric:tabular-nums;white-space:nowrap}
 #pitG span{display:block;font:600 calc(11.5px*var(--hs))/1.25 RiseT;color:#b9d4ff;white-space:nowrap}
 #pitG.now{border-bottom-color:#f2c230}#pitG.now span{color:#ffe08a}
-.mmx:has(#tsel.on) #pitG{display:none}
-/* celular: el tiempo de vuelta arriba al centro; récord y medalla solo al pasar por la línea; sectores y diferencia en las sesiones a solas */
+#hud:has(#tsel.on) #pitG{display:none !important}
+/* celular: el tiempo de vuelta arriba al centro; récord y medalla solo al pasar por la línea; la línea de sectores, solo en las sesiones a solas */
 body.touch #hBest,body.touch #hTarget{display:none}body.touch #timer.xo #hBest,body.touch #timer.xo #hTarget{display:inline-flex}
-#hud:not(.solo) #secs,body.touch #hud:not(.solo) #hDelta{display:none}
-#hud.cd #timer,#hud.cd #secs{opacity:0}
-#timer,#secs{transition:opacity .3s}
+#hud:not(.solo) #secs{display:none}
+#hud.cd:not(.up) #tpan{opacity:0}
 
-.gbx{display:none;flex-direction:column;gap:10px;margin-left:auto;margin-right:14px}
+.gbx{display:none;flex-direction:column;gap:10px}
 #ctl.man .gbx{display:flex}
-.gb{width:calc(62px*var(--bs,1));height:calc(54px*var(--bs,1));border:1.5px solid rgba(255,255,255,.5);border-radius:4px;background:rgba(11,12,15,.4);color:#fff;font:700 calc(24.6px*var(--bs,1))/1 var(--fd);padding:0;font-stretch:112.5%}
+.gb{width:calc(62px*var(--bs,1));height:calc(54px*var(--bs,1));border:1.5px solid rgba(188,204,221,.45);border-radius:calc(10px*var(--bs,1));background:var(--slt);color:#fff;font:700 calc(24.6px*var(--bs,1))/1 var(--fd);padding:0;font-stretch:112.5%}
 .gb.on{background:rgba(255,255,255,.42)}
-#ctl.flip .gbx{margin-right:auto;margin-left:14px}
+/* pegada a los pedales; el margen descuenta el borde táctil de 10 px */#ctl .gbx{margin-left:auto;margin-right:4px}#ctl.flip .gbx{margin-right:auto;margin-left:4px}
 
 #oInfo dl{display:grid;grid-template-columns:1fr 1fr;column-gap:22px}#oInfo .pc{margin-top:6px;font-size:14px;line-height:1.35}
 .flg{display:inline-block;width:calc(18px*var(--hs,1));height:calc(13.5px*var(--hs,1));margin-right:7px;vertical-align:-1px;background:url(img/flags.webp) 0 0/1600% 1600%;box-shadow:0 0 0 1px rgba(0,0,0,.25);flex:none}
@@ -754,7 +764,7 @@ tr.nem td:nth-child(2){font-weight:700}
 .snc.rv{padding:0 .3em;background:rgba(255,255,255,.2);color:#fff}.me>.mk .snc.rv{background:rgba(0,0,0,.14);color:#111}.snc.rv svg{fill:currentColor;stroke:none;width:.95em;height:.95em}
 .snc.ok{background:none;color:#f2c230;box-shadow:inset 0 0 0 1.5px currentColor}.snc svg{width:.85em;height:.85em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .me>.mk .snc.ok,tr.me .snc.ok,.coml .me .snc.ok{color:#8a5b00}
-.tr>.mk{display:none}.tr.mk{grid-template-columns:calc(24px*var(--hs)) 3px minmax(0,1fr) auto auto}.tr.mk>.mk{display:block;font-size:calc(11.5px*var(--hs));line-height:1}.tr.mk .flg{display:none}
+.tr>.mk{display:none}.tr.mk>.mk{display:block;flex:none;font-size:calc(11.5px*var(--hs));line-height:1}
 #rTbl td .snc{margin-right:7px;font-size:12px}
 .coml{margin:0;padding:0;list-style:none}.coml li{display:grid;grid-template-columns:2.4em minmax(0,1fr) auto;align-items:center;gap:10px;min-height:44px;padding:6px 12px 6px 8px;border-bottom:1px solid rgba(255,255,255,.07)}.coml li:last-child{border-bottom:0}
 .coml .cv{font:italic 700 15px/1 var(--fd);text-align:center;color:var(--mute)}.coml p{margin:0;font:500 14.5px/1.25 RiseT;color:#fff;overflow-wrap:anywhere}.coml p b{font-weight:700}.coml small{display:block;margin-top:2px;font:500 12.5px/1.25 RiseT;color:var(--mute)}
@@ -840,7 +850,7 @@ html.h500 .tline .now{min-height:48px;padding:5px 6px 5px 0}
 html.h500 .tline .tc b{font-size:14.5px}
 html.h500 .tline img{width:72px;height:38px}
 html.w760 .tline img{display:none}
-html.w760 .tline li{column-gap:10px}html.h500 .bigpos{font-size:62px}html.h500 .bigpos.wordy{font-size:44px}html.h430 .bigpos{font-size:52px}html.h430 .bigpos.wordy{font-size:36px}html.h430 .res h2{font-size:19px}html.h430 #rSum div{min-height:29px}html.h500 .info{gap:8px}html.h500 .bar{font-size:13px}html.h500 #lights i{width:30px;height:30px}html.h500 .pad{width:calc(76px*var(--bs,1));height:calc(76px*var(--bs,1))}html.h500 #wheel{width:calc(132px*var(--bs,1));height:calc(132px*var(--bs,1))}html.h500 #pBrk{width:calc(80px*var(--bs,1));height:calc(84px*var(--bs,1))}html.h500 #pGas{width:calc(62px*var(--bs,1));height:calc(112px*var(--bs,1))}
+html.w760 .tline li{column-gap:10px}html.h500 .bigpos{font-size:62px}html.h500 .bigpos.wordy{font-size:44px}html.h430 .bigpos{font-size:52px}html.h430 .bigpos.wordy{font-size:36px}html.h430 .res h2{font-size:19px}html.h430 #rSum div{min-height:29px}html.h500 .info{gap:8px}html.h500 .bar{font-size:13px}html.h500 #lights i{width:30px;height:30px}html.h500 .pad{width:calc(76px*var(--bs,1));height:calc(76px*var(--bs,1))}html.h500 #wheel{width:calc(132px*var(--bs,1));height:calc(132px*var(--bs,1))}html.h500 #pBrk{width:calc(80px*var(--bs,1));height:calc(84px*var(--bs,1))}html.h500 #pGas{width:calc(62px*var(--bs,1));height:calc(136px*var(--bs,1))}html.h500 .pcol #boxB{height:calc(52px*var(--bs,1) - 10px);font-size:calc(14px*var(--bs,1))}
 html.w760 .res{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:16px}html.w760 #rSum{padding:0 11px}html.w760 #rSum .rsay{margin:0 -11px;padding-left:11px;padding-right:11px}html.w760 #rSum dt{white-space:normal}html.w760 #rTbl table{font-size:13px}html.w760 #rTbl td{padding:0 6px}html.w760 #rTbl th{padding:7px 6px 6px;font-size:11px;white-space:normal}html.w760 #rTbl td.p{width:2.1em}html.w760 #rTbl .fn,html.w760 #rTbl td .flg{display:none}html.w760 #rTbl .sn{display:inline}html.w760 #rTbl .tick{margin-right:7px}
 /* segmentos con versión corta: en pantallas angostas se ve la corta (texto breve o ícono) y nada se pisa */
 .seg i .sh,.qv{display:none}.seg i b{font-weight:inherit}
@@ -1081,16 +1091,13 @@ txFit();layoutVP();setTimeout(()=>{const t=TXS;txFit();if(Math.abs(TXS-t)>.02&&w
 <section id="hud" class="frame">
   <div id="hFps"></div>
   <div id="tower"><div class="th"><b id="hPos">1/8</b><b id="hLap">Vuelta 1 de 3</b></div><div id="tRows"></div><div id="radio" role="status"><div class="rh"><i class="rw"><b></b><b></b><b></b><b></b></i><span id="radH">Radio del equipo</span></div><p id="radM"></p></div></div>
-  <div id="mirwrap"><div id="mir"></div><div id="timer"><b id="hTime">0:00.000</b><span id="hDelta"></span><span id="hBest"></span><span id="hTarget"></span></div><div id="pclk" aria-hidden="true"><div><span>Parada</span><b>0,00</b></div><em></em></div><div id="secs" aria-label="Sectores"><i></i><i></i><i></i></div><div id="hNote"></div><div id="msg"><span></span></div></div>
-  <div id="trc"><div class="mmw"><canvas id="mm"></canvas></div><div class="hcol"><div id="hCar"></div><button id="boxB">Boxes</button></div><div class="hb"><button id="pauseB" aria-label="Pausa"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><rect x="4.6" y="3.5" width="3.6" height="13" rx="1.1" fill="#fff"/><rect x="11.8" y="3.5" width="3.6" height="13" rx="1.1" fill="#fff"/></svg></button><button id="camB" aria-label="Cambiar cámara"><svg width="24" height="20" viewBox="0 0 24 20" aria-hidden="true"><rect x="2" y="5" width="13.5" height="10.5" rx="2.2" fill="none" stroke="#fff" stroke-width="2"/><path d="M15.5 9.2 21.5 6v8.5l-6-3.2z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><circle cx="6.4" cy="9.2" r="1.3" fill="#fff"/></svg></button></div><div class="mmx"><div id="tyre"><em id="hCmp">M</em><i><b id="hTyre"></b></i><span id="hTyreT"></span></div><div id="hDmg"></div><div id="hVsc">VSC</div><div id="pitG"><b></b><span></span></div><div id="pitw"></div><div id="tsel"><span id="tselL"></span><div class="tsr"><button data-t="0"><em>B</em><b></b><small></small></button><button data-t="1"><em>M</em><b></b><small></small></button><button data-t="2"><em>D</em><b></b><small></small></button></div></div></div></div>
-  <div id="dash"><svg id="tach" viewBox="0 0 220 150" aria-hidden="true">
-    <path d="M27.3 134.1A88 88 0 1 1 192.7 134.1" fill="none" stroke="rgba(14,15,18,.7)" stroke-width="20" stroke-linecap="butt"/>
-    <path id="tRed" d="M27.3 134.1A88 88 0 1 1 192.7 134.1" fill="none" stroke="#ff3b24" stroke-opacity=".55" stroke-width="5" pathLength="100" stroke-dasharray="0 100"/>
-    <g id="tTicks"></g>
-    <path id="tArc" d="M27.3 134.1A88 88 0 1 1 192.7 134.1" fill="none" stroke="#f4f5f7" stroke-width="10" pathLength="100" stroke-dasharray="0 100"/>
-  </svg>
-  <div class="dc"><div class="gbox"><b id="hGear">N</b></div><div class="spd"><b id="hSpd">0</b><span id="hUnit">km/h</span></div><span id="hRpm"></span></div>
-  <div class="tags"><span class="tag" id="draft">Rebufo</span><span class="tag" id="drs">DRS</span></div></div>
+  <div id="mirwrap"><div id="mir"></div><div id="tpan"><div id="timer"><b id="hTime">0:00.000</b><span id="hBest"></span><span id="hTarget"></span></div><div id="secs" aria-label="Sectores"><i></i><i></i><i></i></div></div><div id="pclk" aria-hidden="true"><div><span>Parada</span><b>0,00</b></div><em></em></div><div id="hNote"></div><div id="msg"><span></span></div></div>
+  <div id="trc"><div class="mmw"><canvas id="mm"></canvas></div><div class="hcol"><div id="hCar"></div></div><div class="hb"><button id="pauseB" aria-label="Pausa"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><rect x="4.6" y="3.5" width="3.6" height="13" rx="1.1" fill="#fff"/><rect x="11.8" y="3.5" width="3.6" height="13" rx="1.1" fill="#fff"/></svg></button><button id="camB" aria-label="Cambiar cámara"><svg width="24" height="20" viewBox="0 0 24 20" aria-hidden="true"><rect x="2" y="5" width="13.5" height="10.5" rx="2.2" fill="none" stroke="#fff" stroke-width="2"/><path d="M15.5 9.2 21.5 6v8.5l-6-3.2z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><circle cx="6.4" cy="9.2" r="1.3" fill="#fff"/></svg></button></div><div class="mmx"><div id="hDmg"></div><div id="hVsc">VSC</div><div id="pitG"><b></b><span></span></div><div id="pitw"></div><div id="tsel"><span id="tselL"></span><div class="tsr"><button data-t="0"><em>B</em><b></b><small></small></button><button data-t="1"><em>M</em><b></b><small></small></button><button data-t="2"><em>D</em><b></b><small></small></button></div></div></div></div>
+  <div id="dash"><svg id="dPl" viewBox="-330 -6 660 212" aria-hidden="true"></svg><svg id="dDy" viewBox="-330 -6 660 212" aria-hidden="true"></svg>
+    <b id="hGear">N</b><div class="dw spd"><b id="hSpd">0</b><span id="hUnit">km/h</span></div>
+    <div class="dw d1 dl rpm"><span>RPM</span><b id="hRpm">0</b></div><div class="dw d2 dl"><span id="dAid">DRS</span><b id="dDif"></b></div>
+    <div class="dw d1 dr ty"><em id="hCmp">M</em><span id="hCmpN"></span></div><div class="dw d2 dr ty"><span>Neumáticos</span><b id="hTyreT">100%</b></div>
+    <div class="dw d1 dr tm"><span id="dUl"></span><b id="hLast">—</b></div><div class="dw d2 dr tm"><span id="dMe"></span><b id="hBst">—</b></div></div>
 </section>
 <div id="lights"><i></i><i></i><i></i></div>
 <div id="ctl" data-m="arrows">
@@ -1116,7 +1123,7 @@ txFit();layoutVP();setTimeout(()=>{const t=TXS;txFit();if(Math.abs(TXS-t)>.02&&w
   </div>
   <div class="zone gbx" id="gbx"><button class="gb" id="gUp" aria-label="Subir marcha">+</button><button class="gb" id="gDn" aria-label="Bajar marcha">−</button></div>
   <div class="zone pedals" id="pedals">
-    <div class="ped" id="pBrk" data-p="brake" aria-label="Freno"></div>
+    <div class="pcol"><button id="boxB">Boxes</button><div class="ped" id="pBrk" data-p="brake" aria-label="Freno"></div></div>
     <div class="ped" id="pGas" data-p="gas" aria-label="Acelerador"></div>
   </div>
 </div>
@@ -1163,6 +1170,7 @@ txFit();layoutVP();setTimeout(()=>{const t=TXS;txFit();if(Math.abs(TXS-t)>.02&&w
 <script src="js/track.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/game.js"></script>
+<script src="js/hud.js"></script>
 <script src="js/rules.js"></script>
 <script src="js/radio.js"></script>
 <script src="js/dmg.js"></script>
