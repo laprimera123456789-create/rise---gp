@@ -150,7 +150,7 @@ function horArma(o){const D=HOR.d[o.T.id];if(!D)return false;const{E,night,grp}=
  const ed=horEdif(D,E,Math.round(h.n[4]*[1,.85,.65,.4][q]),night);if(ed)grp.add(ed);if(night){const l=horLuces(D,q);if(l)grp.add(l)}
  horArbol(D,o);cerArma(D,o);
  // alcance de la vista en metros (contraste a 1/e), según el clima del lugar y la hora
- HOR.vis=night?9000:E.oc?11000:E.dusk?14000:E.morn?13000:E.dry?22000:18000;HOR.gl=night||E.oc?[0,0,0]:E.dusk?[.46,.30,.13]:E.morn?[.27,.21,.12]:[.13,.115,.085];HOR.on=true;HOR.id=o.T.id;return true}
+ HOR.vis=night?9000:E.oc?11000:E.dusk?14000:E.morn?13000:E.dry?22000:18000;HOR.gl=night||E.oc?[0,0,0]:E.crep?[.17,.075,.035]:E.dusk?[.46,.30,.13]:E.morn?[.27,.21,.12]:[.13,.115,.085];HOR.on=true;HOR.id=o.T.id;return true}
 // una vez por cuadro: bruma según el clima, y el pasto de lejos sigue al de cerca (que cambia con la lluvia)
 function horCuadro(){if(!HOR.on||!trk||!scene.fog)return;cerCuadro();const f=scene.fog,n0=f.n0??f.near,f0=f.f0??f.far,h=f.mv?clamp((f0-f.far)/Math.max(1,f0-1500),0,1):0,k=lerp(1/HOR.vis,2.7/Math.min(1500,Math.max(380,f.far)),h);HU.uHo.value=CLI.u.cam.value;HU.uHb.value.set(k*lerp(.86,1,h),k,k*lerp(1.22,1,h));HU.uHh.value.copy(f.color);HU.uHn.value=trk.night?1:0;HU.uHw.value=CLI.u.nu.value;{const g=HOR.gl||[0,0,0],k=(1-CLI.u.nu.value)*(1-h);HU.uHsc.value.set(g[0]*k,g[1]*k,g[2]*k)}
  HU.uHz.value.copy(f.color).lerp(HOR.zen||(HOR.zen=new THREE.Color(.30,.46,.72)),(1-CLI.u.nu.value)*(trk.night?0:.55)).multiplyScalar(trk.night?.6:1);

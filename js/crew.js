@@ -98,15 +98,17 @@ function crewClear(){pckOff();CREW.tv=false;if(CREW.grp){for(const c of CREW.lis
 // puntas del auto (nariz y cola) medidas sobre su malla
 function cwEnds(T){if(T._ends)return T._ends;let t=-9,q=9;for(const s of[T.stat,T.nose])for(const k in s||{}){const g=s[k];g.computeBoundingBox();t=Math.max(t,g.boundingBox.max.z);q=Math.min(q,g.boundingBox.min.z)}return T._ends=[t,q]}
 function crewBuild(){crewClear();if(!RC||!RC.box||!trk.pit)return;const p=trk.pit,WH=!!RC.pit,RL=WH?CW_FM:CW_F,grp=new THREE.Group();if(!p.tm)pitBoxes();
- p.tm.forEach((ks,ti)=>{if(!ks.length)return;const k=ks[0],x=p.box[ti],T=k.m.T,[tip,tail]=cwEnds(T),F=new THREE.Vector2(x.tx,x.tz),L=new THREE.Vector2(x.nx,x.nz),b=C(k.color||0xffffff),sc=suitCols(b,k.color2),lm=c=>.2126*c.r+.7152*c.g+.0722*c.b;
+ p.tm.forEach((ks,ti)=>{if(!ks.length)return;const k=ks[0],x=p.box[ti],T=k.m.T,[tip,tail]=cwEnds(T),F=new THREE.Vector2(x.tx,x.tz),L=new THREE.Vector2(x.nx,x.nz),lm=c=>.2126*c.r+.7152*c.g+.0722*c.b,
+   // uniforme de boxes: tela ignífuga antracita con el color del equipo en los vivos y casco negro brillante; los equipos blancos van al revés
+   b0=C(k.color||0xffffff),cl=lm(b0)>.55,b=cl?b0.clone().multiplyScalar(.82):new THREE.Color(.0135,.0142,.016).lerp(b0,.012),c20=C(k.color2??0xf2f2f2),sc=cl?suitCols(b,k.color2):{p:lm(b0)>.04?b0:lm(c20)>.04?c20:C(0xe9e9ec)};
   const c={j:ti,ks,k,b:x.b,B:new THREE.Vector2(x.x,x.z),F,L,sg:L.x*F.y-L.y*F.x>0?1:-1,yw:Math.atan2(F.x,F.y),T0:0,T:0,rel:9,st:0,sl:-1,tip,tail,nz:T.noseZ||tip-.8,
-   hub:[[T.fx,T.fz,T.twF],[-T.fx,T.fz,T.twF],[T.rx||T.fx,T.rz,T.twR],[-(T.rx||T.fx),T.rz,T.twR]],fr:T.fr||.36,col:b,co2:sc.p,hc:lm(b)>.42?1:0,lf:0,lr:0,dc:1e9,W:[],P:[]};
+   hub:[[T.fx,T.fz,T.twF],[-T.fx,T.fz,T.twF],[T.rx||T.fx,T.rz,T.twR],[-(T.rx||T.fx),T.rz,T.twR]],fr:T.fr||.36,col:b,co2:sc.p,hc:cl?0:1,lf:0,lr:0,dc:1e9,W:[],P:[]};
   {const y=b=>trk.E(x.x+x.tx*b,x.z+x.tz*b),p=(y(6)-(c.y0=y(0)))/6;c.g2=(p+(y(-9)-c.y0)/9)/15;c.g1=p-6*c.g2}
   for(let j=0;j<4;j++)c.W.push({n:{a:0,b:0,y:0,al:0,on:0},o:{a:0,b:0,y:0,al:0,on:0},g:{a:0,b:0,y:0,x:0,e:0,u:0}});
   c.P=RL.map(([r,s,e],j)=>{const O=CW_OUT[r==='S'?r+s:r],h=((ti*7+j*3)*.6180339)%1,jk=r==='FJ'||r==='RJ'||r==='R2',H=O||CW_IN[e<0?1:0][r==='Y'?(s<0?6:7):(s<0?0:3)+'GON'.indexOf(r)],P={c,j,r,s,e,vi:!!O,o:h*9,sc:.965+h*.065,ha:H[0]+(jk?0:(h-.5)*.2),hb:H[1]+(h-.5)*.16,ht:-Math.PI/2+(h-.5)*(jk?.3:.7),dl:O?h*.2:(s<0?.1:.5)+h*.3,hd:(s<0?1.15:.55)+h*.5,
      idle:jk&&WH?10+(j&1):(ti*5+j*3)%10,jk:jk?0:-1,wi:e?(e>0?0:2)+(s>0?0:1):-1,a:0,b:0,th:0,va:0,vb:0,v:0,ph:h,lw:0,kn:0,cr:0,ln:0,tk:0,tc:0,tl:0,hl:0,hr:0,ga:0,gb:0,gt:0,vm:4.3,nf:0,act:0,gl:[0,0,0],fl:[0,0,1],nl:[-1,0,0],el:[1,-.5,-.2],gr:[0,0,0],fr:[0,0,1],nr:[1,0,0],er:[-1,-.5,-.2],lk:[0,1.2,4],kw:0};
    P.a=P.ha;P.b=P.hb;P.th=P.ht;return P});CREW.list.push(c)});
- crewStatic(grp,WH);CREW.grp=grp;scene.add(grp);CREW.n=karts.length;CREW.on=true;CREW.t=0;CREW.slot=Array(CW_A).fill(null);
+ crewStatic(grp,WH);edEnv();CREW.grp=grp;scene.add(grp);CREW.n=karts.length;CREW.on=true;CREW.t=0;CREW.slot=Array(CW_A).fill(null);
  if(CUE.ok)crewPeople(grp,WH);else CUE.load().then(()=>{if(CUE.ok&&CREW.grp===grp&&!CREW.tx)crewPeople(grp,WH)});crewUpdate(0,true)}
 // lo que depende del cuerpo: textura de poses, tres niveles de detalle, sombras y herramientas
 function crewPeople(grp,WH){const n=CREW.list.length,tx=CUE.huesos(CW_I+CW_A*CW_P),near=CW_A*CW_P,all=n*CW_P,mk=(l,b,max,lam)=>{const m=CUE.mat({tex:tx,b,lam,team:1});if(!lam)vehIbl(m).userData.gp=CREW.gp;const o=CUE.lote(CUE.geo[l],m,max);grp.add(o);return o};
@@ -122,7 +124,7 @@ function crewPeople(grp,WH){const n=CREW.list.length,tx=CUE.huesos(CW_I+CW_A*CW_
 function crewStatic(grp,WH){const fl=[],up=[],gi=[],PQ=[],AP=[],p=trk.pit,v=new THREE.Vector3(),fa=PBX.fa-PBX.bx,Y=0xf2c230,W=0xe8e9eb,NG=0x14161a,GR=0x23262c,n=CREW.list.length;
  for(const c of CREW.list){const col=c.k.color||0xffffff,c2=c.k.color2??0xf2f2f2,sg=c.sg,add=(L,g,a,b,y,k,th=0)=>{_cw(c,a,b,v);g.rotateY(c.yw+sg*th);g.translate(v.x,y,v.z);L.push([cwPiso(c,g),k])},
    // raya pintada: centro, ancho, largo y giro (0 = a lo largo de la calle)
-   ap=(a,b,hx,hz,r,s,k)=>{_cw(c,a,b,v);const q=cwG(c,b);AP.push([v.x,v.y+cwFl(a)+.008,v.z,c.yw,hx,hz,r,s,k,q*c.F.x,q*c.F.y])},ry=(a,b,w,l,k,th=0)=>add(fl,new THREE.BoxGeometry(w,.012,l),a,b,.03,k,th),bx=(L,wa,h,wb,a,b,y,k)=>add(L,new THREE.BoxGeometry(wa,h,wb),a,b,y,k),
+   ap=(a,b,hx,hz,r,s,k)=>{_cw(c,a,b,v);const q=cwG(c,b);AP.push([v.x,v.y+cwFl(a)+.008,v.z,c.yw,hx,hz,r,s,k,q*c.F.x,q*c.F.y])},ry=(a,b,w,l,k,th=0)=>add(fl,new THREE.BoxGeometry(w,.012,l),a,b,.034,k,th),bx=(L,wa,h,wb,a,b,y,k)=>add(L,new THREE.BoxGeometry(wa,h,wb),a,b,y,k),
    P3=(a,b,y)=>{_cw(c,a,b,v);return new THREE.Vector3(v.x,y,v.z)},rod=(A,B,r,k,m=8)=>up.push([cwPiso(c,pbRod(A,B,r,m)),k]);
   // piso: rayas amarillas por fuera de las ruedas con una T donde frena cada una, entrada en ángulo, eje blanco delante de la trompa y límites del box
   for(const s of[-1,1]){const x=s*(c.hub[0][0]+c.hub[0][2]/2+.09),f=c.hub[0][1]+c.fr+.05,r=c.hub[2][1]+c.fr+.05;ry(x,r-2.05,.1,1.5,Y);ry(x+s*.3,r-3.1,.1,.95,Y,s*-.7);for(const b of[f,r]){ry(x-s*.12,b,.52,.1,Y);ry(x,b-.3,.1,.36,Y)}ry(x,(f+r)/2-.1,.1,.7,Y);
@@ -138,12 +140,12 @@ function crewStatic(grp,WH){const fl=[],up=[],gi=[],PQ=[],AP=[],p=trk.pit,v=new 
   if(WH)for(const s of[0,1])ap(5.68,-8.15+s*.82,0,0,.34,.2,.85);if(WH)for(const s of[0,1])for(let i=0;i<4;i++){const y=.182+i*.315;add(up,new THREE.CylinderGeometry(.36,.36,.3,16),5.68,-8.15+s*.82,y,NG);if(i===3)add(up,new THREE.CylinderGeometry(.24,.24,.02,14),5.68,-8.15+s*.82,y+.15,0x4a4e55)}
   // postes con cinta entre un box y el otro, pegados al edificio
   for(const b of c.j?[PBX.nose]:[PBX.nose,-9]){for(const a of[5.1,6])rod(P3(a,b,.05),P3(a,b,1),.024,NG,7),add(up,new THREE.CylinderGeometry(.15,.17,.035,12),a,b,.05,NG),ap(a,b,0,0,.16,.1,.7);bx(up,.9,.06,.012,5.55,b,.94,0xd8301f)}
-  // adentro: pared del fondo en los colores del equipo, mesadas y pilas de cubiertas
-  if(p.bld){const L=fa+5.56;bx(gi,.05,1.5,12.5,L,-2.5,1.95,col);bx(gi,.06,.1,12.5,L-.01,-2.5,1.14,c2);for(const b of[-6.9,-2.5,1.9]){bx(gi,.62,.88,3.3,L-.36,b,.46,0x2f333a);ap(L-.36,b,.3,1.64,.01,.24,.7);bx(gi,.66,.05,3.36,L-.36,b,.92,0xc9ccd1);for(const q of[-.8,.35])bx(gi,.05,.42,.7,L-.42,b+q,1.24,0x10141a)}
+  // adentro: la franja del fondo toma los colores del equipo (edificio.js) y van tres pilas de cubiertas
+  if(p.bld){edEquipo(c.j,col,c2);
    for(let i=0;i<3;i++)ap(fa+2+i*.8,-8.4,0,0,.34,.24,.75);for(let i=0;i<3;i++)for(let q=0;q<3;q++)add(gi,new THREE.CylinderGeometry(.36,.36,.3,14),fa+2+i*.8,-8.4,.19+q*.315,i%2?0x1d1f23:0x232529);
    PQ.push(c)}}
  grp.add(APY.fijo(AP));const M=(P,m,sh)=>{if(!P.length)return;m=new THREE.Mesh(merge(P),m);m.receiveShadow=!!sh;m.castShadow=sh===2;grp.add(m);return m},LA=o=>new THREE.MeshLambertMaterial(Object.assign({vertexColors:true},o)),nt=trk.night;
- M(fl,LA({polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}),1);M(up,LA({}),2);M(gi,new THREE.MeshBasicMaterial({vertexColors:true,color:C(nt?0xf2f2f2:0xc4c4c4)}),0);
+ M(fl,LA({polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}),1);M(up,LA({}),2);M(gi,new THREE.MeshBasicMaterial({vertexColors:true,color:C(nt?0xf2f2f2:0xc4c4c4)}),0);
  // cartel con el nombre de cada equipo sobre las puertas: una sola textura con una franja por equipo
  if(PQ.length){const RH=80,tx=ctex(1024,RH*PQ.length,(g,w)=>PQ.forEach((c,i)=>{const h=x=>'#'+(x??0xf2f2f2).toString(16).padStart(6,'0'),b=c.k.color||0xffffff,q=C(b),dk=.2126*q.r+.7152*q.g+.0722*q.b>.3,y=i*RH;g.fillStyle=h(b);g.fillRect(0,y,w,RH);g.fillStyle=h(c.k.color2);g.fillRect(0,y,26,RH);g.fillRect(w-26,y,26,RH);
     g.fillStyle=dk?'#14161a':'#fff';g.textAlign='center';g.textBaseline='middle';let f=52;const t=(c.j?c.k.tm||'':c.k.tmn||'RISE GP').toUpperCase();do g.font='700 '+f+'px RiseD,sans-serif';while(g.measureText(t).width>w-110&&(f-=2)>20);g.fillText(t,w/2,y+RH*.53)})),

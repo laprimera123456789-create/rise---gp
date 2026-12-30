@@ -158,12 +158,14 @@ const SOLT={baires:[-34.7,102],zandvoort:[52.4,242],spielberg:[47.2,179],mogyoro
 function solDe(T,tod){const q=SOLT[T.id];if(!q||tod===3)return null;const r=Math.PI/180,f=q[0]*r,d=-23.44*r*Math.cos(2*Math.PI*(q[1]+10)/365),sf=Math.sin(f),cf=Math.cos(f),sd=Math.sin(d),cd=Math.cos(d),hr=e=>Math.acos(Math.max(-1,Math.min(1,(Math.sin(e*r)-sf*sd)/(cf*cd))));
  let H=tod===0?-hr(25):tod===2?hr(11.6):22.5*r,s=sf*sd+cf*cd*Math.cos(H);if(tod===1&&s>Math.sin(62*r)){H=hr(62);s=Math.sin(62*r)}
  const A=Math.atan2(-cd*Math.sin(H),sd*cf-cd*sf*Math.cos(H)),e=tod===1?Math.max(38*r,Math.asin(s)):tod===0?25*r:11.6*r;return[Math.sin(A)*Math.cos(e),Math.sin(e),-Math.cos(A)*Math.cos(e)]}
-function envFor(T,tod){const E=envBase(T,tod),s=solDe(T,tod);if(s)E.sun=s;return E}
+function envFor(T,tod){const E=envBase(T,tod),s=solDe(T,tod);if(s)E.sun=s;/* la claridad viene de donde se puso el sol, pero de todo ese lado del cielo: la sombra es corta y muy suave */if(s&&E.crep){const h=Math.hypot(s[0],s[2]),k=.82/h;E.sun=[s[0]*k,.57,s[2]*k]}return E}
 function envBase(T,tod){const E0=ENV[T.env],b=todOf(T);if(tod===b)return Object.assign({},E0,{night:tod===3});
  const D=Object.assign({},E0,b!==1?DAYSKY:{},{dusk:0,night:false});
  if(b===3){D.grass=E0.dg??mulH(E0.grass,2.6)}
  if(tod===1)return D;
  if(tod===0)return Object.assign(D,{top:mixH(D.top,0x7fa8d6,.3),hor:mixH(D.hor,0xf3dcc4,.45),bot:mixH(D.bot,0xc9b49a,.2),sun:[-.75,.42,.5],sunC:0xffdcb4,morn:1,oc:0});
+ // en las pistas con torres de luz, el atardecer es con el sol recién puesto: cielo violeta, luz pareja y todo encendido
+ if(tod===2&&T.night)return Object.assign(D,{top:0x565e86,hor:0x85727d,bot:0x4a4450,grass:mulH(D.grass,.8),sun:[.75,.55,.36],sunC:0xffd8c4,dusk:1,crep:1,oc:0});
  if(tod===2)return Object.assign(D,{top:0x27427a,hor:0xf0a560,bot:mixH(D.bot,0x8a6a4a,.6),sun:[.92,.2,.32],sunC:0xffb26a,dusk:1,oc:0});
  return Object.assign(D,{top:0x04070e,hor:0x181e2a,bot:0x0b0d11,/* noche de pista iluminada: el cielo sale casi negro, con el resplandor de la ciudad abajo */grass:mulH(D.grass,.62),sun:[.3,1,.4],sunC:0xa8bce8,night:true,oc:0})}
 const PAINT=[[0xd41c1c,'Rojo'],[0x1f4fd6,'Azul'],[0xf2c230,'Amarillo'],[0x16935a,'Verde'],[0xf07a1a,'Naranja'],[0x0d7f8c,'Petróleo'],[0xf1f2f4,'Blanco'],[0x2b2e34,'Grafito'],[0x5bb6e8,'Celeste'],[0x8c1c3a,'Bordó']];
@@ -462,6 +464,10 @@ const texCrowd=ctex(1024,512,(g,w,h)=>{const r=rng(911),pick=a=>a[(r()*a.length)
   for(let i=0;i<n;i++)if(r()>vac)persona((i+.5)*P+(r()-.5)*7,y0);
   const s=g.createLinearGradient(0,y0+54,0,y0+128);s.addColorStop(0,'rgba(12,14,19,0)');s.addColorStop(1,'rgba(12,14,19,.66)');g.fillStyle=s;g.fillRect(0,y0+54,w,74);g.restore()}},false);
 texCrowd.wrapS=THREE.RepeatWrapping;
+// gente de las tribunas: 8 filas de 20,48 × 1,28 m con personas de verdad, sentadas y con sus sombras (tex/publico.jpg, hecha en Blender con los personajes libres de
+// Rocketbox: tools/gente). 0 a 4 llenas, 5 llena con ropa del Golfo, 6 con claros y 7 a medias. Hasta que baja se ve la dibujada, con el mismo reparto
+const texPub=new THREE.Texture();{const q=document.createElement('canvas'),g=q.getContext('2d');q.width=1024;q.height=512;[0,1,0,1,0,1,2,3].forEach((f,i)=>{for(const x of[0,512])g.drawImage(texCrowd.image,0,f*128,1024,128,x,i*64,512,64)});
+ Object.assign(texPub,{image:q,wrapS:THREE.RepeatWrapping,encoding:texCrowd.encoding,anisotropy:texCrowd.anisotropy,needsUpdate:true});new THREE.ImageLoader().load('tex/publico.jpg',im=>{texPub.image=im;texPub.needsUpdate=true})}
 // revés y costados de las tribunas, 12 × 12 m: abajo, los pasos abiertos entre columnas; arriba, el cerramiento de chapa con juntas, una banda de persianas y manchas de lluvia
 const texDorso=ctex(512,512,(g,w,h)=>{const r=rng(77),M=w/12,Y=v=>h-v*M,R4=(x,v0,v1,a,c)=>{g.fillStyle=c;g.fillRect(x*M,Y(v1),a*M,(v1-v0)*M)};
  R4(0,0,12,12,'#b7bbbf');for(let x=0;x<12;x+=.3){R4(x,3.6,12,.05,'rgba(52,58,66,.13)');R4(x+.08,3.6,12,.05,'rgba(255,255,255,.16)')}
@@ -547,7 +553,9 @@ function nlPatch(m){if(!m||m.userData.nl)return m;m.userData.nl=1;const prev=m.o
   s.vertexShader=s.vertexShader.replace('void main() {','varying vec2 vNL;\nvoid main() {').replace('#include <begin_vertex>','#include <begin_vertex>\n #ifdef USE_INSTANCING\n vNL=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xz;\n #else\n vNL=(modelMatrix*vec4(transformed,1.)).xz;\n #endif');
   s.fragmentShader=s.fragmentShader.replace('void main() {','uniform sampler2D uNL;uniform vec4 uNLb;uniform float uNLo;varying vec2 vNL;\nvoid main() {').replace('#include <fog_fragment>','if(uNLo>.5){float l=texture2D(uNL,(vNL-uNLb.xy)*uNLb.zw).r;gl_FragColor.rgb*=mix(.06,1.,smoothstep(.02,.8,l));}\n#include <fog_fragment>')};
  const pk=prev?prev.toString():'';m.customProgramCacheKey=()=>'nl|'+pk;m.needsUpdate=true;return m}
-const texFlood=ctex(64,64,g=>{const r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.12,'rgba(255,250,240,.85)');r.addColorStop(.35,'rgba(235,240,255,.22)');r.addColorStop(1,'rgba(220,230,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64)});
+const texFlood=ctex(64,64,g=>{const r=g.createRadialGradient(32,32,0,32,32,32);for(const[p,a]of[[0,1],[.05,.86],[.10,.44],[.17,.22],[.30,.10],[.50,.045],[.75,.014],[1,0]])r.addColorStop(p,`rgba(255,250,241,${a})`);g.fillStyle=r;g.fillRect(0,0,64,64)}),
+ // frente de los proyectores: reflectores LED separados sobre la carcasa oscura, no un panel blanco parejo
+ texLed=ctex(256,128,(g,w,h)=>{g.fillStyle='#0b0d10';g.fillRect(0,0,w,h);for(let y=0;y<4;y++)for(let x=0;x<8;x++){const a=x*32+3,b=y*32+3,c=g.createRadialGradient(a+13,b+13,1,a+13,b+13,17);c.addColorStop(0,'#ffffff');c.addColorStop(.45,'#fffaf0');c.addColorStop(.8,'#ffe2b8');c.addColorStop(1,'#b98f5c');g.fillStyle=c;g.beginPath();g.roundRect?g.roundRect(a,b,26,26,6):g.rect(a,b,26,26);g.fill()}});
 
 /* Media, Alta y Ultra: árboles como impostores (tres planos cruzados) con un atlas renderizado en Blender a partir de árboles
    procedurales de miles de hojas. Baja usa los árboles geométricos simples. [u0,u1,v0,v1,ancho,alto en m] */
@@ -574,9 +582,9 @@ function paintSky(E){const p=skyGeo.attributes.position,col=new Float32Array(p.c
 
 /* cielos fotográficos (Poly Haven, CC0): solo el hemisferio de arriba, de -8,4° a 90°. u y el: dónde está el sol en la foto;
    hor: color medio del horizonte (la niebla toma ese color para que el fondo empalme con el cielo). De noche, el degradé de siempre */
-const SKYS={nubes:{u:.5983,el:52.4,hor:0x999eac},claro:{u:.5998,el:50,hor:0xbdc4cc},nublado:{u:.5867,el:22.5,hor:0x7b7e86},tarde:{u:.5998,el:6.2,hor:0xbeb2a3},manana:{u:.6016,el:19.8,hor:0xb9b9b7}};
+const SKYS={nubes:{u:.5983,el:52.4,hor:0x999eac},claro:{u:.5998,el:50,hor:0xbdc4cc},nublado:{u:.5867,el:22.5,hor:0x7b7e86},tarde:{u:.5998,el:6.2,hor:0xbeb2a3},manana:{u:.6016,el:19.8,hor:0xb9b9b7},/* sol ya puesto */crep:{u:.6,el:9,hor:0x85727d}};
 const SKYE=-8.4,SKY={k:null,t:{},a:0},SUNV=new THREE.Vector3().copy(SUND);
-const skyKey=E=>E.night?null:E.dusk?'tarde':E.morn?'manana':E.oc?'nublado':E.dry?'claro':'nubes';
+const skyKey=E=>E.night?null:E.crep?'crep':E.dusk?'tarde':E.morn?'manana':E.oc?'nublado':E.dry?'claro':'nubes';
 const skyUV=(g,r)=>{const p=g.attributes.position,uv=g.attributes.uv;for(let i=0;i<p.count;i++){const el=Math.asin(Math.max(-1,Math.min(1,p.getY(i)/r)))*57.29578;uv.setY(i,Math.max(0,Math.min(1,(el-SKYE)/(90-SKYE))))}return g};
 const skyGeoP=skyUV(new THREE.SphereGeometry(1100,64,32),1100);
 const skyMatV=sky.material,skyMatP=alFondo(new THREE.MeshBasicMaterial({side:THREE.BackSide,fog:false,depthWrite:false,toneMapped:false}));
@@ -613,18 +621,20 @@ function buildEnv(E,night){const k=!night&&SKY.k,tex=k&&SKY.t[k]&&SKY.t[k].tex;i
  else{pl(0,45,0,40,14,1.4);pl(-30,22,24,18,6,.9)}
  const pm=new THREE.PMREMGenerator(R);const rt=pm.fromScene(es,.02);pm.dispose();g.dispose();es.traverse(o=>{if(o.material)o.material.dispose();if(o.geometry)o.geometry.dispose()});
  if(envRT)envRT.dispose();envRT=rt;scene.environment=rt.texture}
-function buildEnvPhoto(E,tex){const es=new THREE.Scene(),gs=[],ms=[],L=h=>new THREE.Color(h).convertSRGBToLinear();
+let ENVA=null;
+// xt: lo que se suma alrededor (el box, edificio.js); en ese caso devuelve el entorno sin ponerlo en la escena
+function buildEnvPhoto(E,tex,xt){const es=new THREE.Scene(),gs=[],ms=[],L=h=>new THREE.Color(h).convertSRGBToLinear();
  const add=(g,m,f)=>{const o=new THREE.Mesh(g,m);gs.push(g);ms.push(m);if(f)f(o);es.add(o);return o};
- add(skyUV(new THREE.SphereGeometry(50,48,24),50),new THREE.MeshBasicMaterial({map:tex,side:THREE.BackSide}),o=>o.rotation.y=SKY.a);
+ add(skyUV(new THREE.SphereGeometry(50,48,24),50),new THREE.MeshBasicMaterial({map:tex,side:THREE.BackSide,/* anochecer: la cámara equilibra el blanco con la luz de la pista; sin esto el asfalto sale azul */color:E.crep?new THREE.Color(1.566,1.35,1.08):0xffffff}),o=>o.rotation.y=SKY.a);
  // piso: asfalto cerca, pasto más lejos (opacos: el generador guarda el brillo en el canal alfa y la transparencia lo rompe).
  // Pasto con poca saturación y franja de horizonte neutra: con el verde pleno, las partes negras de los autos se veían verdosas
  const g0=L(E.grass).multiplyScalar(.42),gl=g0.r*.2126+g0.g*.7152+g0.b*.0722,gr=new THREE.Color(gl,gl,gl).lerp(g0,.35).multiplyScalar(.85),as=L(0x47484b).multiplyScalar(.85);
  add(new THREE.CircleGeometry(49,48),new THREE.MeshBasicMaterial({color:gr}),o=>{o.rotation.x=-Math.PI/2;o.position.y=-1.4});
  add(new THREE.CircleGeometry(30,48),new THREE.MeshBasicMaterial({color:as}),o=>{o.rotation.x=-Math.PI/2;o.position.y=-1.39});
  const bc=L(0x2d302c);
- add(new THREE.CylinderGeometry(46,46,4.4,64,1,true),new THREE.MeshBasicMaterial({color:bc,map:envBandTex(),alphaTest:.5,side:THREE.BackSide}),o=>o.position.y=.8);
+ add(new THREE.CylinderGeometry(46,46,4.4,64,1,true),new THREE.MeshBasicMaterial({color:bc,map:envBandTex(),alphaTest:.5,side:THREE.BackSide}),o=>o.position.y=.8);if(xt)xt(add);
  const pm=new THREE.PMREMGenerator(R);const rt=pm.fromScene(es,0);pm.dispose();gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());
- if(envRT)envRT.dispose();envRT=rt;scene.environment=rt.texture}
+ if(xt)return rt;ENVA=[E,tex];if(envRT)envRT.dispose();envRT=rt;scene.environment=rt.texture}
 /* autos: la luz ambiente la pone la luz hemisférica; del mapa de entorno se toma solo una parte de la difusa (los reflejos van
    completos). Sin esto el auto recibía relleno doble y quedaba sobreexpuesto al lado de la pista. En el estudio va entera (1) */
 /* pintura (userData.paint): los colores de equipo están pensados para pantalla, no como reflectancia real. Usados tal cual, al sol

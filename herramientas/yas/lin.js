@@ -1,0 +1,6 @@
+(()=>{__K=[[-7.5,-14,2.2],[6,2,3.6],62];const cv=document.createElement('canvas');cv.width=960;cv.height=540;const g=cv.getContext('2d',{willReadFrequently:true});
+const ve=()=>{__draw=1;const d=__VT.dt;__VT.dt=.001;__vstep();__VT.dt=d;g.drawImage(R.domElement,0,0,960,540);__draw=0;let n=0;for(let x=560;x<900;x+=20){const D=g.getImageData(x,0,1,190).data;let y0=-1;for(let y=2;y<188;y++){const l=D[y*4+1],a=D[(y-2)*4+1],b=D[(y+2)*4+1];if(l-a>28&&l-b>28){y0=y;break}}if(y0>0)n++}return n};
+const L=[];scene.traverse(q=>{if((q.isMesh||q.isLine||q.isSprite||q.isPoints)&&q.visible)L.push(q)});const base=ve();let S=L,pasos=[];
+while(S.length>1){const A=S.slice(0,S.length>>1),B=S.slice(S.length>>1);A.forEach(q=>q.visible=false);const n=ve();A.forEach(q=>q.visible=true);pasos.push([S.length,n]);S=n<base*.5?A:B}
+const q=S[0],b=new THREE.Box3().setFromObject(q);let P=q.parent,pn=[];while(P&&pn.length<4){pn.push(P.name||P.type);P=P.parent}
+return {base,pasos,n:q.name,t:q.type,mt:q.material.type,c:q.material.color&&q.material.color.getHexString(),map:!!q.material.map,tr:q.material.transparent,np:q.geometry.attributes.position.count,bx:[b.min.toArray().map(v=>+v.toFixed(1)),b.max.toArray().map(v=>+v.toFixed(1))],pn}})()

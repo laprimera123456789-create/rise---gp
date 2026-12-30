@@ -27,45 +27,25 @@ function pitPlan({N,ds,px,pz,nx,nz,tx,tz,W,s,n,na,nf,near,wv,b1:lug}){
 /* ---------- texturas ---------- */
 // banda pintada entre el carril rápido y los boxes (0,9 m de ancho; el dibujo se repite cada 24 m). El texto se lee desde el muro
 const PBTX={};function pbTex(k){if(PBTX[k])return PBTX[k];const F='700 ';let t;
- if(k==='banda')t=ctex(64,2048,(g,w,h)=>{const c=['#d8301f','#15171b','#e9ebee'],x=['RISE GP','CÓNDOR','RISE GP'],f=['#fff','#fff','#d8301f'];for(let i=0;i<3;i++){const y0=Math.round(h*i/3),y1=Math.round(h*(i+1)/3);g.fillStyle=c[i];g.fillRect(0,y0,w,y1-y0);g.save();g.translate(w/2,(y0+y1)/2);g.rotate(-Math.PI/2);g.fillStyle=f[i];g.textAlign='center';g.textBaseline='middle';g.font=F+'50px RiseD,sans-serif';if('letterSpacing'in g)g.letterSpacing='14px';g.fillText(x[i],0,3);g.restore()}
+ if(k==='banda')t=ctex(64,2048,(g,w,h)=>{const c=['#c4161a','#15171b','#e9ebee'],x=['RISE GP','CÓNDOR','RISE GP'],f=['#fff','#fff','#c4161a'];for(let i=0;i<3;i++){const y0=Math.round(h*i/3),y1=Math.round(h*(i+1)/3);g.fillStyle=c[i];g.fillRect(0,y0,w,y1-y0);g.save();g.translate(w/2,(y0+y1)/2);g.rotate(-Math.PI/2);g.fillStyle=f[i];g.textAlign='center';g.textBaseline='middle';g.font=F+'50px RiseD,sans-serif';if('letterSpacing'in g)g.letterSpacing='14px';g.fillText(x[i],0,3);g.restore()}
   g.fillStyle='#f4f4f4';g.fillRect(0,0,6,h);g.fillRect(w-6,0,6,h)},true);
  // lona del muro del lado de la pista (1,1 m de alto; se repite cada 18 m)
- else if(k==='lona')t=ctex(1024,64,(g,w,h)=>{g.fillStyle='#17191e';g.fillRect(0,0,w,h);g.fillStyle='#d8301f';g.fillRect(0,h-6,w,6);g.fillRect(w*.5,0,w*.5,h);g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.font=F+'44px RiseD,sans-serif';if('letterSpacing'in g)g.letterSpacing='4px';g.fillText('RISE GP',w*.14,h*.52);g.fillText('CÓNDOR',w*.36,h*.52);g.fillText('RISE GP',w*.64,h*.52);g.fillText('RISE GP',w*.87,h*.52)},true);
+ else if(k==='lona')t=ctex(1024,64,(g,w,h)=>{g.fillStyle='#17191e';g.fillRect(0,0,w,h);g.fillStyle='#c4161a';g.fillRect(0,h-6,w,6);g.fillRect(w*.5,0,w*.5,h);g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.font=F+'44px RiseD,sans-serif';if('letterSpacing'in g)g.letterSpacing='4px';g.fillText('RISE GP',w*.14,h*.52);g.fillText('CÓNDOR',w*.36,h*.52);g.fillText('RISE GP',w*.64,h*.52);g.fillText('RISE GP',w*.87,h*.52)},true);
  return PBTX[k]=t}
 
 /* ---------- lo que se construye con la pista ---------- */
 function pitBuild(o){const{E,zoc,apy,pie,PL,H,mesh,lam,std,strip,vwall,asM,conM,po,core,N,ds,W,RQ,night}=o,s=PL.s,e=W/2,Y=.032,pr=(a,b,y)=>s>0?[[a,y],[b,y]]:[[-b,y],[-a,y]];
  // piso: carril rápido más claro y gastado; zona de trabajo con asfalto más nuevo y oscuro
- const p1=asM(RQ?0x7b7e83:0x8f9399,po(-2,-3)),p2=asM(RQ?0x5d6065:0x74787e,po(-2,-3));strip(pr(e+PBX.wall+.5,e+PBX.l1,Y),p1,core,null,8);strip(pr(e+PBX.l1,PL.fa+.1,Y),p2,core,null,8);
+ const p1=asM(RQ?0x7b7e83:0x8f9399,po(-2,-3)),p2=asM(RQ?0x5d6065:0x74787e,{});strip(pr(e+PBX.wall+.5,e+PBX.l1,Y),p1,core,null,8);/* donde hay boxes el piso es de hormigón (edificio.js): los dos encimados taparían las sombras de contacto */{const bi=i=>(i>N/2?i-N:i)*ds;strip(pr(e+PBX.l1,PL.fa+.1,Y),p2,i=>core(i)&&!(PL.bld&&bi(i)>PL.b0+ds*.5&&bi(i)<PL.b1-ds*1.5),null,8)}
  const wl=lam(0xf0f1f2,po(-3,-5));strip(pr(e+PBX.l0-.06,e+PBX.l0+.06,.04),wl,core);
  {const bt=pbTex('banda').clone();bt.needsUpdate=true;bt.__own=1;if(s>0){bt.center.set(.5,.5);bt.rotation=Math.PI}strip(pr(e+PBX.l1,e+PBX.l2,.04),lam(0xffffff,Object.assign({map:bt},po(-3,-5))),core,null,24)}
  // muro con lona del lado de la pista y, arriba, la reja: tejido fino, postes, caño de arriba y larguero
  {const wo=e+PBX.wall;{const a=[[wo,-.08],[wo,1.1],[wo+.5,1.1],[wo+.5,0]];zoc(s,wo,core);zoc(s,wo+.506,core,-.5);strip(s>0?a:a.map(([x,y])=>[-x,y]).reverse(),conM,core,null,4).castShadow=true}const lt=pbTex('lona'),lm=lam(0xffffff,{map:lt,side:THREE.DoubleSide});vwall(s,wo-.015,.98,lm,core,18*(s>0?-1:1)).castShadow=false;
   // franja de color al pie, del lado de los boxes
-  {const a=[[wo+.506,.44],[wo+.506,.03]],K=[C(0xd8301f),C(0xeceef0),C(0x1b1d21)];strip(s>0?a:a.map(([x,y])=>[-x,y]).reverse(),lam(0xffffff,{vertexColors:true}),core,i=>K[Math.floor(i/3)%3])}
+  {const a=[[wo+.506,.44],[wo+.506,.03]],K=[C(0xc4161a),C(0xeceef0),C(0x1b1d21)];strip(s>0?a:a.map(([x,y])=>[-x,y]).reverse(),lam(0xffffff,{vertexColors:true}),core,i=>K[Math.floor(i/3)%3])}
   pitFence(o,wo+.25)}
  if(!PL.bld)return;
- /* edificio: un módulo por equipo. x a lo largo de la calle, l hacia adentro desde la fachada. Los garages están abiertos e iluminados por dentro */
- const SH=[],IN=[],GL=[],LT=[],DO=[],{c1:C1=0xe6e8eb,c2:C2=0x2b2e34,fr:C3=0xd8301f}=o.tono||{},n=PBX.n,fz=PL.fa-PL.bx;
- for(let j=0;j<n;j++){const c=PL.box[j],q=PL.box[j?j-1:1],O=[c.x+c.nx*fz,c.z+c.nz*fz],kf=clamp(Math.hypot(O[0]-q.x-q.nx*fz,O[1]-q.z-q.nz*fz)/(j>1?PBX.P:PBX.P+PBX.E),1,1.25),yw=Math.atan2(-c.tz,c.tx),x0=j?-9:-14,
-   B=(L,w,h,d,x,y,l,col)=>{const g=new THREE.BoxGeometry(w*kf,h,d);g.rotateY(yw);g.translate(O[0]+c.tx*x*kf+c.nx*l,y,O[1]+c.tz*x*kf+c.nz*l);L.push([g,col])},Q=(w,d,x,l,s,k,y)=>apy(O[0]+c.tx*x*kf+c.nx*l,O[1]+c.tz*x*kf+c.nz*l,yw,w*kf/2,d/2,0,s,k,y),
-   // sombra al pie de una pared, de (x, l) a (x2, l2), hacia (dx, dl)
-   Z=(x,l,x2,l2,dx,dl,y)=>pie(O[0]+c.tx*x*kf+c.nx*l,O[1]+c.tz*x*kf+c.nz*l,O[0]+c.tx*x2*kf+c.nx*l2,O[1]+c.tz*x2*kf+c.nz*l2,c.tx*dx+c.nx*dl,c.tz*dx+c.nz*dl,y),wd=4-x0,xm=(4+x0)/2,Hd=PBX.H,hh=PBX.h,ov=.04;
-  // planta alta maciza con ventanas, cartelera y losa del techo que vuela sobre las puertas
-  B(SH,wd+ov,hh-Hd,12,xm,(hh+Hd)/2,6,C1);B(SH,wd+ov,.36,14.4,xm,hh+.18,5.8,C2);B(SH,wd+ov,.14,.14,xm,hh-.32,-.06,C3);B(SH,wd-.3,.86,.1,xm,3.88,-.05,0x23262c);B(GL,wd-.7,1.35,.06,xm,5.55,-.03,0x223040);for(let i=0;i<=Math.round(wd/2.6);i++)B(SH,.09,1.45,.1,x0+.35+i*(wd-.7)/Math.round(wd/2.6),5.55,-.04,C1);
-  // pilares entre puertas y fondo macizo de la planta baja
-  for(const[a,b]of[[-9,-8.7],[-4.96,-4.37],[-.63,-.04],[3.7,4]])B(SH,b-a,Hd,.5,(a+b)/2,Hd/2,.19,C1);for(const[a,b]of[[-9,-8.7],[-4.96,-4.37],[-.63,-.04],[3.7,4]]){const e=j===0&&b===4?-.12:j===n-1&&a===-9?.12:0;Q(b-a-2*Math.abs(e),.5,(a+b)/2+e,.19,.24,.65,Y)}B(SH,13+ov,Hd+.1,6.3,-2.5,Hd/2-.05,8.85,C1);
-  for(const x of j===0?[-14,4]:j===n-1?[-9]:[])B(SH,.2,Hd+.1,12,x+(x===4?-.08:.08),Hd/2-.05,6,C1),Z(x,.1,x,12,x===4?.8:x===-9?-.8:0,0,-.06);if(!j){Z(-9.13,0,-9.13,12,-.5,0,.036);Z(-13.82,0,-13.82,12,.5,0,.036);B(SH,.16,Hd,12,-9.05,Hd/2,6,C1);B(SH,5,.13,12.6,-11.5,-.03,6.2,0x8d9197)}
-  // medianeras de las dos puntas: cerramiento con juntas y una banda de ventilación, en vez de una pared lisa
-  for(const x of j===0?[4.05]:j===n-1?[-9.05]:[]){const P=l=>[O[0]+c.tx*x*kf+c.nx*l,O[1]+c.tz*x*kf+c.nz*l],a=P(.06),b=P(11.97),v=y=>y+3.68;DO.push(panoG([[a[0],0,a[1]],[b[0],0,b[1]],[b[0],hh-.02,b[1]],[a[0],hh-.02,a[1]]],[[0,v(0)],[12,v(0)],[12,v(hh)],[0,v(hh)]]))}
-  // interior: piso claro, paredes y luces de techo (material sin luz: se ve igual de día y de noche)
-  B(IN,13,.02,5.7,-2.5,.03,2.85,0xa9adb2);B(IN,13,Hd,.06,-2.5,Hd/2,5.66,0x3c4047);Z(-8.9,5.63,3.9,5.63,0,-.5,.04);Z(-8.89,.44,-8.89,5.63,.42,0,.04);Z(3.89,.44,3.89,5.63,-.42,0,.04);for(const x of[-8.92,3.92])B(IN,.06,Hd,5.4,x,Hd/2,3,0x8f949b);B(IN,13,.04,5.6,-2.5,Hd-.02,2.9,0x6d7178);
-  for(const x of[-6.83,-2.5,1.83])for(const l of[1.3,3.5])B(LT,3,.05,.16,x,Hd-.06,l,0xffffff);
-  // segundo piso retirado, con terraza adelante (ahí va el podio)
-  if(j>1&&j<n-2){B(SH,13+ov,3.9,8,-2.5,hh+2.3,7.4,0xdadde1);B(GL,12.7,2.5,.06,-2.5,hh+2.35,3.38,0x223040);B(SH,13+ov,.26,9.6,-2.5,hh+4.38,7,C2)}}
- // con pendiente, el edificio entero acompaña a la calle: cada punto sube o baja con el piso que tiene debajo (las paredes siguen a plomo)
- if(E!==relCero)for(const L of[SH,IN,LT,GL,DO.map(g=>[g])])for(const[g]of L){const p=g.attributes.position;for(let i=0;i<p.count;i++)p.setY(i,p.getY(i)+E(p.getX(i),p.getZ(i)))}
- mesh(merge(SH),lam(0xffffff,{vertexColors:true}),true,true);if(DO.length)mesh(mergeGeos(DO),lam(C1,{map:texDorso,side:THREE.DoubleSide}),false,true);mesh(merge(IN),new THREE.MeshBasicMaterial({vertexColors:true,color:C(night?0xf2f2f2:0xc4c4c4)}),false,false);mesh(merge(LT),new THREE.MeshBasicMaterial({color:0xffffff}),false,false);mesh(merge(GL),std(0xffffff,.16,.55,{vertexColors:true}),false,false)}
+ edArma(o)}// el edificio y el piso de los boxes: edificio.js
 // caño entre dos puntos
 function pbRod(a,b,r,n=8,open=false){const d=new THREE.Vector3().subVectors(b,a),l=d.length(),g=new THREE.CylinderGeometry(r,r,l,n,1,open);g.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),d.multiplyScalar(1/l))));g.translate((a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2);return g}
 // reja del muro de boxes: se ve el tejido de cerca y un gris parejo de lejos

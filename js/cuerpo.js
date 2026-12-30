@@ -172,7 +172,7 @@ vec3 cueT(){return cueY(cueR(cueP())+2.*(cqr.w*cqd.xyz-cqd.w*cqr.xyz+cross(cqr.x
 vec3 cueN(){return cueY(cueR(cueO()));}
 `,NV='cueS();\n#define normal cueN()\n#include <beginnormal_vertex>\n#undef normal',PV='#define position cueT()\n#include <begin_vertex>\n#undef position\n#ifdef CUEV\nif(cueH())transformed=vec3(0.,-60.,0.);\n#endif\n';
  // tex/cara.jpg: cuatro caras (pieles, cejas y pestañas de MakeHuman, CC0) en casillas de 512. R = luz de la piel (o de cada hebra, donde el pelo es tupido), G = tono, B = pelo (más de medio: cejas, pestañas y cabeza; menos: dónde crece la barba)
- const PALC=[0xffffff,0x1c1d21,0x17181b,0x1b1c20,0xffffff,0x07080a,0x131417,0xb9bcc2,0xffffff,0x1d1f25,0xffffff,0xffffff,0x15161a,0x0e0f12,0xe9e6e0],PALR=[.86,.82,.6,.95,.32,.1,.6,.75,.62,.9,.8,.85,.5,.7,.3];
+ const PALC=[0xffffff,0x1c1d21,0x17181b,0x1b1c20,0xffffff,0x07080a,0x131417,0xb9bcc2,0xffffff,0x1d1f25,0xffffff,0xffffff,0x15161a,0x0e0f12,0xe9e6e0],PALR=[.86,.82,.6,.95,.16,.1,.6,.75,.62,.9,.8,.85,.5,.7,.3];
  // buzo, guante, bota, balaclava, casco, visor, partes negras, suela y cordones; sin casco: piel, pantalón, pelo, gorra, auriculares, cinturón y vivos, ojos
  // material de la figura completa. o: {tex,b (huesos por vértice),lam (sombreado simple para lejos),glove (color), team (guantes en el color claro del equipo) o civ (gente sin casco: piel y pelo de cada uno, gorra y auriculares opcionales)}
  const CARAF=`if(vC0.a<-.5){vec3 h=texture2D(uCara,vUv).rgb;float l=h.r*h.r*2.,t=(h.g-.35)/1.1;vec3 q=l*exp(t*vec3(.954,-.298,.031)),c;
@@ -190,6 +190,7 @@ diffuseColor.rgb=c*vRA.y;}else `;
    sh.vertexShader=DQV+'attribute vec3 iC,iD;uniform vec3 uPal[15];uniform float uPr[15];varying vec4 vC0;varying vec3 vC1,vP0,vP1;varying vec2 vRA;\n'+sh.vertexShader.replace('#include <beginnormal_vertex>',NV).replace('#include <begin_vertex>',`{int k=int(aX.x+.5);vRA=vec2(uPr[k],aX.y);vC0=vec4(iC,k==0?1.:k==9?.5:0.);vC1=k==0?iD:k==4?mix(vec3(.82),iC,iB.z):uPal[k];vec3 lw=vec3(.2126,.7152,.0722),W=vec3(.8),K=vec3(.006);
 #ifdef CUET
 if(k==1)vC1=dot(iD,lw)>.16?iD:dot(iC,lw)>.16?iC:vec3(.72);
+if(k==0&&dot(iC,lw)<.1)vC1=mix(vec3(.030,.031,.034),iD,smoothstep(1.395,1.41,position.y));/* tela oscura: el color del equipo va solo en los hombros */
 #endif
 #ifdef CUEV
 float sd=fract(iB.w),s1=fract(sd*5.17),s2=fract(sd*11.3);
