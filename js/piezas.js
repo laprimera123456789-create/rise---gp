@@ -94,7 +94,7 @@ function pzaEntera(o){o.children.forEach((c,i)=>{c.visible=i===0});return o}
 function pzaFalta(a,b){const t=[];for(const[g,f]of[['L',pzL],['R',pzD]]){const x=f(a),y=f(b);if(x<1&&y===1)t.push(g+'e');else if(x<2&&y>1)t.push(x?g+'i':g)}if(a<9&&b>8)t.push('C');if(a<10&&b>9)t.push('N');return t}
 // una vez por cuadro y por auto: lo que se ve sale de los daños, así en la repetición y en una carrera retomada coincide solo
 function pzaVista(k){const m=k.m,D=k.dm||DM0,rp=state==='replay'&&!PZA.mu;if(m.T.type==='kart'){pzaKart(k,m,D,rp);return}const n=m.nose;
- if(n){const a=m.pzE|0,e=k.ala|0;if(e!==a){if(rp)pzaTira(k,pzaFalta(a,e));pzaPon(m,e)}/* lo que queda se vence hacia el lado que todavía pesa */n.visible=e<10;n.position.set(0,.22,m.T.noseZ);n.rotation.set(0,0,e<9?((pzL(e)>1)-(pzD(e)>1))*.02:0)}
+ if(n){const a=m.pzE|0,e=k.ala|0;if(e!==a){if(rp)pzaTira(k,pzaFalta(a,e));pzaPon(m,e);smbRota(m,e)}/* lo que queda se vence hacia el lado que todavía pesa */n.visible=e<10;n.position.set(0,.22,m.T.noseZ);n.rotation.set(0,0,e<9?((pzL(e)>1)-(pzD(e)>1))*.02:0)}
  if(m.flap){const r=D.rw>=.6;if(r!==!!m.pzA){if(r&&rp)pzaTira(k,['A']);m.pzA=r}m.flap.visible=!r;m.flap.rotation.z=D.rw>=.3?.1:0}}
 function pzaKart(k,m,D,rp){const f=Math.max(D.fl,D.fr),v={L:Math.max(D.rl,D.fl*.6),R:Math.max(D.rr,D.fr*.6)},on=f>=.2||v.L>=.3||v.R>=.3;let K=m.pzK;if(!on){if(K&&K.on){K.on=false;K.g.visible=false;for(const o of K.o)o.visible=true;K.e=0}return}
  if(!K){const Z=pzaArma(m.T);if(!Z.r)return;K=m.pzK={on:false,e:0,g:new THREE.Group(),o:m.b.children.filter(o=>Z.k.includes(o.name)&&o.geometry===m.T.stat[o.name]),q:{}};pzMallas(Z.r,K.g,m,K.o);

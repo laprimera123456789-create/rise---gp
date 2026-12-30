@@ -349,7 +349,7 @@ R.domElement.addEventListener('webglcontextrestored',()=>{GLLOST=false;try{if(ty
  try{if(typeof STU!=='undefined'&&STU.sc&&typeof stuEnvMap==='function'){STU.env=stuEnvMap();STU.sc.environment=STU.env.texture}}catch(e){}
  try{if(typeof hgVuelve==='function')hgVuelve()}catch(e){}
  // la pista se rearma entera: es lo único que garantiza materiales sanos en todos los navegadores
- try{if(typeof trk!=='undefined'&&trk&&!SIM){const vis=trk.lineMesh?trk.lineMesh.visible:false;buildTrack(trk.ti,trk.tod);if(player){paintLine(player.st);trk.lineMesh.visible=vis}for(const k in FOOT)if(FOOT[k]._ao)FOOT[k]._ao=0;if(player)smbPone(player.m)}}catch(e){console.warn('gl restore',e)}},false);
+ try{if(typeof trk!=='undefined'&&trk&&!SIM){const vis=trk.lineMesh?trk.lineMesh.visible:false;buildTrack(trk.ti,trk.tod);if(player){paintLine(player.st);trk.lineMesh.visible=vis}for(const k in FOOT)if(FOOT[k]._ao)FOOT[k]._ao=FOOT[k]._var=0;if(player)smbPone(player.m)}}catch(e){console.warn('gl restore',e)}},false);
 R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.08;
 R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
 // sombras del sol: dejan pasar un 25 % de la luz directa. Con solo el cielo de relleno quedaban casi negras en el piso; en un día

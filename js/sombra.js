@@ -125,11 +125,11 @@ function smbVert(o,i,v){const a=o.geometry.attributes,p=a.position;v.set(p.getX(
  return t?v.copy(_svB).multiplyScalar(1/t).applyMatrix4(o.bindMatrixInverse):v}
 // junta todo lo que proyecta sombra, en el sistema del auto y con las ruedas derechas. paso > 0: une los vértices de cada cubito de ese lado (sombra de lejos o difusa)
 function smbMalla(m,paso=0){const e0=m.pzE|0;if(e0)pzaPon(m,0);/* la silueta es la del auto entero; lo que se rompió lo apaga smbEst */const g=m.g,b=m.b,rs=[b.rotation.x,b.rotation.z,b.position.y,m.fw[0].pv.rotation.y,m.fw[1].pv.rotation.y];b.rotation.x=b.rotation.z=b.position.y=m.fw[0].pv.rotation.y=m.fw[1].pv.rotation.y=0;g.updateMatrixWorld(true);_svI.copy(g.matrixWorld).invert();
- const P=[],A=[],I=[],M=new THREE.Matrix4(),v=new THREE.Vector3(),ra=[m.fw[0].pv,m.fw[1].pv,m.rw,m.nose];
+ const P=[],A=[],I=[],M=new THREE.Matrix4(),v=new THREE.Vector3(),ra=[m.fw[0].pv,m.fw[1].pv,m.rw,m.nose];let xc=0;if(m.nose)for(const k in m.T.nose){const q=m.T.nose[k];q.boundingBox||q.computeBoundingBox();xc=Math.max(xc,q.boundingBox.max.x*.43)}
  g.traverse(o=>{if(!o.isMesh||!o.geometry||!o.castShadow||o.userData.blob||o.name==='foot'||paso&&o.isSkinnedMesh&&m.T.type!=='kart')return;for(let a=o;a&&a!==g;a=a.parent)if(!a.visible&&!ra.includes(a))return;let t=0;for(let a=o;a&&a!==g;a=a.parent){const j=ra.indexOf(a);if(j>=0&&a){t=j+1;break}}
   const pa=o.geometry.attributes.position;if(!pa)return;M.multiplyMatrices(_svI,o.matrixWorld);const n0=P.length/3,n=pa.count;
-  // la trompa va triángulo por triángulo: 4 el cono, 5 la punta izquierda del alerón y 6 la derecha
-  if(t===4){const ix=o.geometry.index,q=ix?ix.count:n;for(let i=0;i<q;i+=3){let x=0;const w=[];for(let j=0;j<3;j++){smbVert(o,ix?ix.getX(i+j):i+j,v).applyMatrix4(M);w.push(v.x,v.y,v.z);x+=v.x/3}P.push(...w);const a=x>.2?5:x<-.2?6:4;A.push(a,a,a);I.push(n0+i,n0+i+1,n0+i+2)}return}
+  // la trompa va triángulo por triángulo: 4 el cono, 7 el ala pegada al cono, 5 la mitad izquierda del alerón y 6 la derecha
+  if(t===4){const ix=o.geometry.index,q=ix?ix.count:n;for(let i=0;i<q;i+=3){let x=0;const w=[];for(let j=0;j<3;j++){smbVert(o,ix?ix.getX(i+j):i+j,v).applyMatrix4(M);w.push(v.x,v.y,v.z);x+=v.x/3}P.push(...w);const a=Math.abs(x)<.2?4:Math.abs(x)<xc?7:x>0?5:6;A.push(a,a,a);I.push(n0+i,n0+i+1,n0+i+2)}return}
   for(let i=0;i<n;i++){smbVert(o,i,v).applyMatrix4(M);P.push(v.x,v.y,v.z);A.push(t)}
   const ix=o.geometry.index;if(ix)for(let i=0;i<ix.count;i++)I.push(n0+ix.array[i]);else for(let i=0;i<n;i++)I.push(n0+i)});
  [b.rotation.x,b.rotation.z,b.position.y,m.fw[0].pv.rotation.y,m.fw[1].pv.rotation.y]=rs;if(e0)pzaPon(m,e0);g.updateMatrixWorld(true);
@@ -145,7 +145,9 @@ bool smbHay(){int t=int(aP+.5);return t==0||((int(iP.w+.5)>>(t-1))&1)==1;}
 const smbGeo=q=>{const g=new THREE.InstancedBufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(q.p,3));g.setAttribute('aP',new THREE.BufferAttribute(q.a,1));g.setIndex(new THREE.BufferAttribute(q.i,1));return g},
  smbIns=(g,k,n,z)=>{const a=new THREE.InstancedBufferAttribute(new Float32Array(n*z),z);a.setUsage(THREE.DynamicDrawUsage);g.setAttribute(k,a);return a},
  smbPiv=m=>{const a=m.fw[0].pv.position,b=m.fw[1].pv.position;return new THREE.Vector4(a.x,a.z,b.x,b.z)},
- smbEst=(k,a,i)=>{const m=k.m;a[i]=m.fw[0].pv.rotation.y;a[i+1]=m.fw[1].pv.rotation.y;a[i+2]=k.bY||0;a[i+3]=(m.fw[0].pv.visible?1:0)+(m.fw[1].pv.visible?2:0)+(m.rw.visible?4:0)+(!m.nose?56:m.nose.visible?[56,40,24,8,0][m.pzE|0]:0)};
+ smbEst=(k,a,i)=>{const m=k.m;a[i]=m.fw[0].pv.rotation.y;a[i+1]=m.fw[1].pv.rotation.y;a[i+2]=k.bY||0;a[i+3]=(m.fw[0].pv.visible?1:0)+(m.fw[1].pv.visible?2:0)+(m.rw.visible?4:0)+(!m.nose?120:m.nose.visible?smbAla(m.pzE|0):0)},
+ // qué queda de la trompa y del alerón, según lo que se rompió (piezas.js)
+ smbAla=e=>e>9?0:e>8?8:72+(pzL(e)<2?16:0)+(pzD(e)<2?32:0);
 // los rivales que entran en la caja de cerca se dibujan todos juntos, con una sola malla
 function smbRiv(){const r=SMB.riv,a=r.instanceMatrix.array,e=r.geometry.attributes.iP;let n=0;for(const k of karts){if(k===player||!k.sN||!k.m||!k.m.g.visible||n>=r.userData.max)continue;k.m.g.matrixWorld.toArray(a,n*16);smbEst(k,e.array,n*4);e.array[n*4+2]=0;n++}r.count=n;if(n){r.instanceMatrix.needsUpdate=true;e.needsUpdate=true}return n}
 /* ---- PISO: cada sombra se dibuja aplastada contra el asfalto en un casillero de una lámina, desde varios puntos de la luz a la vez: nace nítida donde apoya
@@ -163,8 +165,8 @@ function smbDib(rt,e){const t=R.getRenderTarget(),a=R.getClearAlpha(),c=R.autoCl
 // siluetas de la categoría: q la fina (oclusión del piso; cubitos de 5 cm, 3 en karts), c la de los autos cercanos, l la de lejos; b el contorno que ocupa
 function smbSil(m){const c=SMB.sil[m.ci];if(c)return c;const kt=m.T.type==='kart',rv=karts.find(k=>k!==player&&k.m&&k.m.ci===m.ci),q=smbMalla(m,kt?.03:.05),b=[9,-9,9,-9,0];for(let i=0;i<q.p.length;i+=3){b[0]=Math.min(b[0],q.p[i]);b[1]=Math.max(b[1],q.p[i]);b[2]=Math.min(b[2],q.p[i+2]);b[3]=Math.max(b[3],q.p[i+2]);b[4]=Math.max(b[4],q.p[i+1])}return SMB.sil[m.ci]={q,b,v:smbPiv(m),c:smbMalla(m,kt?.05:.065),l:smbMalla(rv?rv.m:m,kt?.09:.12)}}
 // oclusión bajo el auto: 127 direcciones repartidas por el cielo según cuánta luz mandan al piso
-function smbPie(m,sz){const S0=smbSil(m),N=127,g=smbGeo(S0.q),L=smbIns(g,'iL',N,4),r=smbIns(g,'iR',N,4),p=smbIns(g,'iP',N,4),z=smbIns(g,'iZ',N,2),rt=new THREE.WebGLRenderTarget(256,512,{format:THREE.RedFormat,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,generateMipmaps:false,stencilBuffer:false});
- for(let i=0;i<N;i++){const q=Math.sqrt((i+.5)/N),f=i*2.39996;L.setXYZW(i,q*Math.cos(f),Math.sqrt(1-q*q),q*Math.sin(f),0);r.setXYZW(i,2/sz[0],-2/sz[1],0,0);p.setXYZW(i,0,0,0,15);z.setXY(i,.98-1.9*i/N,2/255)}g.instanceCount=N;
+function smbPie(m,sz,est=127,N=127){const S0=smbSil(m),g=smbGeo(S0.q),L=smbIns(g,'iL',N,4),r=smbIns(g,'iR',N,4),p=smbIns(g,'iP',N,4),z=smbIns(g,'iZ',N,2),rt=new THREE.WebGLRenderTarget(256,512,{format:THREE.RedFormat,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,generateMipmaps:false,stencilBuffer:false});
+ for(let i=0;i<N;i++){const q=Math.sqrt((i+.5)/N),f=i*2.39996;L.setXYZW(i,q*Math.cos(f),Math.sqrt(1-q*q),q*Math.sin(f),0);r.setXYZW(i,2/sz[0],-2/sz[1],0,0);p.setXYZW(i,0,0,0,est);z.setXY(i,.98-1.9*i/N,Math.round(254/N)/255)}g.instanceCount=N;
  const e=new THREE.Scene(),o=smbProy(g,S0.v);e.add(o);smbDib(rt,e);g.dispose();o.material.dispose();return rt}
 // lo que se ve en la pista: un rectángulo por sombra, con las cuatro puntas ya puestas en el mundo
 function smbPiso(){const P={rt:new THREE.WebGLRenderTarget(SMBL,SMBL,{format:THREE.RedFormat,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,generateMipmaps:false,stencilBuffer:false})},g=new THREE.BufferGeometry(),A=(k,z)=>{const a=new THREE.BufferAttribute(new Float32Array(SMBQ*4*z),z);a.setUsage(THREE.DynamicDrawUsage);g.setAttribute(k,a);return a};
@@ -212,4 +214,7 @@ function smbFoot(m,sz){if(!SMB.ok)return;m.color.setRGB(0,0,0);const f=function(
   s.vertexShader='varying vec3 vFw;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvFw=(modelMatrix*vec4(transformed,1.)).xyz;');
   s.fragmentShader='varying vec3 vFw;uniform float uG,uCi;uniform sampler2D uSom;uniform vec4 uSomB,uSomH;\n'+SMBG+s.fragmentShader.replace('#include <map_fragment>',`{vec2 e=min(vUv,1.-vUv);float ao=min(1.,texture2D(map,vUv).r*1.02)*smoothstep(0.,.14,min(e.x,e.y*1.6)),s=uShP.x>.5&&uShP.x<1.99?min(mix(shCe(vFw),1.,max(0.,uShP.x-1.)),shLe(vFw)):1.;if(uSomH.w>.5)s*=1.-texture2D(uSom,(vFw.xz-uSomB.xy)*uSomB.zw).b;float f=mix(uCi,1.,smoothstep(.55,.97,ao)),D=1.-f,l=${(1-SHK).toFixed(2)}*D,r=((f+l)*(1.-ao)+(D-l)*s)/(f+l+(D-l)*s);diffuseColor.a*=1.-pow(max(r,0.),uG);}`)};
  m.onBeforeCompile=f;m.customProgramCacheKey=()=>'smbfoot'}
+/* la mancha bajo el auto cuando le falta media ala, el alerón o la trompa: una por estado, la primera vez que hace falta */
+function smbRota(m,e){const f=m.g.getObjectByName('foot');if(!f)return;const b=f.userData.b0||(f.userData.b0=f.material),q=e>8?e:(pzL(e)>1?1:0)+(pzD(e)>1?2:0);if(!q||!b._ao||b._ao===1||typeof SIM!=='undefined'&&SIM){f.material=b;return}
+ const V=b._var||(b._var={});if(!V[q])try{const v=b.clone();v.onBeforeCompile=b.onBeforeCompile;v.customProgramCacheKey=b.customProgramCacheKey;v._ao=smbPie(m,b.userData.sz,7+smbAla(e),64);v.map=v._ao.texture;V[q]=v}catch(x){V[q]=b}f.material=V[q]}
 function smbPone(m){if(!SMB.ok||typeof SIM!=='undefined'&&SIM)return;const f=m.g.getObjectByName('foot');if(!f||f.material._ao)return;const c=f.material,t=c.map;try{const rt=smbPie(m,c.userData.sz);c._ao=rt;c.map=rt.texture;if(t)t.dispose()}catch(e){c._ao=1;c.onBeforeCompile=THREE.Material.prototype.onBeforeCompile;delete c.customProgramCacheKey;c.opacity=.8;c.needsUpdate=true;if(window.errNote)errNote(e,'sombra')}}
