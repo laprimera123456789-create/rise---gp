@@ -1,0 +1,13 @@
+// rueda rota que arrastra y goma contra goma: node arr.js CASO CI TI Q SALIDA cada n "x,y,z,fov" [tod]
+const { boot, race, lock, shot } = require('../cuerpo/pit.js');const [caso='arrastra',ci='7',ti='4',q='1',sal='w',cada='.067',n='9',cm='3.4,1.0,-3.4,48',tod='1']=process.argv.slice(2);
+(async () => { const { b, p } = await boot({ w: 986, h: 452, azar: 1 });await race(p,{q:+q,ti:+ti,ci:+ci,cfg:{tod:+tod,laps:5}});await p.evaluate(()=>{fpsLow=9;AUTOP=true;S.set.cam=1;player.nm='ROMERO';player.ai=player.ai||{off:0,tOff:0,skill:.96}});await lock(p);
+ await p.evaluate(([caso,cm])=>{state='race';const A=player,B=karts.find(k=>k!==A&&!k.dnf),N=trk.N;let best=0,ini=0,c=0;for(let j=0;j<N*2;j++){if(Math.abs(trk.k[j%N])<.0012){c++;if(c>best){best=c;ini=j-c+1}}else c=0}let i0=(ini+Math.round(best*.25))%N;
+  const pon=(k,i,dl,v,h=0)=>{golpeCero(k);dmReset(k);k.tro=k.tv=null;i=(i+N)%N;k.idx=i;k.h=k.h0=Math.atan2(trk.tx[i],trk.tz[i])+h;k.x=k.x0=trk.px[i]+trk.nx[i]*dl;k.z=k.z0=trk.pz[i]+trk.nz[i]*dl;k.d=dl;k.vf=v;k.vx=Math.sin(k.h)*v;k.vz=Math.cos(k.h)*v;k.steer=0;k.wy=0;k.off=false;k.ghost=0;k.dnf=false;k.stk=0;k.prog=i+N*Math.max(1,k.lap||1)};
+  for(const k of karts)if(k!==A&&k!==B)pon(k,i0+Math.round(N/2)+karts.indexOf(k)*9,karts.indexOf(k)%2?2.5:-2.5,30);const kt=A.T.type==='kart',V=kt?26:58;
+  if(caso==='arrastra'){pon(A,i0,0,V*.8);pon(B,i0+90,3,V);A.dm.fl=.97;A.dm.rl=.4;dmFx(A)}
+  if(caso==='goma'){pon(A,i0,0,V);pon(B,i0,-A.T.width*.99,V);const B0=B;aiInput=(f=>k=>k===A?{steer:-.10,thr:.8,brk:0}:k===B0?{steer:.10,thr:.8,brk:0}:f(k))(aiInput)}
+  if(caso==='ladeado'){pon(A,i0,0,V);pon(B,i0,-A.T.width*1.25,V);const a=Math.atan2(trk.tx[i0],trk.tz[i0]);B.vx+=trk.nx[i0]*9;B.vz+=trk.nz[i0]*9}
+  const C=cm.split(',').map(Number),k=A;window.__cam=()=>{const s=Math.sin(k.h),c=Math.cos(k.h);cam.up.set(0,1,0);cam.position.set(k.x+c*C[0]+s*C[2],(k.y||0)+C[1],k.z-s*C[0]+c*C[2]);const f=caso==='arrastra'?1:.2;cam.lookAt(k.x+s*f+c*.5,(k.y||0)+.3,k.z+c*f-s*.5);cam.fov=C[3];cam.updateProjectionMatrix();cam.updateMatrixWorld(true)};__hide(true)},[caso,cm]);
+ await p.evaluate(()=>{for(let i=0;i<4;i++)__vstep(1)});const T=[];
+ for(let i=0;i<+n;i++){const f=`/tmp/claude-0/s/622943549152/scratchpad/k7/piezas/st/${sal}_${String(i).padStart(2,'0')}.jpg`;await p.evaluate(n=>__vstep(n),Math.max(1,Math.round(+cada*30)));await shot(p,f);T.push(await p.evaluate(()=>[+raceT.toFixed(2),Math.round(player.vf*3.6),'dm',Object.values(player.dm).map(x=>+x.toFixed(2)).join('/'),'chi',typeof CHI!=='undefined'&&CHI.n||0].join(' ')))}
+ console.log(T.join('\n'));console.log('ERR',p.errs.length,p.errs.slice(0,2).join(' ').slice(0,500));await b.close()})().catch(e=>{console.log('F',e.message.slice(0,700));process.exit(1)});

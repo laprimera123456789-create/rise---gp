@@ -1,0 +1,3 @@
+(()=>{const m=player.m,r=[];const pa=o=>{let s=[],p=o;while(p){s.push(p===m.g?'G':p===m.b?'B':p===m.rw?'RW':(p.name||p.type));p=p.parent}return s.join('<')};
+ for(const k of Object.keys(m)){const o=m[k];if(!o||typeof o!=='object')continue;if(o.isObject3D)r.push(k+': '+pa(o)+' y='+o.position.y.toFixed(3));else if(Array.isArray(o)&&o[0]&&(o[0].isObject3D||o[0].pv))r.push(k+'[]: '+pa(o[0].pv||o[0])+' y='+(o[0].pv||o[0]).position.y.toFixed(3))}
+ return JSON.stringify({r,hijosG:m.g.children.map(c=>(c===m.b?'B':c===m.rw?'RW':c.name||c.type)+':'+c.children.length),rw:m.rw.children.map(c=>(c.name||c.type)+' '+c.position.toArray().map(x=>+x.toFixed(2)).join(',')),usosGp:0})})()

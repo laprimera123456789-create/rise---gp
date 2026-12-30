@@ -1,0 +1,5 @@
+// deja correr al auto con la IA y se detiene en el momento de mayor carga lateral / frenada dentro de los próximos SEG segundos; devuelve los valores
+window.__busca=(que,seg)=>{const c0=window.__cam,f0=window.__form;window.__cam=null;window.__form=null;__draw=0;AUTOP=true;player.ai=player.ai||{off:0,tOff:0,skill:.97};const dt0=__VT.dt;__VT.dt=1000/60;let n=0,mejor=0,ult=0;const L=[];
+ for(let i=0;i<60*seg;i++){__vstep();const k=player,v=que==='lat'?Math.abs(k.aY||0):que==='fre'?-(k.aX||0):que==='ace'?(k.aX||0)*(k.vf>12?1:0):k.kerb?99:0;L.push(v);if(v>window.__um){if(++n>10)break}else n=0}
+ __VT.dt=dt0;return{t:L.length/60,v:+(player.vf*3.6).toFixed(0),aX:+(player.aX||0).toFixed(1),aY:+(player.aY||0).toFixed(1),idx:player.idx,rol:+(player.m.b.rotation.z*57.3).toFixed(2),cab:+(player.m.b.rotation.x*57.3).toFixed(2),y:+(player.m.b.position.y*100).toFixed(2),ru:[...player.m.fw.map(f=>+((f.pv.position.y-player.m.T.fr)*1000).toFixed(1)),...(player.m.ru?[2,3].map(i=>+(player.m.ru[i].w.position.y*1000).toFixed(1)):[])],dir:+(player.m.fw[0].pv.rotation.y*57.3).toFixed(1),desl:+((player.gaI??player.ga)*57.3).toFixed(1)}};
+S.set.cam=window.__c??0;raceCamT=5;'ok'

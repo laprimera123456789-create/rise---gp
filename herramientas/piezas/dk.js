@@ -1,0 +1,3 @@
+const { boot, race, lock } = require('../cuerpo/pit.js');
+(async () => { const { b, p } = await boot({ w: 640, h: 300, azar: 1 });await race(p,{q:2,ti:0,ci:2,cfg:{tod:1,laps:5}});await lock(p);
+ console.log(JSON.stringify(await p.evaluate(()=>{__draw=0;state='race';const k=player,o={on:dmOn(),fin:k.fin,dnf:k.dnf,pit:k.pitPh,gh:k.ghost,SIM,rc:RC.dmg,len:k.T.len,w:k.T.width};k.ghost=0;dmHit(k,.4,k.T.len*.46,24,0,1);o.dm={...k.dm};o.P=PZA.P.length;o.dnf2=k.dnf;return o})));console.log('ERR',p.errs.length,p.errs.slice(0,2).join(' ').slice(0,400));await b.close()})().catch(e=>{console.log('F',e.message.slice(0,500));process.exit(1)});

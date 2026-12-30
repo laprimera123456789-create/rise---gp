@@ -1,0 +1,1 @@
+function topeAsf(sh){}

@@ -1,0 +1,5 @@
+const { boot } = require('../cuerpo/pit.js'); (async () => { const [OUT, id, wh] = process.argv.slice(2), [w, h] = wh.split('x').map(Number); const { b, p } = await boot({ w, h, dsf: 2, port: 8772 });
+  if (id === 'en') { await p.evaluate(() => { S.set.lang = 'en'; save() }); await p.reload(); await p.waitForFunction(() => window.__apex && __apex.state === 'menu', null, { timeout: 60000 }) }
+  await p.evaluate(() => __apex.openSettings()); await p.waitForFunction(() => thrN === 0 && cur === 'settings', null, { timeout: 20000 }); await p.waitForTimeout(900);
+  const r = await p.evaluate(() => { const a = [...document.querySelectorAll('#settings .it')]; const it = a.find(e => /comisarios|stewards/i.test(e.textContent)); if (!it) return 'sin opción: ' + a.map(e => e.textContent.slice(0, 18)).join(' · '); it.scrollIntoView({ block: 'center' }); it.click(); return it.textContent }); await p.waitForTimeout(700); await p.screenshot({ path: OUT, type: 'jpeg', quality: 88 });
+  console.log(OUT, r, await p.evaluate(() => S.set.com), 'ERR', p.errs.length, p.errs[0] || ''); await b.close() })().catch(e => { console.log('F', e.message.slice(0, 500)); process.exit(1) });

@@ -1,0 +1,2 @@
+const { boot } = require('../cuerpo/pit.js');const fs=require('fs'),V=process.env.V,ruta={};if(V)for(const f of fs.readdirSync(__dirname+'/v/'+V))ruta['**/js/'+f]=__dirname+'/v/'+V+'/'+f;
+(async()=>{const{b,p}=await boot({w:480,h:270,azar:1,ruta:V?ruta:undefined});console.log(V||'base',await p.evaluate(()=>[aiInput.toString().length,golpe.toString().length,chqCruz.toString().length]));await b.close()})();

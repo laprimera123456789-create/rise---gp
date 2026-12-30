@@ -1,0 +1,5 @@
+// placa.js : qué placa usa el navegador y cuánto tarda en arrancar una carrera en Ultra
+const { boot, race } = require('../cuerpo/pit.js');
+(async()=>{const T=Date.now(),{b,p}=await boot({w:1280,h:587,azar:1});const t1=Date.now()-T;const g=await p.evaluate(()=>{const c=R.getContext(),x=c.getExtension('WEBGL_debug_renderer_info');return [x?c.getParameter(x.UNMASKED_RENDERER_WEBGL):'?',R.capabilities.isWebGL2,c.getParameter(c.MAX_TEXTURE_SIZE)]});await race(p,{q:0,ti:11,ci:7,cfg:{tod:1,clima:0,laps:5}});const t2=Date.now()-T;
+ const r=await p.evaluate(()=>new Promise(ok=>{fpsLow=9;state='race';__auto();const L=[];let a=performance.now(),n=0;const f=()=>{const t=performance.now();L.push(t-a);a=t;if(++n<360)requestAnimationFrame(f);else{L.splice(0,60);L.sort((x,y)=>x-y);ok({med:+L[L.length>>1].toFixed(1),p95:+L[L.length*.95|0].toFixed(1),max:+L[L.length-1].toFixed(1),dc:R.info.render.calls})}};requestAnimationFrame(f)}));
+ console.log(JSON.stringify(g),'arranque',t1,'ms carrera',t2,'ms',JSON.stringify(r),'ERR',p.errs.length,p.errs.slice(0,2).join(' ').slice(0,500));await b.close()})().catch(e=>{console.log('F',e.message.slice(0,900));process.exit(1)});

@@ -1,0 +1,7 @@
+const { boot, race, lock } = require('../cuerpo/pit.js');const [ti,ci]=process.argv.slice(2).map(Number);
+(async () => { const { b, p } = await boot({ w: 640, h: 360, azar: 1 });
+ await p.evaluate(()=>{window.__malos=[];const bad=(k,t)=>{for(const n of Object.keys(k)){if(n==='s1'||n==='s2')continue;const v=k[n];if(typeof v==='number'&&Number.isNaN(v))__malos.push(t+' k'+karts.indexOf(k)+'.'+n)}if(k.pe)for(const n of Object.keys(k.pe))if(typeof k.pe[n]==='number'&&Number.isNaN(k.pe[n]))__malos.push(t+' k'+karts.indexOf(k)+'.pe.'+n)};
+  for(const f of ['raceTick','physicsStep','syncKart','aiInput','golpeStep','chqPaso','pesoPaso','stepKart','updCam','locate']){let o;try{o=eval(f)}catch(e){continue}const w=function(...a){const r=o.apply(this,a);if(__malos.length<30){const n=__malos.length;for(const k of karts)bad(k,f);if(!Number.isFinite(cam.position.x)&&f==='updCam')__malos.push('cam');if(__malos.length>n)__malos.push('^^ '+f+' '+state+' t'+raceT.toFixed(2))}return r};eval(f+'=w')}});
+ await race(p,{q:3,ti,ci,cfg:{tod:1,clima:0,laps:5}});
+ console.log(await p.evaluate(()=>{state='race';for(let i=0;i<300&&!__malos.length;i++){raceTick(1/60)}return ti0+' '+JSON.stringify(__malos.slice(0,14))}).catch(async e=>JSON.stringify(await p.evaluate(()=>__malos.slice(0,14)))));
+ console.log('ERR',p.errs.length,p.errs.slice(0,2).join(' ').slice(0,300));await b.close()})().catch(e=>{console.log('F',e.message.slice(0,500));process.exit(1)});

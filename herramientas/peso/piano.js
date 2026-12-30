@@ -1,0 +1,15 @@
+// pasa el auto del jugador por todos los pianos de la pista a velocidad fija, dos ruedas arriba, y mide la carrocería y la pantalla cuadro por cuadro
+(()=>{const HZ=60,k=player,m=k.m,T=m.T,N=trk.N,V=window.__pv||50,cm=window.__c??0;S.set.cam=cm;raceCamT=5;const c0=window.__cam,f0=window.__form;window.__cam=null;window.__form=null;
+ const v=new THREE.Vector3(),q=new THREE.Vector3(),pr=p=>{v.copy(p).project(cam);return[(v.x*.5+.5)*986,(.5-v.y*.5)*452]};const A=[],tr=[];let run=0;
+ // tramos de piano del lado derecho/izquierdo
+ for(let s of[1,-1]){let a=-1;for(let i=0;i<=N;i++){const on=i<N&&trk.kerb&&(Array.isArray(trk.kerb)||trk.kerb.length>2?((trk.kerb[s>0?0:1]&&trk.kerb[s>0?0:1].length)?trk.kerb[s>0?0:1][i]:trk.kerb[i]):0);if(on){if(a<0)a=i}else{if(a>=0&&i-a>14)tr.push([a,i,s]);a=-1}}}
+ const o={x:k.x,z:k.z,h:k.h,vf:k.vf,vx:k.vx,vz:k.vz,idx:k.idx,kerb:k.kerb,off:k.off,steer:k.steer,wy:k.wy};k.steer=0;k.thr=.4;k.brkIn=0;
+ for(const[a,b,s]of tr.slice(0,8)){let d=(a-26)*trk.ds;const end=(b+14)*trk.ds;k.pe=null;camCut=true;let first=8;while(d<end){d+=V/HZ;const j=((d/trk.ds)%N+N)%N,i=j|0,f=j-i,n=(i+1)%N,lt=(trk.W/2-.15)*s*Math.min(1,Math.max(0,(d-(a-20)*trk.ds)/18));
+   const x=trk.px[i]+(trk.px[n]-trk.px[i])*f+trk.nx[i]*lt,z=trk.pz[i]+(trk.pz[n]-trk.pz[i])*f+trk.nz[i]*lt;const tx=trk.tx[i]+(trk.tx[n]-trk.tx[i])*f,tz=trk.tz[i]+(trk.tz[n]-trk.tz[i])*f,h=Math.atan2(tx,tz);
+   k.x=x;k.z=z;k.idx=i;k.wy=0;k.aX=0;let dh=h-k.h;dh-=Math.round(dh/6.2831853)*6.2831853;k.aY=first>0?0:dh*HZ*V;k.h=h;k.vf=V;k.vx=tx*V;k.vz=tz*V;k.off=false;const w=[1,-1].map(e=>groundAt(i,x+Math.cos(h)*T.fx*e,z-Math.sin(h)*T.fx*e));k.kerb=i>=a&&i<b;
+   if(k.kerb&&Math.abs(k.vf)>8&&window.__viejo)shake=Math.max(shake,.03);
+   __VT&&(performance.now=performance.now);syncKart(k,1/HZ);updCam(1/HZ);camCut=false;cam.updateMatrixWorld(true);m.g.updateMatrixWorld(true);if(first-->0)continue;
+   const al=pr(q.set(0,.85,T.rz-.3).applyMatrix4(m.b.matrixWorld));A.push([k.kerb?1:0,m.b.position.y*100,m.b.rotation.x*57.3,m.b.rotation.z*57.3,k.gr*57.3,k.gd*100,al[0],al[1],(m.fw[0].pv.position.y-T.fr)*1000,(m.fw[1].pv.position.y-T.fr)*1000,run])}run++}
+ Object.assign(k,o);k.pe=null;window.__cam=c0;window.__form=f0;const on=A.filter(a=>a[0]),P=(L,p)=>{const s=L.map(Math.abs).sort((a,b)=>a-b);return +(s[Math.min(s.length-1,s.length*p|0)]||0).toFixed(3)};
+ const d2=j=>{const r=[];for(let i=2;i<A.length;i++)if(A[i][10]===A[i-2][10]&&A[i][0])r.push(A[i][j]-2*A[i-1][j]+A[i-2][j]);return r};
+ return JSON.stringify({tramos:tr.length,cuadros:A.length,enPiano:on.length,carroY:[P(on.map(a=>a[1]),.5),P(on.map(a=>a[1]),.95)],cabeceo:[P(on.map(a=>a[2]),.5),P(on.map(a=>a[2]),.95)],rolido:[P(on.map(a=>a[3]),.5),P(on.map(a=>a[3]),.95)],rolPiso:[P(on.map(a=>a[4]),.5),P(on.map(a=>a[4]),.95)],temblorAlX:[P(d2(6),.5),P(d2(6),.95),P(d2(6),.999)],temblorAlY:[P(d2(7),.5),P(d2(7),.95),P(d2(7),.999)],ruedaMm:[P(on.map(a=>a[8]),.5),P(on.map(a=>a[9]),.95)],muestra:on.slice(20,44).map(a=>[a[1].toFixed(2),a[3].toFixed(2),a[8].toFixed(1),a[9].toFixed(1)].join('/'))})})()

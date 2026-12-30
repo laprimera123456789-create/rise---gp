@@ -1,0 +1,7 @@
+const { boot } = require('../cuerpo/pit.js');const a=process.argv.slice(2);
+(async () => { const { b, p } = await boot({ w: 480, h: 270, azar: 1 });
+  const r = await p.evaluate(([pi,ci,lp,df,se]) => { window.__draw=0;S.tut=1;if(window.__seed)__seed(+se||1);const out=[];let hecho=0;
+    const r0=raceTick;raceTick=function(dt){r0(dt);const q=karts.filter(k=>!k.fin&&!k.dnf&&!k.pitPh&&Math.abs(k.vf)<.5);if(raceT>12&&!hecho&&q.length>=3){hecho=1;out.push('t'+raceT.toFixed(1)+' VSC '+JSON.stringify({on:VSC.on,t:VSC.t})+' estado '+state+' hold '+RC.hold);
+      const rk=karts.slice().sort((a,b)=>b.prog-a.prog).slice(0,9);for(const k of rk){const I=aiInput(k);out.push(`${k.short}${k===player?'(yo)':''} i${k.idx} d${k.d.toFixed(1)} v${k.vf.toFixed(2)} vt${k.vt[k.idx].toFixed(1)} thr${I.thr} brk${I.brk} st${I.steer.toFixed(2)} vscCap${vscCap(k,k.st.vmax).toFixed(1)} rb${(k.rb||0).toFixed(2)} dmV${k.dmV} cut${k.cut} tq${k.tq} off${k.off} pit${k.pitReq}/${k.pitPh} y${(k.y||0).toFixed(1)} giro${Math.round(comYaw(k)*57)} tv${k.tv?1:0} slT${(k.slT||0).toFixed(2)} qY${(k.qY||0).toFixed(2)} qR${(k.qR||0).toFixed(3)} qRv${(k.qRv||0).toFixed(3)} qV${(k.qV||0).toFixed(3)} qP${(k.qP||0).toFixed(3)}`)}}};
+    const o=__apex.sim(typeTracks(CATS[+ci].type)[+pi],+ci,+df,.95,+lp);return{o,out} },a);
+  console.log(r.out.join('\n'));console.log('ERR', p.errs.length, p.errs.slice(0, 2).join(' ').slice(0, 400)); await b.close() })().catch(e => { console.log('F', e.message.slice(0, 700)); process.exit(1) });

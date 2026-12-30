@@ -1,0 +1,1 @@
+(async()=>{const t=await(await fetch('js/clima.js')).text(),i=t.indexOf('function cliCuadro(){'),j=t.indexOf('\n// con el cielo cerrado',i);window.__cuB=(0,eval)('('+t.slice(i,j)+')');window.__cu0=function(){__cuB();horCuadro()};return 'recuperada '+(j-i)})()

@@ -1,0 +1,10 @@
+// ¿el lado que se rompe es el que se ve? Un auto pega del lado derecho de la PANTALLA y se mira qué pieza se daña
+const { boot } = require('../cuerpo/pit.js');
+(async () => { const { b, p } = await boot({ w: 640, h: 360, azar: 1 });
+  const r = await p.evaluate(async () => { fpsLow = 9; S.set.q = 3; applyQuality(); S.tut = 1; startRace({ mode: 'race', ci: 7, ti: typeTracks('f')[4], laps: 3, grid: 4, tod: 1, clima: 0, n: 3 }); await new Promise(r => setTimeout(r, 300)); state = 'race'; const k = player, o = karts.find(x => x !== k), i = 900;
+    const pon = (q, dl) => { q.idx = i; q.h = Math.atan2(trk.tx[i], trk.tz[i]); q.x = trk.px[i] + trk.nx[i] * dl; q.z = trk.pz[i] + trk.nz[i] * dl; q.d = dl; q.vf = 40; q.vx = Math.sin(q.h) * 40; q.vz = Math.cos(q.h) * 40; q.yO = q.wz = 0 }; pon(k, 0); S.set.cam = 0; for (let j = 0; j < 40; j++)updCam(.1); snapCam(); cam.updateMatrixWorld();
+    const pt = new THREE.Vector3(k.x + Math.cos(k.h) * 1.5, (k.y || 0) + .5, k.z - Math.sin(k.h) * 1.5).project(cam), nn = new THREE.Vector3(k.x + trk.nx[i] * 1.5, (k.y || 0) + .5, k.z + trk.nz[i] * 1.5).project(cam);
+    dmReset(k); RC.dmg = 1; k.fin = false; const v = k.x; dmHit(k, .8, 2.2, 12); const d1 = Object.assign({}, k.dm); k.steer = 0; const h0 = k.h; stepKart(k, 1 / 120, { steer: 1, thr: 0, brk: 0 }); for (let j = 0; j < 30; j++)stepKart(k, 1 / 120, { steer: 1, thr: 0, brk: 0 }); const gira = k.h - h0;
+    const f2 = new THREE.Vector3(Math.sin(h0 + gira) - Math.sin(h0), 0, Math.cos(h0 + gira) - Math.cos(h0)), x = f2.x * Math.cos(h0) - f2.z * Math.sin(h0);
+    return { 'lx>0 cae en pantalla': pt.x > 0 ? 'derecha' : 'izquierda', 'daño con lx>0': d1, 'girar a la derecha (steer 1) mueve la trompa hacia lx': x > 0 ? '+' : '-', 'normal de la pista + cae': nn.x > 0 ? 'derecha' : 'izquierda', dmP: k.dmP } });
+  console.log(JSON.stringify(r, null, 1), 'ERR', p.errs.length, p.errs.slice(0, 2).join(' ').slice(0, 300)); await b.close() })().catch(e => { console.log('F', e.message.slice(0, 500)); process.exit(1) });
