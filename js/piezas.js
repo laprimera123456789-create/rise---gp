@@ -41,53 +41,60 @@ function pzDato(g,kd){let A=0;const c=[0,0,0],P=[],b=[0,0,0],V=[],ya=new Set();
  for(let j=0;j<3;j++)c[j]/=A||1;let R=0;for(const p of P){let d=0;for(let j=0;j<3;j++){const x=Math.abs(p[j]-c[j]);if(x>b[j])b[j]=x;d+=x*x}if(d>R)R=d}
  for(let x=-1;x<2;x++)for(let y=-1;y<2;y++)for(let z=-1;z<2;z++){if(!x&&!y&&!z)continue;let m=-1e9,w=0;for(let i=0;i<P.length;i++){const p=P[i],d=x*(p[0]-c[0])/b[0]+y*(p[1]-c[1])/b[1]+z*(p[2]-c[2])/b[2];if(d>m){m=d;w=i}}if(ya.has(w))continue;ya.add(w);const p=P[w];V.push(p[0]-c[0],p[1]-c[1],p[2]-c[2])}
  const q=b.map(x=>Math.max(.03,x*.8)**2);return{g,c,b,V:new Float32Array(V),r:Math.sqrt(R),kd,n:b.indexOf(Math.min(...b)),I:[3/(q[1]+q[2]),3/(q[0]+q[2]),3/(q[0]+q[1])]}}
-/* e: el auto ya roto, en una sola malla por material como cuando está entero (1 sin la punta izquierda, 2 sin la derecha, 3 sin alerón).
-   f: los trozos que vuelan (L y R las puntas con su deriva, C el centro, N la trompa, A el flap de atrás; en karting F la trompa plástica) */
-function pzaArma(T){if(T._pz)return T._pz;const Z=T._pz={e:{},f:{},p:{}};if(T.type==='kart')return pzaArmaK(T,Z);if(T.flap&&Object.keys(T.flap).length)Z.f.A=pzDato(T.flap,.1);if(!T.nose||!Object.keys(T.nose).length)return Z;
+/* El alerón se parte de cada lado en dos lugares: cerca de la punta (se va la deriva con el final de los flaps) y a media ala. Los vértices van una sola vez a la
+   placa (q); cada combinación es nada más que otra lista de índices, así el auto roto se dibuja con las mismas llamadas que el entero.
+   N trompa · M soportes arrancados · C centro · de cada lado (L izquierda, R derecha): i la mitad de adentro, e la deriva, y el carbono a la vista de cada corte:
+   0 el del centro, 1 el de la mitad suelta, 2 el de la punta, 3 el de la deriva suelta
+   f: los trozos que vuelan (L y R media ala con su deriva; Li y Ri sin ella; Le y Re la deriva sola; C el centro; N la trompa; A el flap de atrás; en karting F la trompa plástica) */
+const PZO=['N','M','C','L0','L1','L2','L3','Li','Le','R0','R1','R2','R3','Ri','Re'],PZFR={L:[['Li','Le','L1'],.085],Li:[['Li','L1','L2'],.08],Le:[['Le','L3'],.12],R:[['Ri','Re','R1'],.085],Ri:[['Ri','R1','R2'],.08],Re:[['Re','R3'],.12],C:[['C','L0','R0'],.06],N:[['N','M'],.034]};
+function pzJunta(Z,L){const g={};for(const k in Z.q){const{g:b,r,n}=Z.q[k];let c=0;for(const t of L)if(r[t])c+=r[t][1];if(!c)continue;const a=new(n>65535?Uint32Array:Uint16Array)(c);let j=0;for(const t of L)if(r[t])for(let i=r[t][0],e=i+r[t][1];i<e;i++)a[j++]=i;
+ const o=g[k]=new THREE.BufferGeometry();for(const x in b.attributes)o.setAttribute(x,b.attributes[x]);o.setIndex(new THREE.BufferAttribute(a,1));o.boundingSphere=b.boundingSphere;o.userData.keep=true}return g}
+function pzaArma(T){if(T._pz)return T._pz;const Z=T._pz={q:{},f:{}};if(T.type==='kart')return pzaArmaK(T,Z);if(T.flap&&Object.keys(T.flap).length)Z.f.A=pzDato(T.flap,.1);if(!T.nose||!Object.keys(T.nose).length)return Z;
  const q={},rn=pzR(7);let xm=0;for(const k in T.nose){const a=q[k]=pzLee(T.nose[k]);for(const v of a.V)xm=Math.max(xm,Math.abs(v[a.o]))}if(!q.carbon)q.carbon=pzVacia();
- const P={},XC=xm*.43,DZ=.02,pon=(t,k,...v)=>{const o=P[t]||(P[t]={});(o[k]||(o[k]=[])).push(...v)},ab=(t,k,p)=>{for(let i=2;i<p.length;i++)pon(t,k,p[0],p[i-1],p[i])},Q=q.carbon,nO=(Q.at.find(a=>a.k==='normal')||{}).o,cO=Q.at.find(a=>a.k==='color'),
+ // la deriva se corta donde se levanta la chapa vertical (en algunos modelos el alerón sigue un poco más hacia afuera)
+ const al=new Float32Array(25);for(const k in q)for(const v of q[k].V){const i=Math.min(24,Math.abs(v[q[k].o])/xm*25|0);if(v[q[k].o+1]>al[i])al[i]=v[q[k].o+1]}let iD=13;while(iD<24&&al[iD]<.3)iD++;
+ const P={},XC=xm*.43,XD=xm*Math.min(.9,iD/25-.01),DZ=.02,pon=(t,k,...v)=>{const o=P[t]||(P[t]={});(o[k]||(o[k]=[])).push(...v)},ab=(t,k,p)=>{for(let i=2;i<p.length;i++)pon(t,k,p[0],p[i-1],p[i])},Q=q.carbon,nO=(Q.at.find(a=>a.k==='normal')||{}).o,cO=Q.at.find(a=>a.k==='color'),
   // carbono a la vista: el relleno del corte y las fibras. De los dos lados, porque se ve desde cualquiera
   vt=(x,y,z,n,c)=>{const v=new Array(Q.S).fill(0);v[Q.o]=x;v[Q.o+1]=y;v[Q.o+2]=z;if(nO!==undefined){v[nO]=n[0];v[nO+1]=n[1];v[nO+2]=n[2]}if(cO)for(let j=0;j<cO.z;j++)v[cO.o+j]=j>2?1:c;return v},
-  pla=(t,a,b,c,n,co)=>{const m=n.map(x=>-x);pon(t,'carbon',vt(...a,n,co),vt(...b,n,co),vt(...c,n,co),vt(...a,m,co),vt(...c,m,co),vt(...b,m,co))};
+  pla=(t,a,b,c,n,co)=>{const m=n.map(x=>-x);pon(t,'carbon',vt(...a,n,co),vt(...b,n,co),vt(...c,n,co),vt(...a,m,co),vt(...c,m,co),vt(...b,m,co))},
+  // corta un polígono por la línea quebrada G: lo de adentro y lo de afuera (sd: 1 izquierda, -1 derecha)
+  tajo=(p,G,sd,o)=>{const{X,z0,h,s,m}=G,I=[],O=[];let x0=9,x1=-9,a0=9,a1=-9;for(const v of p){const x=sd*v[o],z=v[o+2];if(x<x0)x0=x;if(x>x1)x1=x;if(z<a0)a0=z;if(z>a1)a1=z}
+   if(x1<X-m)return[[p],O];if(x0>X+m)return[I,[p]];
+   for(let i=Math.floor((a0-z0)/DZ),e=Math.floor((a1-z0)/DZ);i<=e;i++){const u=z0+i*DZ,w=u+DZ;let r=p;if(a0<u)r=pzParte(r,v=>u-v[o+2])[0];if(a1>=w)r=pzParte(r,v=>v[o+2]-w)[0];if(r.length<3)continue;
+    const f=(h[i+1]-h[i])/DZ,g=h[i]-f*u,[D,E,M]=pzParte(r,v=>sd*v[o]-g-f*v[o+2]);if(D.length>2)I.push(D);if(E.length>2)O.push(E);if(M.length===2)s.push(M.map(v=>[v[o],v[o+1],v[o+2]]))}
+   return[I,O]};
  for(const k in q){const a=q[k],o=a.o;for(const c of pzGrupos(a)){const mx=Math.max(-c.b[0],c.b[1]),V=t=>[a.V[t*3],a.V[t*3+1],a.V[t*3+2]];
   if(mx<.27||c.b[4]<T.noseZ+.06&&mx<.5){for(const t of c.t)pon('N',k,...V(t));
    // los soportes del alerón: cuando se va, queda la punta arrancada
    if(c.t.length<110&&c.b[3]-c.b[2]<.24&&c.b[2]<.24)for(const t of c.t)for(const v of V(t))if(v[o+1]<c.b[2]+.012&&rn()<.3){const l=.008+rn()*.035,x=v[o],y=v[o+1],z=v[o+2];pla('M',[x-.004,y+.006,z-.005],[x+.004,y+.006,z+.006],[x+(rn()-.5)*.03,y-l,z+(rn()-.5)*.03],[rn()-.5,0,1],.5+rn())}continue}
   // cada capa (plano, flaps) se parte en otro lugar y con otro dibujo: un zigzag de dos centímetros sobre una línea inclinada
-  const J=[1,-1].map(()=>{const h=[],A=(rn()-.5)*.1,B=(rn()-.5)*.5,zc=(c.b[4]+c.b[5])/2,z0=c.b[4]-DZ;for(let i=0,n=Math.ceil((c.b[5]-z0)/DZ)+2;i<=n;i++)h.push(XC+A+B*(z0+i*DZ-zc)+(rn()-.5)*.05);return{z0,h,s:[]}});
-  for(const t of c.t){let L=[V(t)];for(let j=0;j<2;j++){const sd=j?-1:1,tg=j?'R':'L',{z0,h,s}=J[j],N=[];
-    for(const p of L){let x0=9,x1=-9,a0=9,a1=-9;for(const v of p){const x=sd*v[o],z=v[o+2];if(x<x0)x0=x;if(x>x1)x1=x;if(z<a0)a0=z;if(z>a1)a1=z}
-     if(x1<XC-.16){N.push(p);continue}if(x0>XC+.16){ab(tg,k,p);continue}
-     for(let i=Math.floor((a0-z0)/DZ),e=Math.floor((a1-z0)/DZ);i<=e;i++){const u=z0+i*DZ,w=u+DZ;let r=p;if(a0<u)r=pzParte(r,v=>u-v[o+2])[0];if(a1>=w)r=pzParte(r,v=>v[o+2]-w)[0];if(r.length<3)continue;
-      const f=(h[i+1]-h[i])/DZ,g=h[i]-f*u,[D,E,M]=pzParte(r,v=>sd*v[o]-g-f*v[o+2]);if(D.length>2)N.push(D);if(E.length>2)ab(tg,k,E);if(M.length===2)s.push(M.map(v=>[v[o],v[o+1],v[o+2]]))}}
-    L=N}for(const p of L)ab('C',k,p)}
-  for(let j=0;j<2;j++){const S=J[j].s,sd=j?-1:1;if(S.length<3)continue;const m=[0,0,0];for(const[u,v]of S)for(let i=0;i<3;i++)m[i]+=(u[i]+v[i])/2/S.length;
-   for(const[u,v]of S)for(const[t,d]of[[j?'Cr':'Cl',sd],[j?'Rc':'Lc',-sd]]){pla(t,u,v,m,[d,0,0],.3+rn()*.25);
-    if(rn()<.85){const l=.006+rn()*rn()*.06,x=(u[0]+v[0])/2,y=(u[1]+v[1])/2,z=(u[2]+v[2])/2;pla(t,u,v,[x+d*l,y+(rn()-.5)*l*.7,z+(rn()-.5)*l*.9],[d*.3,.9,rn()-.5],rn()<.3?1.7:.55)}}}}}
- // lo que queda en el auto se vence hacia el lado que todavía pesa
- const junta=(L,ca)=>{const r={},g={};for(const t of L)for(const k in P[t]||{}){const l=r[k]||(r[k]=[]),o=q[k].o,s=ca&&t!=='N';for(const v of P[t][k])if(s){const w=v.slice();w[o+1]+=ca*v[o];l.push(w)}else l.push(v)}for(const k in r)g[k]=pzHace(q[k],r[k]);return g};
- Z.e[1]=junta(['N','C','Cl','R'],.03);Z.e[2]=junta(['N','C','Cr','L'],-.03);Z.e[3]=junta(['N','M']);
- for(const[t,L,kd]of[['L',['L','Lc'],.085],['R',['R','Rc'],.085],['C',['C','Cl','Cr'],.06],['N',['N','M'],.034]])if(P[L[0]])Z.f[t]=pzDato(junta(L),kd);
+  const J=[0,1].map(()=>[XC,XD].map((X,w)=>{const h=[],A=(rn()-.5)*(w?.03:.1),B=(rn()-.5)*(w?.2:.5),zc=(c.b[4]+c.b[5])/2,z0=c.b[4]-DZ;for(let i=0,n=Math.ceil((c.b[5]-z0)/DZ)+2;i<=n;i++)h.push(X+A+B*(z0+i*DZ-zc)+(rn()-.5)*(w?.035:.05));return{X,z0,h,s:[],m:w?.1:.16}}));
+  for(const t of c.t){let L=[V(t)];for(let j=0;j<2;j++){const sd=j?-1:1,g=j?'R':'L',N=[];for(const p of L){const[I,O]=tajo(p,J[j][0],sd,o);N.push(...I);for(const r of O){const[y,z]=tajo(r,J[j][1],sd,o);for(const b of y)ab(g+'i',k,b);for(const b of z)ab(g+'e',k,b)}}L=N}for(const p of L)ab('C',k,p)}
+  for(let j=0;j<2;j++)for(let w=0;w<2;w++){const S=J[j][w].s,sd=j?-1:1,g=j?'R':'L',lf=w?.03:.06;if(S.length<3)continue;const m=[0,0,0];for(const[u,v]of S)for(let i=0;i<3;i++)m[i]+=(u[i]+v[i])/2/S.length;
+   for(const[u,v]of S)for(const[t,d]of[[g+w*2,sd],[g+(w*2+1),-sd]]){pla(t,u,v,m,[d,0,0],.3+rn()*.25);
+    if(rn()<.85){const l=.006+rn()*rn()*lf,x=(u[0]+v[0])/2,y=(u[1]+v[1])/2,z=(u[2]+v[2])/2;pla(t,u,v,[x+d*l,y+(rn()-.5)*l*.7,z+(rn()-.5)*l*.9],[d*.3,.9,rn()-.5],rn()<.3?1.7:.55)}}}}}
+ for(const k in q){const l=[],r={};for(const t of PZO)if(P[t]&&P[t][k]){r[t]=[l.length,P[t][k].length];for(const v of P[t][k])l.push(v)}if(!l.length)continue;const g=pzHace(q[k],l);g.computeBoundingSphere();Z.q[k]={g,r,n:l.length}}
+ for(const t in PZFR)if(P[PZFR[t][0][0]])Z.f[t]=pzDato(pzJunta(Z,PZFR[t][0]),PZFR[t][1]);
  return Z}
 // karting: la trompa plástica y los pontones están pegados al resto del chasis en una sola malla por color; se separan para poder correrlos
 function pzaArmaK(T,Z){const P={r:{},F:{},L:{},R:{}},q={};for(const k of['paint','paint2','num','spon1','spon2'])if(T.stat[k]){const a=q[k]=pzLee(T.stat[k]);for(const c of pzGrupos(a)){const[x0,x1,,y1,z0,z1]=c.b,x=(x0+x1)/2,z=(z0+z1)/2,
   t=y1<.27&&z>T.fz*1.25&&x1-x0>.5?'F':y1<.27&&Math.abs(x)>.34&&Math.abs(z)<.3?x>0?'L':'R':'r',l=P[t][k]||(P[t][k]=[]);for(const i of c.t)l.push(a.V[i*3],a.V[i*3+1],a.V[i*3+2])}}
- const g=t=>{const r={};for(const k in P[t])r[k]=pzHace(q[k],P[t][k]);return r};Z.k=Object.keys(q);Z.r=g('r');for(const t of['F','L','R'])if(Object.keys(P[t]).length)Z.f[t]=pzDato(g(t),.09);return Z}
+ const g=t=>{const r={};for(const k in P[t])r[k]=pzHace(q[k],P[t][k]);return r};Z.k=Object.keys(q);Z.q=null;Z.r=g('r');for(const t of['F','L','R'])if(Object.keys(P[t]).length)Z.f[t]=pzDato(g(t),.09);return Z}
 
 /* ---------- el auto roto ---------- */
 // mallas de un trozo con la pintura de este auto
 function pzMallas(g,par,m,src){for(const k in g){const s=src.find(o=>o.name===k&&o.material)||m.b.children.find(o=>o.name===k&&o.material),o=new THREE.Mesh(g[k],s?s.material:m.M[k]||gmat(k));o.name=k;o.castShadow=o.receiveShadow=true;if(s)o.renderOrder=s.renderOrder;par.add(o)}return par}
-// e: 0 entera, 1 sin la punta izquierda, 2 sin la derecha, 3 sin alerón, 4 sin trompa
-function pzaPon(m,e){const n=m.nose;if(!n)return;const i=n.children[0],H=m.pzH||(m.pzH={});if(e>0&&e<4&&!H[e]){const g=pzaArma(m.T).e[e];if(g){const o=H[e]=new THREE.Group();o.position.copy(i.position);o.userData.pz=1;pzMallas(g,o,m,i.children);n.add(o)}}
+/* cómo quedó el alerón (k.ala): lo que falta a la izquierda más tres veces lo que falta a la derecha (0 nada, 1 la deriva, 2 media ala); 9 sin alerón, 10 sin trompa */
+const pzL=e=>e>8?2:e%3,pzD=e=>e>8?2:e/3|0,pzVe=e=>{if(e>9)return[];if(e>8)return['N','M'];const l=['N','C'],s=(g,n)=>n>1?l.push(g+'0'):l.push(g+'i',g+(n?'2':'e'));s('L',pzL(e));s('R',pzD(e));return l};
+function pzaPon(m,e){const n=m.nose;if(!n)return;const i=n.children[0],H=m.pzH||(m.pzH={});if(e>0&&e<10&&!H[e]){const Z=pzaArma(m.T);if(Z.q){const o=H[e]=new THREE.Group();o.position.copy(i.position);o.userData.pz=1;pzMallas(pzJunta(Z,pzVe(e)),o,m,i.children);n.add(o)}}
  i.visible=e===0;for(const j in H)H[j].visible=+j===e;m.pzE=e}
 // una copia de la trompa, entera (la nueva que traen los mecánicos)
 function pzaEntera(o){o.children.forEach((c,i)=>{c.visible=i===0});return o}
-const pzN=e=>e>2?e-1:e>0?1:0,pzF=v=>v<.2?0:v<.6?1:v<.97?2:3;
-// qué trozos faltan entre un estado y otro. s: lado golpeado (+1 izquierda)
-function pzaFalta(a,b,s){const t=[],q=s>0?['L','R']:['R','L'];if(a<1&&b>=1)t.push(q[0]);if(a<2&&b>=2)t.push('C',q[1]);if(a<3&&b>=3)t.push('N');return t}
+// qué trozos se fueron entre un estado y otro
+function pzaFalta(a,b){const t=[];for(const[g,f]of[['L',pzL],['R',pzD]]){const x=f(a),y=f(b);if(x<1&&y===1)t.push(g+'e');else if(x<2&&y>1)t.push(x?g+'i':g)}if(a<9&&b>8)t.push('C');if(a<10&&b>9)t.push('N');return t}
 // una vez por cuadro y por auto: lo que se ve sale de los daños, así en la repetición y en una carrera retomada coincide solo
 function pzaVista(k){const m=k.m,D=k.dm||DM0,rp=state==='replay'&&!PZA.mu;if(m.T.type==='kart'){pzaKart(k,m,D,rp);return}const n=m.nose;
- if(n){const g=k.dmg|0,a=m.pzE|0,e=g===0?0:g===1?(k.dmgS>0?1:2):D.fw>=.97?4:3;if(e!==a){if(rp&&pzN(e)>pzN(a))pzaTira(k,pzaFalta(pzN(a),pzN(e),k.dmgS));pzaPon(m,e)}n.visible=e<4;n.position.set(0,.22,m.T.noseZ);n.rotation.set(0,0,0)}
+ if(n){const a=m.pzE|0,e=k.ala|0;if(e!==a){if(rp)pzaTira(k,pzaFalta(a,e));pzaPon(m,e)}/* lo que queda se vence hacia el lado que todavía pesa */n.visible=e<10;n.position.set(0,.22,m.T.noseZ);n.rotation.set(0,0,e<9?((pzL(e)>1)-(pzD(e)>1))*.02:0)}
  if(m.flap){const r=D.rw>=.6;if(r!==!!m.pzA){if(r&&rp)pzaTira(k,['A']);m.pzA=r}m.flap.visible=!r;m.flap.rotation.z=D.rw>=.3?.1:0}}
 function pzaKart(k,m,D,rp){const f=Math.max(D.fl,D.fr),v={L:Math.max(D.rl,D.fl*.6),R:Math.max(D.rr,D.fr*.6)},on=f>=.2||v.L>=.3||v.R>=.3;let K=m.pzK;if(!on){if(K&&K.on){K.on=false;K.g.visible=false;for(const o of K.o)o.visible=true;K.e=0}return}
  if(!K){const Z=pzaArma(m.T);if(!Z.r)return;K=m.pzK={on:false,e:0,g:new THREE.Group(),o:m.b.children.filter(o=>Z.k.includes(o.name)&&o.geometry===m.T.stat[o.name]),q:{}};pzMallas(Z.r,K.g,m,K.o);
@@ -103,15 +110,15 @@ const PZA={P:[],mu:0,ve:null,max:14,L:null};let debG=null,debA=null;
 const _pzV=new THREE.Vector3(),_pzS=new THREE.Vector3(),_pzM=new THREE.Matrix4(),_pzD=new THREE.Vector3(),DEB=PZA.P;
 // el choque acaba de pasar: b los daños de antes y d los de ahora (dmg.js)
 const PZKF=.45;/* kart: con este daño la trompa se sale del anclaje (de 63 a 81 km/h de frente, según la dificultad) */
-function pzaGolpe(k,b,d,lx,lz,v,car){const F=k.T.type!=='kart',s=lx>=0?1:-1,fa=Math.max(b.fl,b.fr),fb=Math.max(d.fl,d.fr);if(F?b.fw<.2&&d.fw>=.2:fa<.2&&fb>=.2)k.dmgS=s;if(SIM||!k.m)return;
+function pzaGolpe(k,b,d,lx,lz,v,car){const F=k.T.type!=='kart',s=lx>=0?1:-1,fa=Math.max(b.fl,b.fr),fb=Math.max(d.fl,d.fr);if(!F&&fa<.2&&fb>=.2)k.dmgS=s;if(SIM||!k.m)return;
  if(!F){if(fa<PZKF&&fb>=PZKF)pzaTira(k,['F']);return}
- const t=k.m.nose?pzaFalta(pzF(b.fw),pzF(d.fw),k.dmgS):[];if(b.rw<.6&&d.rw>=.6&&k.m.flap)t.push('A');if(t.length)pzaTira(k,t);
+ const t=k.m.nose?pzaFalta(b.ala,k.ala|0):[];if(b.rw<.6&&d.rw>=.6&&k.m.flap)t.push('A');if(t.length)pzaTira(k,t);
  // contra el muro no pasa por golpeFx: las astillas y el polvo del carbono salen de acá
  if(!car&&v>4&&(lz>k.T.fz*.9||lz<k.T.rz*1.1||t.length)){const o=Math.sin(k.h),c=Math.cos(k.h);pzaAstillas(k.x+lx*c+lz*o,k.z-lx*o+lz*c,k.y||0,k.vx,k.vz,Math.min(11,2+v*.7),k.color,k.idx)}}
 function pzaTira(k,L){const m=k.m,Z=pzaArma(m.T),j=karts.indexOf(k),kt=m.T.type==='kart';m.g.updateWorldMatrix(true,true);const C=m.g.matrixWorld.elements,V=Math.hypot(k.vx,k.vz),e=clamp(V/22,.35,1);
  for(const t of L){const fr=Z.f[t];if(!fr)continue;const r=pzR((j+1)*7919+t.charCodeAt(0)*131),A=t==='A',M=A?m.flap.matrixWorld:kt?m.b.matrixWorld:m.nose.children[0].matrixWorld,src=A?m.flap.children:kt?m.b.children:m.nose.children[0].children,
    // hacia afuera: la izquierda del auto es +x
-   s=t==='L'?1:t==='R'?-1:kt?(k.dmgS>0?1:-1)*.5:(r()-.5)*.8,[f,o,u,w]={L:[.88,3.2+2.6*r(),3+3*r(),13],R:[.88,3.2+2.6*r(),3+3*r(),13],C:[.97,1,.5+.9*r(),4],N:[.92,2,1.8+1.6*r(),6],A:[.74,2,3.6+2.6*r(),12],F:[.93,2,1+1.4*r(),5]}[t];
+   s=t[0]==='L'?1:t[0]==='R'?-1:kt?(k.dmgS>0?1:-1)*.5:(r()-.5)*.8,[f,o,u,w]={L:[.88,3.2+2.6*r(),3+3*r(),13],R:[.88,3.2+2.6*r(),3+3*r(),13],Li:[.9,2.6+2*r(),2.4+2.4*r(),11],Ri:[.9,2.6+2*r(),2.4+2.4*r(),11],Le:[.86,2.2+2.4*r(),2+3*r(),17],Re:[.86,2.2+2.4*r(),2+3*r(),17],C:[.97,1,.5+.9*r(),4],N:[.92,2,1.8+1.6*r(),6],A:[.74,2,3.6+2.6*r(),12],F:[.93,2,1+1.4*r(),5]}[t];
   pzaSuelta(k,fr,M,src,[k.vx*f+C[0]*s*o*e,u*e,k.vz*f+C[2]*s*o*e],[(r()-.5)*2*w*e,(r()-.5)*1.4*w*e,(r()-.5)*2*w*e])}}
 function pzaSuelta(k,fr,M,src,v,w){if(!debG){debG=new THREE.Group();debG.userData.keep=true;debG.add(debA=APY.lote(44));scene.add(debG)}const o=new THREE.Group(),n=new THREE.Group(),c=fr.c;n.position.set(-c[0],-c[1],-c[2]);pzMallas(fr.g,n,k.m,src);o.add(n);M.decompose(_pzV,o.quaternion,_pzS);o.position.set(c[0],c[1],c[2]).applyMatrix4(M);debG.add(o);
  const p={o,fr,k,q:o.quaternion,x:o.position.x,y:o.position.y,z:o.position.z,a:v[0],b:v[1],c:v[2],u:w[0],v:w[1],w:w[2],i:k.idx,g:0,gx:0,gz:0,X:0,Z:0,mu:.42,t:0,qt:0,zz:false,kt:0,sa:false};pzaLugar(p);PZA.P.push(p);

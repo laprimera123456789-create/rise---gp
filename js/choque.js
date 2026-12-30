@@ -19,12 +19,12 @@ function chqMedio(k,a){const m=(p,q)=>(p||0)+((q||0)-(p||0))*a;k.yOI=m(k.yO0,k.y
 const chqSin=k=>{k.yOI=k.qYI=k.qRI=k.qPI=undefined};
 
 /* ---------- guiñada: un paso de física ---------- */
-function golpeStep(k,dt){const w=k.wz||0,o=k.yO||0;if(!w&&!o)return;const L=chqT(k).lim*(1-.2*cliAgK(k)),a=Math.abs(o),v=Math.abs(k.vf),s=clamp(v/22,0,1),
+function golpeStep(k,dt){const w=k.wz||0,o=k.yO||0;if(k.apT>0)k.apT-=dt;if(!w&&!o)return;const L=chqT(k).lim*(1-.2*cliAgK(k)),a=Math.abs(o),v=Math.abs(k.vf),s=clamp(v/22,0,1),
   /* e: agarre que le queda a la goma para enderezarlo. Recién golpeada tiene menos, y menos todavía si el golpe fue atrás (gol) o si ya lo estaba usando para
-     doblar; pasado el ángulo límite, casi nada */gl=k.cola||0,us=clamp(v*Math.abs(k.wy||0)/latOf(k.st,v),0,1),e=Math.max(.6*clamp(1.6-v/8,0,1)/* despacio siempre se endereza */,(k.slT>0?.45:1)*(1-gl)*(1-chqT(k).us*us*us)*(1-.93*sstep(L*.7,L*1.7,a)));
+     doblar; pasado el ángulo límite, casi nada */gl=k.cola||0,us=clamp(v*Math.abs(k.wy||0)/latOf(k.st,v),0,1),e=Math.max(.6*clamp(1.6-v/8,0,1)/* despacio siempre se endereza */,(k.slT>0?.45:1)*(1-gl)*(1-chqT(k).us*us*us)*(1-.93*(k.apT>0?.45:1)*sstep(L*.7,L*1.7,a)));
  if(gl)k.cola=Math.max(0,gl-dt*1.7);k.wz=w+(-(10+36*s)*e*o-(7.6+30/Math.max(v,6))*(.3+.7*e)*w)*dt;let y=o+k.wz*dt;const q=y*Math.min(1,dt*(8-6.3*s))*e;k.h+=q;y-=q;
  if(Math.abs(y)<4e-4&&Math.abs(k.wz)<.004){k.h+=y;y=0;k.wz=0}k.yO=y;
- if(Math.abs(y)>L*1.55&&y*k.wz>0&&v>(k.T.type==='kart'?7:10)&&!k.pitPh)troVa(k)}
+ if(Math.abs(y)>(k.apT>0?BRW.ta:L*1.55)&&y*k.wz>0&&v>(k.T.type==='kart'?7:10)&&!k.pitPh)troVa(k)}
 
 /* ---------- trompo ---------- */
 function troVa(k){const V=Math.hypot(k.vx,k.vz);if(V<7)return;chqRumbo(k,chqW(Math.atan2(k.vx,k.vz)-k.h));k.ga=k.ga0=0;k.tro={t:0,v:V};k.tv=null;if(!SIM)chqAviso(k)}
@@ -62,10 +62,11 @@ function tvStep(k,dt,inp){const T=k.tv,C=chqT(k),i=k.idx,e=chqDesvio(k),yo=k===p
 function chqCola(k,dw,lz){if(lz>-.3*k.T.len)return;const C=chqT(k);k.cola=Math.max(k.cola||0,clamp((dw-C.go)*C.gk,0,.8))}
 
 /* ---------- salto: lo que levanta una rueda que se trepa a otra ----------
-   J: cambio de velocidad que recibió (m/s) · lx, lz: dónde, en ejes del auto (+x es su izquierda) · rr: rueda contra rueda */
-function chqSalto(k,J,lx,lz,rr){const F=k.T.type!=='kart',q=F?(rr?1.15:2.7):2.2;if(J<q||k.pitPh||k.qY>.03||k.qV>0||Math.abs(k.qR||0)>.05)return;/* el que ya está en el aire no se vuelve a impulsar */const e=J-q,s=lx>=0?1:-1,/* se trepa el de atrás: la rueda que tiene adelante gira para arriba. Al de adelante casi no lo levanta */u=lz>0?1:.3;
+   J: cambio de velocidad que recibió (m/s) · lx, lz: dónde, en ejes del auto (+x es su izquierda) · rr: rueda contra rueda · mu: contra un muro
+   Rueda contra rueda se trepa la que toca con su cara de adelante, que gira para abajo contra la otra, que ahí sube. A esa otra la reacción la aplasta: no salta */
+function chqSalto(k,J,lx,lz,rr,mu){const F=k.T.type!=='kart',zc=rr?lz-(lz>0?k.T.fz:k.T.rz):0;if(zc<-.06)return;const q=F?(rr?1.15:2.7):2.2;if(J<q||k.pitPh||k.qY>.03||k.qV>0||Math.abs(k.qR||0)>.05)return;/* el que ya está en el aire no se vuelve a impulsar */const e=J-q,s=lx>=0?1:-1,/* al que lo tocan de atrás casi no lo levanta */u=lz>0||rr?1:.3;
  k.qRv=clamp((k.qRv||0)+s*Math.min(rr?3.4:2.4,e*(rr?1.1:.75))*Math.min(1,Math.abs(lx)/.5),-3.4,3.4);
- k.qPv=clamp((k.qPv||0)-Math.sign(lz)*Math.min(1.5,e*(rr?.5:.28))*Math.min(1,Math.abs(lz)/1.2),-1.5,1.5);
+ /* contra un muro la trompa se clava y se levanta la cola: la pared empuja más abajo que el centro de peso */k.qPv=clamp((k.qPv||0)+(mu?1.5:-u)*Math.sign(lz)*Math.min(1.5,e*(rr?.5:.28))*Math.min(1,Math.abs(lz)/1.2),-1.5,1.5);
  k.qV=Math.min(rr?2.7:1.2,e*u*(rr?.55:.24))}
 // altura a la que queda el centro: lo que voló más lo que se levanta al apoyarse en las ruedas de un lado
 const chqAlto=k=>{const T=k.T,p=k.qPI??k.qP??0;return(k.qYI??k.qY??0)+Math.abs(Math.sin(k.qRI??k.qR??0))*T.fx+Math.abs(Math.sin(p))*(p<0?-T.rz:T.fz)};
@@ -93,12 +94,15 @@ function chqPaso(k,dt,inp){const air=chqAire(k,dt);
 
 /* ---------- contra el muro: un impulso en la esquina que toca ----------
    nx, nz: para dónde mira la pared · rx, rz: de su centro a la esquina · lx, lz: lo mismo en ejes del auto. Devuelve a qué velocidad pegó (m/s) */
-function chqMuro(k,nx,nz,rx,rz,lx,lz){const I=ctOf(k.ci).i,w=(k.wz||0)+(k.tro?0:k.wy||0),px=k.vx+w*rz,pz=k.vz-w*rx,vn=-(px*nx+pz*nz);if(vn<=0)return 0;
- const tx=-nz,tz=nx,rn=rz*nx-rx*nz,rt=rz*tx-rx*tz,j=vn*(1+(vn>2?.24:0))/(1+rn*rn/I),jt=clamp(-(px*tx+pz*tz)/(1+rt*rt/I),-.3*j,.3*j),Jx=nx*j+tx*jt,Jz=nz*j+tz*jt,q=1-clamp((vn-1.5)*.011,0,.16);
- k.vx=(k.vx+Jx)*q;k.vz=(k.vz+Jz)*q;k.wz=clamp((k.wz||0)+(rz*Jx-rx*Jz)/I,-4.5,4.5);k.slT=Math.max(k.slT||0,Math.min(.6,.04+j*.1));
+/* Cada barrera devuelve distinto. Rebote: e lo que devuelve un golpe fuerte (casi todo se va en romper el auto) y b lo que se suma en los toques suaves, que se
+   pierde con la velocidad v. mu: roce; la goma de una pila de cubiertas agarra, la chapa resbala. om: cuánto puede llegar a girar en el golpe (rad/s) */
+const BRR=[{e:.1,b:.2,v:5,mu:.5},{e:.06,b:.2,v:4,mu:.27},{e:.07,b:.26,v:4,mu:.3}],BRW={om:6.5,q:.002,co:.4,ta:.75};
+function chqMuro(k,nx,nz,rx,rz,lx,lz){const I=ctOf(k.ci).i,B=BRR[pzMuro(k.idx,nx*trk.nx[k.idx]+nz*trk.nz[k.idx]>0?-1:1)],w=(k.wz||0)+(k.tro?0:k.wy||0),px=k.vx+w*rz,pz=k.vz-w*rx,vn=-(px*nx+pz*nz);if(vn<=0)return 0;
+ const tx=-nz,tz=nx,rn=rz*nx-rx*nz,rt=rz*tx-rx*tz,j=vn*(1+(vn>1?B.e+B.b*Math.exp(-vn/B.v):0))/(1+rn*rn/I),jt=clamp(-(px*tx+pz*tz)/(1+rt*rt/I),-B.mu*j,B.mu*j),Jx=nx*j+tx*jt,Jz=nz*j+tz*jt,q=1-clamp((vn-1.5)*BRW.q,0,.05);
+ k.vx=(k.vx+Jx)*q;k.vz=(k.vz+Jz)*q;k.wz=clamp((k.wz||0)+(rz*Jx-rx*Jz)/I,-BRW.om,BRW.om);k.slT=Math.max(k.slT||0,Math.min(.6,.04+j*.1));k.apT=.35;/* apoyado contra la pared */
  // sale para donde lo mandó el muro: el rumbo acompaña y la carrocería llega girando, no de un salto
  if(!k.tro){const V=Math.hypot(k.vx,k.vz),d=chqW(Math.atan2(k.vx,k.vz)-k.h);if(V>3&&Math.abs(d)<1.4)chqRumbo(k,d*.7)}
- chqCola(k,Math.abs(rz*Jx-rx*Jz)/I,lz);if(vn>7)chqSalto(k,Math.min(5.5,vn*.3),lx,lz,false);if(!SIM&&vn>1.5){k.sR=clamp((k.sR||0)-(nx*Math.cos(k.h)-nz*Math.sin(k.h))*j*.4,-1.1,1.1)}return vn}
+ chqCola(k,Math.abs(rz*Jx-rx*Jz)/I*BRW.co,lz);if(vn>7)chqSalto(k,Math.min(5.5,vn*.3),lx,lz,false,1);if(!SIM&&vn>1.5){k.sR=clamp((k.sR||0)-(nx*Math.cos(k.h)-nz*Math.sin(k.h))*j*.4,-1.1,1.1)}return vn}
 
 /* ---------- avisos ---------- */
 function chqAviso(k){if(state!=='race')return;if(k===player){flash(L({es:'Trompo',en:'Spin',pt:'Rodada',it:'Testacoda',fr:'Tête-à-queue',de:'Dreher'}),1300,true);vib(50);return}

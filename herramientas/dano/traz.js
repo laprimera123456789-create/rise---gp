@@ -1,0 +1,11 @@
+// traz.js CI KMH ANG BARRERA : paso a paso, qué pasa en el golpe contra el muro
+const { boot } = require('../cuerpo/pit.js');const [ci,V,A,br,js='']=process.argv.slice(2);
+(async () => { const { b, p } = await boot({ w: 320, h: 180, azar: 1 });
+  const r=await p.evaluate(([ci,V,A,br,js])=>{window.__draw=0;SIM=true;startRace({mode:'race',ci,ti:TRI[CATS[ci].type==='kart'?'lonato':'monza'],laps:5,field:[]});state='race';const k=player,N=trk.N;if(js)(0,eval)(js);
+    for(let i=0;i<N;i++){trk.px[i]=i*trk.ds;trk.pz[i]=0;trk.tx[i]=1;trk.tz[i]=0;trk.nx[i]=0;trk.nz[i]=1;trk.kl[i]=0;trk.k[i]=0;if(trk.lx){trk.lx[i]=i*trk.ds;trk.lz[i]=0}trk.lo[i]=0;trk.wr[0][i]=trk.wr[1][i]=12;if(trk.H)trk.H[i]=0;if(trk.HB)trk.HB[i]=0;if(trk.SL)trk.SL[i]=0;if(trk.tcu){trk.tcu[0][i]=trk.tcu[1][i]=br==='goma'?1:0}}
+    trk.pit=null;trk.posts=[];RC.pit=null;trk.T=Object.assign({},trk.T,{urb:br==='horm',riel:br==='riel'});let fr=0;aiInput=()=>({steer:0,thr:0,brk:fr});k.ai={off:0,tOff:0,skill:1};trk.W=60;RC.dmg=false;
+    const hl=k.T.len/2,hw=k.T.width/2,th=A*Math.PI/180,v=V/3.6,o=[];dmReset(k);k.idx=300;k.lap=1;k.h=k.h0=Math.PI/2-th;const ex=hl*Math.sin(th)+hw*Math.cos(th);k.x=k.x0=trk.px[300];k.z=k.z0=12-ex-.02;k.d=k.z;k.vf=v;k.vx=Math.sin(k.h)*v;k.vz=Math.cos(k.h)*v;golpeCero(k);
+    let T=0;const m0=chqMuro,t0=troVa;let ev='';chqMuro=function(k,nx,nz,rx,rz,lx,lz){const w=k.wz||0,r=m0(k,nx,nz,rx,rz,lx,lz);if(r>0)ev+=` M(${lz>0?'del':'tra'} vn${r.toFixed(1)} w${w.toFixed(1)}→${k.wz.toFixed(1)})`;return r};troVa=function(k){ev+=` TROMPO y${((k.yO||0)*57.3).toFixed(0)} w${(k.wz||0).toFixed(2)}`;t0(k)};
+    for(let i=0;i<48;i++){T=i/120;fr=T>.3?1:0;ev='';physicsStep(1/120);k.off=k.gv=k.asf=false;const hb=k.h+(k.yO||0);if(ev||i%6===0)o.push(`${T.toFixed(3)} v${(Math.hypot(k.vx,k.vz)*3.6).toFixed(0)} sale${(Math.atan2(-k.vz,k.vx)*57.3).toFixed(0)} rumbo${((k.h-Math.PI/2)*57.3).toFixed(0)} cuerpo${((hb-Math.PI/2)*57.3).toFixed(0)} yO${((k.yO||0)*57.3).toFixed(0)} w${(k.wz||0).toFixed(1)} n${(12-k.z).toFixed(2)}${ev}`)}
+    return o},[+ci,+V,+A,br,js]);
+  console.log(r.join('\n'));console.log('ERR',p.errs.length,p.errs.slice(0,2).join(' ').slice(0,300));await b.close()})().catch(e=>{console.log('F',e.message.slice(0,700));process.exit(1)});

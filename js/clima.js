@@ -54,7 +54,7 @@ const cliTr=(k,sp,g)=>CLI.on&&cliAgK(k)>.04?Math.min(1,g*1.08+.6*sp/k.st.vmax):1
 const cliUso=k=>!CLI.on?1:k.tc>2?1+4*(1-clamp(CLI.ag/.22,0,1)):1-.5*Math.min(1,CLI.ag*2);
 // los rivales (y la línea de frenada del jugador) calculan sus velocidades con el agarre del momento
 function cliVt(k){const q=Math.round(cliG(k,1)/.04)*.04,o=k.vq??1;if(Math.abs(q-o)<.02)return;k.vq=q;k.vt=vtK(k,q);
- if(k===player&&!SIM&&trk.lineMesh)paintLine(stQ(k.st,q))}
+ if(k===player&&!SIM&&trk.lineMesh)paintLine(stQ(k.std||k.st,q))}
 /* ---- neumáticos en la Fórmula Mundial: 3 = intermedia, 4 = lluvia ----
    La cuenta es la de un muro de boxes: con el pronóstico del agua y lo que pierde cada goma en este circuito se busca el plan más rápido de acá a la
    bandera, contando lo que cuesta cada parada. Así no se manda a poner intermedias una vuelta antes de que ya vayan las lisas */

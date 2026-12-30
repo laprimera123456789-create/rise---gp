@@ -375,7 +375,7 @@ function inDRS(i){const[a,b]=trk.drs;return a<=b?i>=a&&i<=b:i>=a||i<=b}
 // velocidad objetivo por punto de la línea para una configuración de auto
 // tope del perfil: un poco más que la punta con rebufo y DRS juntos (1,09 × 1,055), para que la frenada se calcule desde la velocidad a la que se llega de verdad
 const VTOP=1.16;
-function vtFor(st,bf=.8){const key=st.ci+'|'+st.vmax.toFixed(2)+'|'+st.lat.toFixed(2)+'|'+st.brk.toFixed(2)+'|'+bf;if(trk.vtc[key])return trk.vtc[key];
+function vtFor(st,bf=.8){const key=st.ci+'|'+st.vmax.toFixed(2)+'|'+st.lat.toFixed(2)+'|'+st.brk.toFixed(2)+'|'+(st.df*1e5|0)+'|'+(st.dfb===undefined?st.df*1e5|0:st.dfb*1e5|0)+'|'+bf;if(trk.vtc[key])return trk.vtc[key];
  const N=trk.N,ds=trk.ds,kl=trk.kl,v=new Float32Array(N);for(let i=0;i<N;i++){const k=Math.abs(kl[i]);v[i]=k<=st.df+1e-5?st.vmax*VTOP:Math.min(st.vmax*VTOP,Math.sqrt(st.lat/(k-st.df)))}
  for(let p=0;p<2;p++)for(let i=N-1;i>=0;i--){const n=v[(i+1)%N];v[i]=Math.min(v[i],Math.sqrt(n*n+2*brkOf(st,n)*bf*ds))}return trk.vtc[key]=v}
 function paintLine(st){const vt=vtFor(st),N=trk.N,col=trk.lineMesh.geometry.attributes.color,r=C(0xff3b24),w=C(0xffffff);

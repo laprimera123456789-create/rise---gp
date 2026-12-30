@@ -318,7 +318,7 @@ function catStats(ci,u){const c=CATS[ci],s=c.st;u=u||{motor:0,trans:0,tires:0,br
 const empOf=(st,v)=>Math.min(st.acc+.32*st.df*v*v,st.pw/Math.max(v,.1)),accOf=(st,v,vm=st.vmax)=>Math.max(.03*st.acc,empOf(st,v)-empOf(st,vm)*v*v/(vm*vm));
 // velocidad (m/s) de la marcha g en el corte, y punta real de la categoría, llevadas al auto con sus mejoras
 const gTop=(st,g)=>CATS[st.ci].en.r[g-1]/3.6*st.vmax/CATS[st.ci].st.vmax,vPun=st=>CATS[st.ci].kmh/3.6*st.vmax/CATS[st.ci].st.vmax;
-const latOf=(st,v)=>st.lat+st.df*v*v,brkOf=(st,v)=>st.brk+st.df*.7*v*v;
+const latOf=(st,v)=>st.lat+st.df*v*v,brkOf=(st,v)=>st.brk+(st.dfb===undefined?st.df:st.dfb)*.7*v*v;
 // los mecánicos salen la mitad (y un cuarto donde solo cambian la nariz): rinden menos por carrera que una mejora del auto
 const costOf=(ci,l,k)=>Math.round(COST[l]*CATS[ci].mult*(teamOf(ci)?.upg??1)*(k==='crew'?CATS[ci].pit?.5:.25:1)/10)*10;
 

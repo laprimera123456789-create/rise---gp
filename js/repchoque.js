@@ -11,7 +11,7 @@ function rchCero(){RCH.i=RCH.n=RCH.p=0;RCH.ev=[];RCH.pd=[];RCH.C=[];RCH.M=new Ma
 function rchPaso(){if(!COM.on||(RCH.p^=1))return;const n=karts.length;if(RCH.k!==n||!RCH.D){RCH.k=n;RCH.D=new Float32Array(RCHN*n*RCHW);RCH.T=new Float64Array(RCHN);RCH.i=RCH.n=0}
  const D=RCH.D;let o=RCH.i*n*RCHW;RCH.T[RCH.i]=raceT;RCH.i=(RCH.i+1)%RCHN;if(RCH.n<RCHN)RCH.n++;
  for(let j=0;j<n;j++,o+=RCHW){const k=karts[j];D[o]=k.x;D[o+1]=k.z;D[o+2]=k.h+(k.vg||0)+(k.yO||0);D[o+3]=k.vx;D[o+4]=k.vz;D[o+5]=k.vf;D[o+6]=k.steer;D[o+7]=k.thr;D[o+8]=k.brkIn||0;D[o+9]=k.slip||0;D[o+10]=k.wy||0;D[o+11]=k.qY||0;D[o+12]=k.qR||0;D[o+13]=k.qP||0;
-  D[o+14]=(k.tro?1:0)|(k.slT>0?2:0)|(k.lock?4:0)|(k.off?8:0)|(k.asf?16:0)|(k.gv?32:0)|(k.tv?64:0)|(k.kerb?128:0)|(k.pitPh?256:0)|(k.dnf?512:0)|(k.drsOn?1024:0)|(k.roT>0?2048:0)|(k.roX>0?4096:0)|(k.roZ>0?8192:0);D[o+15]=k.prog;const d=k.dm;D[o+16]=d?rchZ(d.fw,127)|rchZ(d.rw,127)<<7|rchZ(d.fl,31)<<14|rchZ(d.fr,31)<<19:0;D[o+17]=(d?rchZ(d.rl,31)|rchZ(d.rr,31)<<5:0)|(k.dmgS>0?1024:0)}}
+  D[o+14]=(k.tro?1:0)|(k.slT>0?2:0)|(k.lock?4:0)|(k.off?8:0)|(k.asf?16:0)|(k.gv?32:0)|(k.tv?64:0)|(k.kerb?128:0)|(k.pitPh?256:0)|(k.dnf?512:0)|(k.drsOn?1024:0)|(k.roT>0?2048:0)|(k.roX>0?4096:0)|(k.roZ>0?8192:0);D[o+15]=k.prog;const d=k.dm;D[o+16]=d?rchZ(d.fw,127)|rchZ(d.rw,127)<<7|rchZ(d.fl,31)<<14|rchZ(d.fr,31)<<19:0;D[o+17]=(d?rchZ(d.rl,31)|rchZ(d.rr,31)<<5:0)|(k.dmgS>0?1024:0)|(k.ala|0)<<11}}
 const rchZ=(v,m)=>Math.min(m,Math.max(0,v*m+.5|0));
 // chispas y pedazos: se anota cada golpe para volver a tirarlos en su momento
 function rchEv(a){if(!COM.on||state==='replay')return;RCH.ev.push([raceT,a]);if(RCH.ev.length>200)RCH.ev.splice(0,80)}
@@ -43,7 +43,7 @@ function rchPone(){const t=REP.t;for(const R of RCH.c?[RCH.c]:RCH.C){if(t<R.T[0]
    k.tro=f&1?RCHV:null;k.slT=f&2?.1:0;k.lock=!!(f&4);k.off=!!(f&8);k.asf=!!(f&16);k.gv=!!(f&32);k.tv=f&64?RCHV:null;k.kerb=!!(f&128);k.pitPh=f&256?1:0;k.drsOn=!!(f&1024);k.dmgS=e&1024?1:-1;
    if(f&2048&&!REP.pause){const i=k.idx,s=k.d>0?-1:1;k.roT=.04;k.roX=(f&4096?1:-1)*k.T.width*.49;k.roZ=f&8192?k.T.fz:k.T.rz;k.roN=trk.nx[i]*s;k.roM=trk.nz[i]*s;k.roF=.75}
    
-   const m=k._rd||(k._rd={});m.fw=(d&127)/127;m.rw=(d>>7&127)/127;m.fl=(d>>14&31)/31;m.fr=(d>>19&31)/31;m.rl=(e&31)/31;m.rr=(e>>5&31)/31;k.dm=m;k.dmg=k.T.type!=='kart'?(m.fw>=.595?2:m.fw>=.195?1:0):0;k.idx=locate(k)})}}
+   const m=k._rd||(k._rd={});m.fw=(d&127)/127;m.rw=(d>>7&127)/127;m.fl=(d>>14&31)/31;m.fr=(d>>19&31)/31;m.rl=(e&31)/31;m.rr=(e>>5&31)/31;k.dm=m;k.ala=e>>11&15;k.idx=locate(k)})}}
 // marcas de goma, humo, chispas y ruido, mientras se reproduce hacia adelante. En cámara lenta sale el mismo humo por segundo de carrera
 function rchFx(){const t=REP.t,p=RCH.tp;RCH.tp=t;if(t<p||t-p>.6){marLimpia();return}if(REP.pause||t===p)return;RCH.fx+=repVel();const z=RCH.fx>=1;if(z)RCH.fx=RCH.fx>=2?0:RCH.fx-1;const Y=RCH.ya;Y.clear();
  for(const R of RCH.c?[RCH.c]:RCH.C){if(t<R.T[0]||t>R.T[R.m-1])continue;if(z)for(const j of R.K)if(!Y.has(j)){Y.add(j);chqFx(karts[j])}

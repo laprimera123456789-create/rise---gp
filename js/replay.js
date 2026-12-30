@@ -10,7 +10,7 @@ const repOk=()=>RC&&['race','career','tt'].includes(RC.mode);
 function repClear(){REP.fr=[];REP.ts=[];REP.nx=0;REP.n=karts.length;REP.tv=null}
 function repRec(){if(SIM||!repOk()||(state!=='race'&&state!=='done'))return;if(raceT<REP.nx)return;if(REP.fr.length>=9000)return;// 15 min como máximo
  REP.nx=raceT+.1;const n=karts.length,f=new Float32Array(n*REPW);
- for(let i=0;i<n;i++){const k=karts[i],o=i*REPW;f[o]=k.x;f[o+1]=k.z;f[o+2]=k.h+(k.vg||0)+(k.yO||0);f[o+3]=k.vf;f[o+4]=k.steer;f[o+5]=k.thr;const d=k.dm;f[o+6]=(k.dmg|0)+(k.pitPh?4:0)+(d&&Math.max(d.fl,d.fr,d.rl,d.rr)>=.2?8:0)+(k.dmgS>0?16:0);f[o+7]=k.prog;f[o+8]=k.vx;f[o+9]=k.vz}
+ for(let i=0;i<n;i++){const k=karts[i],o=i*REPW;f[o]=k.x;f[o+1]=k.z;f[o+2]=k.h+(k.vg||0)+(k.yO||0);f[o+3]=k.vf;f[o+4]=k.steer;f[o+5]=k.thr;const d=k.dm;f[o+6]=(k.ala|0)+(k.pitPh?16:0)+(d&&(d.rw>=.3||Math.max(d.fl,d.fr,d.rl,d.rr)>=.2)?32:0)+(k.dmgS>0?64:0)+(d?d.rw>=.6?128:d.rw>=.3?256:0:0);f[o+7]=k.prog;f[o+8]=k.vx;f[o+9]=k.vz}
  REP.fr.push(f);REP.ts.push(raceT)}
 const repHas=()=>REP.fr.length>30&&REP.n===karts.length;
 const repEnd=()=>REP.ts[REP.ts.length-1];
@@ -30,7 +30,7 @@ function repLoc(k){const N=trk.N;let bi=0,bd=1e18;for(let i=0;i<N;i++){const dx=
 function repStart(){if(!repHas())return;RCH.c=null;repEntra();marLimpia();RCH.tp=REP.t=REP.ts[0];REP.pause=false;REP.sp=1;REP.ki=karts.indexOf(player);REP.cm=0;REP.st=-1;REP.cut=0;REP.heli=0;REP.need=true;repTV();
  repApply(0,true);rchPanel();show('rp');repUi();audioInit();audioVehicle(RC.ci)}
 // se guarda todo lo que la repetición va a pisar: los autos siguen dando vueltas detrás del resultado
-function repEntra(){const F=['x','z','h','vx','vz','vf','steer','thr','dmg','prog','idx','lap','rpm','gear','load','off','kerb','gv','d','pitPh','slip','lock','cut','dm','tro','tv','slT','yO','yOI','wz','wy','qY','qR','qP','qYI','qRI','qPI','bR','bP','bY','sR','sP','sY','asf','brkIn','dmgS','aX','aY','ga','ga0','gaI','drsOn'];
+function repEntra(){const F=['x','z','h','vx','vz','vf','steer','thr','dmg','prog','idx','lap','rpm','gear','load','off','kerb','gv','d','pitPh','slip','lock','cut','dm','tro','tv','slT','yO','yOI','wz','wy','qY','qR','qP','qYI','qRI','qPI','bR','bP','bY','sR','sP','sY','asf','brkIn','dmgS','ala','aX','aY','ga','ga0','gaI','drsOn'];
  REP.snap={st:state,k:karts.map(k=>{const o={};for(const f of F)o[f]=k[f];return o}),crew:CREW.grp?CREW.grp.visible:null,deb:debG?debG.visible:null};
  if(CREW.grp)CREW.grp.visible=false;pzaGuarda();
  state='replay'}
@@ -45,7 +45,7 @@ function repApply(dt,jump){const ts=REP.ts,n=ts.length;let a=clamp(Math.floor((R
   let ax=A[o+8]*h,az=A[o+9]*h,bx=B[o+8]*h,bz=B[o+9]*h;if(Math.hypot(ax-dx,az-dz)>dd*.6+.6){ax=dx;az=dz}if(Math.hypot(bx-dx,bz-dz)>dd*.6+.6){bx=dx;bz=dz}
   k.x=h00*A[o]+h10*ax+h01*B[o]+h11*bx;k.z=h00*A[o+1]+h10*az+h01*B[o+1]+h11*bz;
   let dh=B[o+2]-A[o+2];while(dh>Math.PI)dh-=2*Math.PI;while(dh<-Math.PI)dh+=2*Math.PI;k.h=A[o+2]+dh*u;
-  k.vf=A[o+3]+(B[o+3]-A[o+3])*u;k.steer=A[o+4]+(B[o+4]-A[o+4])*u;k.thr=A[o+5]+(B[o+5]-A[o+5])*u;const dm=A[o+6];k.dmg=dm&3;k.dmgS=dm&16?1:-1;k.pitPh=dm&4?1:0;k.dm=dm&8?REP.snap.k[i].dm:DM0;k.tro=k.tv=null;k.slT=k.yO=k.qY=k.qR=k.qP=k.bR=k.bP=k.bY=k.sR=k.sP=k.sY=0;k.yOI=k.qYI=k.qRI=k.qPI=undefined;k.prog=A[o+7]+(B[o+7]-A[o+7])*u;
+  k.vf=A[o+3]+(B[o+3]-A[o+3])*u;k.steer=A[o+4]+(B[o+4]-A[o+4])*u;k.thr=A[o+5]+(B[o+5]-A[o+5])*u;const dm=A[o+6];k.ala=dm&15;k.dmgS=dm&64?1:-1;k.pitPh=dm&16?1:0;if(dm&32){const o=k._dR||(k._dR={});Object.assign(o,REP.snap.k[i].dm).rw=dm&128?.7:dm&256?.4:0;k.dm=o}else k.dm=DM0;k.tro=k.tv=null;k.slT=k.yO=k.qY=k.qR=k.qP=k.bR=k.bP=k.bY=k.sR=k.sP=k.sY=0;k.yOI=k.qYI=k.qRI=k.qPI=undefined;k.prog=A[o+7]+(B[o+7]-A[o+7])*u;
   k.vx=A[o+8]+(B[o+8]-A[o+8])*u;k.vz=A[o+9]+(B[o+9]-A[o+9])*u;k.slip=0;k.lock=false;k.cut=0;k.ga=k.ga0=0;k.gaI=undefined;k.wy=dh/h;k.aX=clamp((B[o+3]-A[o+3])/h,-60,40);k.aY=clamp(k.vf*k.wy,-55,55);
   if(jump)repLoc(k);else k.idx=locate(k)});rchPone();if(dt>0)for(const k of karts)updEngine(k,dt)}
 function repUpdate(dt){if(state!=='replay')return;const end=repFin(),t0=repIni();

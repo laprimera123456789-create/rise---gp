@@ -8,39 +8,59 @@ const DMP=['fw','rw','fl','fr','rl','rr'];
 const dmOf=k=>k.dm||(k.dm={fw:0,rw:0,fl:0,fr:0,rl:0,rr:0});
 const dmLv=v=>v>=.6?2:v>=.2?1:0;
 const dmOn=()=>!!(RC&&RC.dmg&&state==='race');
-// efectos: agarre, velocidad final y tirón de la dirección (se recalculan solo cuando cambia algo)
-function dmFx(k){const d=dmOf(k),isF=k.T.type!=='kart',fs=Math.max(d.fl,d.fr),rs=Math.max(d.rl,d.rr);
- k.dmG=(isF?(1-.115*Math.min(1,d.fw/.6))*(1-.08*d.rw):1)*(1-.07*fs)*(1-.06*rs);
- k.dmV=(isF?1-.025*d.rw:1)*(1-.035*Math.max(fs,rs));
- k.dmP=clamp((d.fr+d.rr-d.fl-d.rl)*.05,-.09,.09);
- k.dmg=isF?(d.fw>=.6?2:d.fw>=.2?1:0):0}
-function dmReset(k){k.dm={fw:0,rw:0,fl:0,fr:0,rl:0,rr:0};k.dmG=k.dmV=1;k.dmP=0;k.dmg=0;k.ret=0;k.stk=0;k.ghost=0;k.dmBoxSaid=0;k.dmSusSaid=0;golpeCero(k)}
+/* Lo que cada rotura le saca al auto, por eje. En un monoplaza la carga la hacen el alerón delantero, el piso y el trasero, y crece con la velocidad al cuadrado.
+   Sin una parte del de adelante las gomas delanteras quedan con menos peso encima: el auto se va de trompa, casi nada a 60 km/h y muchísimo a 250. Sin el flap de
+   atrás se suelta la cola y, como el aire frena menos, gana punta (es lo mismo que abre el DRS). Con media ala tira hacia el lado que todavía tiene la otra media.
+   Los números salen de repartos de carga publicados (alerón delantero 10 a 30 % del total, trasero 25 a 33 %) y de cuánto cuelga cada uno por delante o por detrás
+   de su eje. Control: perder sólo una deriva costó 2 a 3 décimas por vuelta en Shanghái 2025, y es lo que da acá.
+   dmF, dmR: parte de la carga que pierde cada eje · dmM, dmN: agarre que dejan las suspensiones torcidas · dmV: velocidad final · dmP: tirón de las ruedas torcidas ·
+   dmQ: tirón que crece con la velocidad · std: las prestaciones del auto como quedó, para los que calculan a qué velocidad se dobla y dónde se frena */
+const DMA=[0,.03,.33];
+function dmFx(k){const d=dmOf(k),st=k.st,isF=k.T.type!=='kart',fs=Math.max(d.fl,d.fr),rs=Math.max(d.rl,d.rr),e=isF?k.ala|0:0,l=DMA[pzL(e)],r=DMA[pzD(e)];
+ k.dmF=e>9?.74:e>8?.7:Math.min(.6,l+r);k.dmR=!isF||d.rw<.3?0:d.rw<.6?.14:.34;k.dmM=1-.08*fs;k.dmN=1-.08*rs;
+ k.dmV=(isF?d.rw>=.6?1.04:1:fs>=.45?.985:1)*(1-.035*Math.max(fs,rs));
+ k.dmP=clamp((d.fr+d.rr-d.fl-d.rl)*.05,-.09,.09);k.dmQ=e<9?(l-r)*.09:0;k.dmg=e>8?2:e%3>1||e>5?1:0;
+ const M=Math.round(Math.min(k.dmM,k.dmN)*50)/50,V=Math.round(k.dmV*200)/200,a=Math.max(k.dmF,k.dmR),o=k.std;if(!o&&!a&&M===1&&V===1)return;
+ const n=a||M<1||V!==1?Object.assign({},st,{lat:st.lat*M,df:st.df*(1-a)*M,dfb:st.df*(1-.45*k.dmF)*(1-.35*k.dmR)*M,brk:st.brk*M,vmax:st.vmax*V}):null;
+ if(o&&n&&o.lat===n.lat&&o.df===n.df&&o.dfb===n.dfb&&o.vmax===n.vmax)return;k.std=n;k.dmL=undefined;
+ if(trk&&k.vt){const q=k.vq??1;k.vt=vtK(k,q);if(k===player&&!SIM&&trk.lineMesh)paintLine(stQ(n||st,q))}}
+function dmReset(k){k.dm={fw:0,rw:0,fl:0,fr:0,rl:0,rr:0};k.dmV=k.dmM=k.dmN=1;k.dmP=k.dmQ=k.dmF=k.dmR=0;k.std=null;k.dmL=undefined;k.ala=0;k.dmTip=0;k.dmg=0;k.ret=0;k.stk=0;k.ghost=0;k.dmBoxSaid=0;k.dmSusSaid=0;golpeCero(k)}
 // ¿vale la pena parar? solo si hay algo que boxes arregla (alerones)
-const dmBoxWorth=k=>{const d=dmOf(k);return k.T.type!=='kart'&&(d.fw>=.2||d.rw>=.3)};
-const dmBoxAI=k=>{const d=dmOf(k);return k.T.type!=='kart'&&(d.fw>=.4||d.rw>=.5)};
+const dmBoxWorth=k=>{const d=dmOf(k);return k.T.type!=='kart'&&(k.dmg>0||d.rw>=.3)};
+// un rival entra si se quedó sin alerón (con la bandera negra y naranja lo obligan) o si lo que pierde hasta el final es más que lo que cuesta parar
+const dmBoxAI=k=>{const d=dmOf(k);return k.T.type!=='kart'&&(k.dmg>1||d.rw>=.6||(k.dmg>0||d.rw>=.3)&&k.lap>0&&trk.pit&&dmGana(k)>pitLoss()+dmPitTime(k))};
+// una vuelta calculada: la velocidad que permite cada curva, la frenada y lo que empuja el motor
+function dmVta(s){const v=vtFor(s,.8),N=trk.N,ds=trk.ds;let t=0,u=Math.min(v[0],s.vmax*.9);for(let p=0;p<2;p++){t=0;for(let i=0;i<N;i++){u=Math.min(v[i],Math.sqrt(Math.max(1,u*u+2*accOf(s,Math.min(u,s.vmax),s.vmax)*ds)));t+=ds/u}}return t}
+// segundos por vuelta que se van con los alerones rotos: la vuelta del auto como está menos la del mismo auto con alerones nuevos
+function dmPier(k){if(k.dmL===undefined){if(!k.std||!(k.dmF||k.dmR))k.dmL=0;else{const st=k.st,M=k.std.brk/st.brk,q=rqDe(trk.ti,k.ci)*(k.vq??1);k.dmL=Math.max(0,dmVta(stQ(k.std,q))-dmVta(stQ(Object.assign({},st,{lat:st.lat*M,df:st.df*M,brk:st.brk*M}),q)))}}return k.dmL}
 // segundos que se recuperan de acá al final si se cambian los alerones rotos
-function dmGana(k){const d=dmOf(k),fx=d.fw>=.2,rx=d.rw>=.3,g=(fx?1-.115*Math.min(1,d.fw/.6):1)*(rx?1-.08*d.rw:1);return Math.max(0,laps-k.lap)*cliVta()*(.42*(1-g)+(rx?.015*d.rw:0))}
+function dmGana(k){return Math.max(0,laps-k.lap)*dmPier(k)}
 // ¿paga la parada por el arreglo? Hay que contar la calle de boxes, y a favor lo que se gane de paso con gomas nuevas
 const dmConv=k=>{if(!dmBoxWorth(k)||!trk.pit)return false;const q=boxCuenta(k);return q.d>1&&q.g>q.c};
 const dmTotal=k=>{const d=dmOf(k);return DMP.reduce((s,p)=>s+d[p],0)};
+/* Qué se parte adelante. El alerón es lo primero que toca y lo más débil: con un golpe de unos 10 km/h en la punta salta la deriva, con 20 a 25 se parte la mitad de
+   ese lado, de lleno contra algo plano cede de los dos lados a la vez y arriba de 40 se va entero. La trompa es la estructura de choque: aguanta casi hasta el final */
+function dmAla(k,b,d,lx,lz,v,car,inc){const a=k.ala|0;if(a>9||d.fw>=.97)return 10;if(a>8||d.fw>=.6)return 9;if(lz<k.T.len*.36)return a;
+ const S=[pzL(a),pzD(a)],g=d.fw-b.fw,x=Math.abs(lx)/(k.T.width/2),pl=car?x<.3:inc>.86,n=g>=.12||d.fw>=.2&&S[0]<2&&S[1]<2?2:(pl&&!car||x>.5)&&inc>.1/* más paralelo que eso, contra el muro llega antes la rueda */&&v>=(k===player&&!SIM?2.6:3.4)?1:0;if(!n)return a;
+ const up=i=>{S[i]=Math.max(S[i],n>1||S[i]&&g>=.05?2:1)};if(pl||lx>=0)up(0);if(pl||lx<0)up(1);return S[0]+3*S[1]}
 // golpe en coordenadas locales del auto (lx: izquierda, lz: adelante), con la velocidad de impacto en m/s
 // car: roce entre autos (más tolerante que un muro). La IA se rompe menos y abandona como mucho dos autos por carrera,
 // como en una carrera real: los toques en el pelotón son frecuentes y casi nunca terminan en abandono
 // v: velocidad del golpe (m/s). Arriba de unos 80 km/h de frente contra el muro (60 en karting) la suspensión no aguanta y se termina la carrera.
 // inc: contra un muro, cuánto apuntaba hacia él (0 de costado, 1 de punta)
 function dmHit(k,lx,lz,v,car,inc=1){if(!dmOn()||k.fin||k.dnf||k.pitPh||k.ghost>0)return;const isF=k.T.type!=='kart',human=k===player&&!SIM,th=(isF?3.2:2.6)+(car?1.2:0),sp=isF?17:12;
- const a=Math.min(car?1.2:2,(v-th)/sp*(human?DIF().dm:.75))*(car?.75:1);if(!(a>0))return;
- const d=dmOf(k),hl=k.T.len/2,hw=k.T.width/2,zf=lz/hl,xs=lx>=0?'l':'r',add=(p,x)=>{d[p]=Math.min(1,d[p]+x)},b0={...d},ex=Math.max(0,a-1)*1.3;
+ const a=Math.max(0,Math.min(car?1.2:2,(v-th)/sp*(human?DIF().dm:.75))*(car?.75:1));if(!a&&!(isF&&v>=2.6&&lz>k.T.len*.36))return;
+ const d=dmOf(k),hl=k.T.len/2,hw=k.T.width/2,zf=lz/hl,xs=lx>=0?'l':'r',add=(p,x)=>{d[p]=Math.min(1,d[p]+x)},b0={...d,ala:k.ala|0},ex=Math.max(0,a-1)*1.3;
  if(!car&&inc<.6){/* de refilón: una esquina y la rueda de ese lado; casi paralelo, también la otra */const f=lz>=0;if(isF)add(f?'fw':'rw',a*(.25+1.2*inc));add((f?'f':'r')+xs,a*.6+ex);if(inc<.3)add((f?'r':'f')+xs,a*.3)}
  else if(zf>.55){if(isF)add('fw',a*(car?1.7:1.15));if(Math.abs(lx)>hw*.35)add('f'+xs,a*.45+ex);else{add('fl',a*.12+ex);add('fr',a*.12+ex)}}
  else if(zf<-.55){if(isF)add('rw',a*.85+ex*.5);add('r'+xs,a*(isF?.35:.55)+ex)}
  else add((zf>=0?'f':'r')+xs,a*.6+ex);
- pzaGolpe(k,b0,d,lx,lz,v,car);dmFx(k);if(isF&&b0.fw<.6&&d.fw>=.6&&!SIM)vscDebris(k);
+ if(isF)k.ala=dmAla(k,b0,d,lx,lz,v,car,inc);if(!a&&k.ala===b0.ala)return;pzaGolpe(k,b0,d,lx,lz,v,car);dmFx(k);if(isF&&b0.ala<9&&k.ala>8&&!SIM)vscDebris(k);
  let broke=['fl','fr','rl','rr'].some(p=>d[p]>=.95)||(isF&&d.rw>=.98)||dmTotal(k)>=3.2;
- if(broke&&!human&&(RC.aiRet||0)>=2){for(const p of['fl','fr','rl','rr','rw'])d[p]=Math.min(d[p],.88);broke=false;dmFx(k)}
+ if(broke&&!human&&(RC.aiRet||0)>=2&&a<.8/* un golpe así de fuerte lo deja afuera siempre; lo que se junta de a toques, no */){for(const p of['fl','fr','rl','rr','rw'])d[p]=Math.min(d[p],.88);broke=false;dmFx(k)}
  if(broke){if(!human)RC.aiRet=(RC.aiRet||0)+1;dmRetire(k);return}
- if(k===player&&!SIM){const nw=DMP.filter(p=>dmLv(d[p])>dmLv(b0[p]));if(nw.length){snd('deny');vib(60);const p=nw[0],red=dmLv(d[p])===2;
-   flash(p==='fw'?(d.fw>=.6?L({es:'Perdiste el alerón delantero',en:'You lost the front wing',pt:'Você perdeu a asa dianteira',it:'Hai perso l’ala anteriore',fr:'Tu as perdu l’aileron avant',de:'Du hast den Frontflügel verloren'}):L({es:'Alerón delantero dañado: el auto subvira',en:'Front wing damaged: the car understeers',pt:'Asa dianteira danificada: o carro sai de frente',it:'Ala anteriore danneggiata: la macchina sottosterza',fr:'Aileron avant abîmé : la voiture sous-vire',de:'Frontflügel beschädigt: Das Auto untersteuert'}))
+ if(k===player&&!SIM){const la=e=>e>8?2:e%3>1||e>5?1:0,nw=DMP.filter(p=>p==='fw'?la(k.ala|0)>la(b0.ala):dmLv(d[p])>dmLv(b0[p]));if(!nw.length&&k.ala!==b0.ala){vib(35);flash(L({es:'Se rompió la punta del alerón',en:'Front wing endplate broken',pt:'Quebrou a ponta da asa dianteira',it:'Rotta la punta dell’ala anteriore',fr:'Bout de l’aileron avant cassé',de:'Spitze vom Frontflügel abgebrochen'}),1800)}if(nw.length){snd('deny');vib(60);const p=nw[0],red=dmLv(d[p])===2;
+   flash(p==='fw'?(k.ala>8?L({es:'Perdiste el alerón delantero',en:'You lost the front wing',pt:'Você perdeu a asa dianteira',it:'Hai perso l’ala anteriore',fr:'Tu as perdu l’aileron avant',de:'Du hast den Frontflügel verloren'}):L({es:'Alerón delantero dañado: el auto subvira',en:'Front wing damaged: the car understeers',pt:'Asa dianteira danificada: o carro sai de frente',it:'Ala anteriore danneggiata: la macchina sottosterza',fr:'Aileron avant abîmé : la voiture sous-vire',de:'Frontflügel beschädigt: Das Auto untersteuert'}))
     :p==='rw'?L({es:red?'Alerón trasero roto: la cola se mueve':'Alerón trasero tocado',en:red?'Rear wing broken: the rear is loose':'Rear wing damaged',pt:red?'Asa traseira quebrada: a traseira escapa':'Asa traseira tocada',it:red?'Ala posteriore rotta: il retrotreno scappa':'Ala posteriore danneggiata',fr:red?'Aileron arrière cassé : l’arrière décroche':'Aileron arrière abîmé',de:red?'Heckflügel gebrochen: Das Heck bricht aus':'Heckflügel beschädigt'})
     :L({es:'Suspensión '+dmName(p)+(red?' muy dañada: el auto tira para un lado':' tocada'),en:dmName(p)+' suspension '+(red?'badly damaged: the car pulls to one side':'damaged'),pt:'Suspensão '+dmName(p)+(red?' muito danificada: o carro puxa para um lado':' tocada'),it:'Sospensione '+dmName(p)+(red?' molto danneggiata: la macchina tira da un lato':' danneggiata'),fr:'Suspension '+dmName(p)+(red?' très abîmée : la voiture tire d’un côté':' abîmée'),de:'Aufhängung '+dmName(p)+(red?' schwer beschädigt: Das Auto zieht zur Seite':' beschädigt')}),2000,true)}
   dmAdvise();updBoxB();updDmg()}}
@@ -48,12 +68,13 @@ const DMN={es:['delantera izquierda','delantera derecha','trasera izquierda','tr
 function dmName(p){return L(DMN)[['fl','fr','rl','rr'].indexOf(p)]}
 // consejo del ingeniero: parar solo si sirve
 function dmAdvise(){const k=player,d=dmOf(k);if(!RC.box||k.pitReq||k.pitPh)return;
- if(dmBoxWorth(k)){const s=dmConv(k)||tyDebe(k)?2:1;if((k.dmBoxSaid||0)<s){k.dmBoxSaid=s;setTimeout(()=>{const ok=()=>player===k&&state==='race'&&dmBoxWorth(k)&&!k.pitReq&&!k.pitPh;if(!ok())return;const nz=dmOf(k).fw>=.2;
+ if(dmBoxWorth(k)){const s=dmConv(k)||tyDebe(k)?2:1;if((k.dmBoxSaid||0)<s){k.dmBoxSaid=s;setTimeout(()=>{const ok=()=>player===k&&state==='race'&&dmBoxWorth(k)&&!k.pitReq&&!k.pitPh;if(!ok())return;const nz=k.dmg>0;
    if(s>1)radSay(()=>{const n=Math.max(1,laps-k.lap),x=dec(dmGana(k)/n);return L({es:`Box, box: ${nz?'dañaste la nariz':'dañaste el alerón trasero'} y perdés unos ${x} s por vuelta. Entrá y ${nz?'la':'lo'} cambiamos.`,en:`Box, box: ${nz?'front':'rear'} wing damage is costing about ${x} s a lap. Come in and we change it.`,pt:`Box, box: ${nz?'você danificou o bico':'você danificou a asa traseira'} e perde uns ${x} s por volta. Entre para trocarmos.`,it:`Box, box: con l’ala ${nz?'anteriore':'posteriore'} rotta perdiamo circa ${x} s al giro. Rientra e la cambiamo.`,fr:`Box, box : avec l’aileron ${nz?'avant':'arrière'} cassé, on perd environ ${x} s par tour. Rentre, on le change.`,de:`Box, Box: Der Schaden am ${nz?'Frontflügel':'Heckflügel'} kostet etwa ${x} s pro Runde. Komm rein, wir tauschen ihn.`})+radBoxHint()},3,'dmg'+s,20,ok)||flash(L({es:'Box recomendado: '+(nz?'cambiamos la nariz':'cambiamos el alerón trasero'),en:'Box recommended: '+(nz?'we change the nose':'we change the rear wing'),pt:'Box recomendado: '+(nz?'trocamos o bico':'trocamos a asa traseira'),it:'Sosta consigliata: '+(nz?'cambiamo il musetto':'cambiamo l’ala posteriore'),fr:'Arrêt conseillé : '+(nz?'on change le museau':'on change l’aileron arrière'),de:'Stopp empfohlen: '+(nz?'Wir wechseln die Nase':'Wir wechseln den Heckflügel')}),2000,true);
    else radSay(()=>{const n=laps-k.lap;return(nz?L({es:'Dañaste la nariz: el auto se va a ir de trompa. ',en:'Front wing damage: the car will understeer. ',pt:'Você danificou o bico: o carro vai sair de frente. ',it:'Hai danneggiato l’ala anteriore: la macchina sottosterzerà. ',fr:'Tu as abîmé l’aileron avant : la voiture va sous-virer. ',de:'Frontflügel beschädigt: Das Auto wird untersteuern. '}):L({es:'Dañaste el alerón trasero: la cola está suelta. ',en:'Rear wing damage: the rear is loose. ',pt:'Você danificou a asa traseira: a traseira está solta. ',it:'Hai danneggiato l’ala posteriore: il retrotreno è instabile. ',fr:'Tu as abîmé l’aileron arrière : l’arrière est instable. ',de:'Heckflügel beschädigt: Das Heck ist instabil. '}))+(n<1?L({es:'Es la última vuelta: traelo así.',en:'Last lap: bring it home.',pt:'É a última volta: traga assim mesmo.',it:'Ultimo giro: portala a casa.',fr:'Dernier tour : ramène-la.',de:'Letzte Runde: Bring es nach Hause.'}):L({es:`${n===1?'Queda una vuelta':'Quedan '+n+' vueltas'}, no conviene parar: frená un poco antes.`,en:`${n===1?'One lap':n+' laps'} left, not worth a stop: brake a little earlier.`,pt:`${n===1?'Falta uma volta':'Faltam '+n+' voltas'}, não vale a pena parar: freie um pouco antes.`,it:`${n===1?'Manca un giro':`Mancano ${n} giri`}, non conviene fermarsi: frena un po' prima.`,fr:`${n===1?'Il reste un tour':`Il reste ${n} tours`}, un arrêt ne vaut pas le coup : freine un peu plus tôt.`,de:`${n===1?'Noch eine Runde':`Noch ${n} Runden`}, ein Stopp lohnt sich nicht: Brems etwas früher.`}))},3,'dmg'+s,20,ok)||flash(nz?L({es:'Nariz dañada: no conviene parar',en:'Front wing damage: not worth a stop',pt:'Bico danificado: não vale a pena parar',it:'Ala anteriore danneggiata: non conviene fermarsi',fr:'Aileron avant abîmé : un arrêt ne vaut pas le coup',de:'Frontflügel beschädigt: Stopp lohnt sich nicht'}):L({es:'Alerón trasero dañado: no conviene parar',en:'Rear wing damage: not worth a stop',pt:'Asa traseira danificada: não vale a pena parar',it:'Ala posteriore danneggiata: non conviene fermarsi',fr:'Aileron arrière abîmé : un arrêt ne vaut pas le coup',de:'Heckflügel beschädigt: Stopp lohnt sich nicht'}),2000,true)},2100)}}
+ else if(k.ala&&!k.dmTip){k.dmTip=1;setTimeout(()=>{if(state==='race'&&player===k&&k.ala&&!k.dmg)radSay(()=>{const n=Math.round(dmPier(k)*10);return L({es:'Se rompió la punta del alerón. ',en:'You lost a front wing endplate. ',pt:'Quebrou a ponta da asa dianteira. ',it:'Si è rotta la punta dell’ala anteriore. ',fr:'Le bout de l’aileron avant est cassé. ',de:'Die Spitze vom Frontflügel ist weg. '})+(n<1?L({es:'Casi no se nota: seguí.',en:'You’ll hardly feel it: keep going.',pt:'Quase não se nota: siga.',it:'Quasi non si sente: continua.',fr:'Ça ne se sent presque pas : continue.',de:'Das merkst du kaum: weiter.'}):n<2?L({es:'Es una décima por vuelta: seguí.',en:'It costs a tenth a lap: keep going.',pt:'É um décimo por volta: siga.',it:'È un decimo al giro: continua.',fr:'Ça coûte un dixième au tour : continue.',de:'Das kostet ein Zehntel pro Runde: weiter.'}):L({es:`Son unas ${n} décimas por vuelta: seguí.`,en:`It costs about ${n} tenths a lap: keep going.`,pt:`São uns ${n} décimos por volta: siga.`,it:`Sono circa ${n} decimi al giro: continua.`,fr:`Ça coûte environ ${n} dixièmes au tour : continue.`,de:`Das kostet rund ${n} Zehntel pro Runde: weiter.`}))},2,'tip',20)},2100)}
  else if(!k.dmSusSaid&&['fl','fr','rl','rr'].some(p=>d[p]>=.2)){k.dmSusSaid=1;setTimeout(()=>{if(state==='race')radSay(L({es:'La suspensión está tocada y en boxes no se arregla: seguí en pista y cuidala.',en:'The suspension is damaged and cannot be fixed in the pits: stay out and nurse it.',pt:'A suspensão foi atingida e nos boxes não se conserta: siga na pista e cuide dela.',it:'La sospensione è danneggiata e ai box non si ripara: resta fuori e gestisci.',fr:'La suspension est abîmée et ne se répare pas aux stands : reste en piste et ménage-la.',de:'Die Aufhängung ist beschädigt und lässt sich an der Box nicht reparieren: Bleib draußen und schone das Auto.'}),2,'sus',60)||flash(L({es:'La suspensión no se arregla en boxes: seguí en pista',en:'Suspension cannot be fixed in the pits: stay out',pt:'A suspensão não se conserta nos boxes: siga na pista',it:'Sospensione non riparabile ai box: resta fuori',fr:'Suspension irréparable aux stands : reste en piste',de:'Aufhängung an der Box nicht reparierbar: Bleib draußen'}),2000)},2100)}}
-function dmRepair(k){const d=dmOf(k),fx=d.fw>=.2,rx=d.rw>=.3;if(fx)d.fw=0;if(rx)d.rw=0;dmFx(k);k.dmBoxSaid=0;return{fx,rx}}
-const dmPitTime=k=>{const d=dmOf(k);return(d.fw>=.2?3.4:0)+(d.rw>=.3?7.5:0)};
+function dmRepair(k){const d=dmOf(k),fx=k.dmg>0,rx=d.rw>=.3;if(fx){d.fw=0;k.ala=0;k.dmTip=0}if(rx)d.rw=0;dmFx(k);k.dmBoxSaid=0;return{fx,rx}}
+const dmPitTime=k=>{const d=dmOf(k);return(k.dmg>0?3.4:0)+(d.rw>=.3?7.5:0)};
 // abandono: el auto se va al costado y se detiene
 function dmRetire(k){if(k.dnf)return;k.dnf=true;k.ret=raceT;k.pitReq=false;
  if(k===player&&!SIM){snd('deny');vib(200);flash(L({es:'Abandono: el auto no puede seguir',en:'Retired: the car cannot go on',pt:'Abandono: o carro não pode seguir',it:'Ritiro: la macchina non può continuare',fr:'Abandon : la voiture ne peut pas continuer',de:'Ausgeschieden: Das Auto kann nicht weiterfahren'}),2600,true);updDmg();
@@ -101,7 +122,7 @@ function carContact(A,B){if(Math.abs((A.y||0)-(B.y||0))>2||Math.abs((A.qY||0)-(B
  const pa=A===player&&!SIM?.4+.6*DIF().dm:1,pb=B===player&&!SIM?.4+.6*DIF().dm:1;golpe(A,-Jx,-Jz,ax,az,ia*q*pa,rr);golpe(B,Jx,Jz,bx,bz,ib*q*pb,rr);
  if((A===player||B===player)&&hit>1.2){if(hit>3)player.hits=(player.hits||0)+1;thud(Math.min(1,hit/9),'car');shake=Math.max(shake,Math.min(.3,hit/34));vib(Math.round(clamp(hit*7,12,70)))}
  if(!SIM&&hit>1.6)golpeFx(A.x+ax,A.z+az,(A.y||0),(A.vx+B.vx)/2,(A.vz+B.vz)/2,Nx,Nz,hit,A.T.type==='f',rr,A.color,B.color,A.idx);
- if(hit>3){dmHit(A,P[0],P[1],hit,1);dmHit(B,bx*Math.cos(hb)-bz*Math.sin(hb),bx*Math.sin(hb)+bz*Math.cos(hb),hit,1)}}
+ if(hit>2.6){dmHit(A,P[0],P[1],hit,1);dmHit(B,bx*Math.cos(hb)-bz*Math.sin(hb),bx*Math.sin(hb)+bz*Math.cos(hb),hit,1)}}
 // lo que recibe cada auto: velocidad, guiñada y un empujón a la suspensión. Mientras patina, las gomas frenan el deslizamiento con el agarre que hay
 function golpe(k,Jx,Jz,rx,rz,ii,rr){const J=Math.hypot(Jx,Jz);k.vx+=Jx;k.vz+=Jz;const hb=k.h+(k.yO||0),s=Math.sin(hb),c=Math.cos(hb);if(rx*s+rz*c>.15*k.T.len)ii*=.6;/* golpeó con la trompa: el tren trasero sigue agarrado y lo sostiene */k.wz=clamp((k.wz||0)+(rz*Jx-rx*Jz)*ii,-4.5,4.5);k.slT=Math.max(k.slT||0,Math.min(.75,.1+J*.12));chqSalto(k,J,rx*c-rz*s,rx*s+rz*c,rr);chqCola(k,Math.abs(rz*Jx-rx*Jz)*ii,rx*s+rz*c);
  if(SIM)return;const l=Jx*c-Jz*s,f=Jx*s+Jz*c;k.sR=clamp((k.sR||0)-l*.42,-1.1,1.1);k.sP=clamp((k.sP||0)-f*.1,-.5,.5);if(rr&&J>1)k.sY=Math.min(.7,(k.sY||0)+J*.16)}
@@ -139,7 +160,7 @@ function postContact(k){const P=trk.posts;if(!P||!P.length)return;const N=trk.N,
   if(d<1e-4){d=Math.hypot(dx,dz)||1;ux=-dx/d;uz=-dz/d;d=0}else{ux/=d;uz/=d}
   const pen=r-d;k.x+=ux*pen;k.z+=uz*pen;k.d+=(ux*trk.nx[i]+uz*trk.nz[i])*pen;const vn=chqMuro(k,ux,uz,fx*a+rx*b,fz*a+rz*b,b,a);if(vn<=0)continue;
   if(k===player&&vn>2.5){thud(Math.min(1,vn/14),'wall');shake=Math.min(.5,vn/22);vib(Math.min(80,vn*6))}
-  if(vn>3)dmHit(k,b,a,vn*1.1)}}
+  if(vn>(k.T.type==='kart'?3:2.3))dmHit(k,b,a,vn*1.1)}}
 function wallContact(k){postContact(k);const WL=trk.wall,i=k.idx,ux=trk.nx[i],uz=trk.nz[i],hl=k.T.len/2,hw=k.T.width/2,hb=k.h+(k.yO||0),fx=Math.sin(hb),fz=Math.cos(hb),rx=fz,rz=-fx;
  // zona de boxes: el muro exterior se corre hasta los garajes y el muro de boxes separa la calle de la pista desde los dos lados
  const Wr=trk.wr;let lo=Wr[1][i],hi=Wr[0][i],inr=0,shut=false;const P=trk.pit;if(P){const N=trk.N,core=i>=N-P.n||i<P.nf;if(core||i>=N-P.n-P.en||i<P.nf+P.ex){let lim;
@@ -153,7 +174,7 @@ function wallContact(k){postContact(k);const WL=trk.wall,i=k.idx,ux=trk.nx[i],uz
  const inc=Math.abs(fx*ux+fz*uz),pa=Math.min(1,inc/.06)*ca,vn=chqMuro(k,-ux*s,-uz*s,fx*hl*pa+rx*hw*cb,fz*hl*pa+rz*hw*cb,hw*cb,hl*pa);if(vn<=0)return;
  roce(k,hw*cb*.98,inc<.42?(ca>0?k.T.fz:k.T.rz):hl*ca,-ux*s,-uz*s,vn);/* de costado roza la rueda; de punta, la trompa */
  if(k===player&&vn>2.5){thud(Math.min(1,vn/14),'wall');shake=Math.min(.5,vn/22);vib(Math.min(80,vn*6))}
- if(vn>3)dmHit(k,hw*cb,hl*ca,vn*1.1,0,inc)}
+ if(vn>(k.T.type==='kart'?3:2.3))dmHit(k,hw*cb,hl*ca,vn*1.1,0,inc)}
 
 /* ---------- auto trabado: aviso de marcha atrás y, si sigue, vuelta a la pista ---------- */
 function stuckTick(k,dt){if(state!=='race'||k.fin||k.dnf||k.pitPh)return;if(k.ghost>0){k.ghost-=dt;if(k.ghost<=0&&chqEncima(k))k.ghost=.2}
@@ -175,6 +196,6 @@ const DMSVG={f:`<svg viewBox="0 0 40 84" aria-hidden="true"><path class="s" d="M
 function dmHudInit(){const e=$('#hCar');if(!e)return;const on=!!(RC&&RC.dmg&&player);e.classList.toggle('on',on);if(!on)return;const ty=player.T.type==='kart'?'kart':'f';if(e.dataset.ty!==ty){e.innerHTML=DMSVG[ty];e.dataset.ty=ty}e.querySelectorAll('[data-p]').forEach(p=>p.setAttribute('class',''))}
 // «Box recomendado» va en la columna de avisos (en celular y en compu); el botón de boxes solo titila: un cartel colgado de él tapaba la cubierta
 function updDmg(){const e=$('#hDmg'),c=$('#hCar');if(!player)return;const d=dmOf(player);
- if(c&&c.classList.contains('on')){let any=0;c.querySelectorAll('[data-p]').forEach(p=>{const lv=dmLv(d[p.dataset.p]);if(lv)any=1;p.setAttribute('class',lv===2?'r':lv?'y':'')});c.classList.toggle('dmg',!!any)}
+ if(c&&c.classList.contains('on')){let any=0;c.querySelectorAll('[data-p]').forEach(p=>{const w=p.dataset.p,lv=w==='fw'?player.dmg|0||(player.ala?1:0):dmLv(d[w]);if(lv)any=1;p.setAttribute('class',lv===2?'r':lv?'y':'')});c.classList.toggle('dmg',!!any)}
  if(!e)return;let t='';if(player.dnf)t=L({es:'Abandono',en:'Retired',pt:'Abandono',it:'Ritiro',fr:'Abandon',de:'Ausgeschieden'});else if(boxRec(player))t=L({es:'Box recomendado',en:'Box recommended',pt:'Box recomendado',it:'Sosta consigliata',fr:'Arrêt conseillé',de:'Stopp empfohlen'});if(window.updBoxB)updBoxB();
  e.textContent=t;e.classList.toggle('on',!!t)}

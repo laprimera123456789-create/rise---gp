@@ -5,7 +5,7 @@
    desde ahí, en pausa. No se anotan modelos ni dibujos: se arma la misma carrera de nuevo y encima se ponen los datos. */
 const RET={K:'risegp.carrera',v:1,pide:0,q:null,k:null,o:null};
 // de cada auto no se guarda lo que se vuelve a armar solo: modelo, medidas, ficha técnica, velocidad por punto de la pista, giro de las ruedas y suspensión dibujada
-const RETN=new Set(['m','T','st','vt','rue','pe','id','name','short','cc','color','tm','_home','_ix','_iz','_sx','_sz','_sh','_sd']),RETH=new Set([...RETN,'hist','hn']);
+const RETN=new Set(['m','T','st','std','dmL','vt','rue','pe','id','name','short','cc','color','tm','_home','_ix','_iz','_sx','_sz','_sh','_sd']),RETH=new Set([...RETN,'hist','hn']);
 const retVale=()=>!SIM&&!AUTOP&&RC&&trk&&player&&(RC.mode==='race'||RC.mode==='career')&&!RC.tut&&!RC.q;
 const retNum=v=>Number.isInteger(v)?v:isFinite(v)?Math.round(v*1e6)/1e6:{$n:v!==v?0:v>0?1:-1};
 function retPk(v,d,no){const t=typeof v;if(v===null||t==='string'||t==='boolean')return v;if(t==='number')return retNum(v);if(t!=='object')return undefined;
