@@ -26,7 +26,7 @@
 :root{--slt:linear-gradient(180deg,rgba(48,58,70,.5),rgba(18,23,29,.6));--sl:linear-gradient(180deg,rgba(44,54,65,.88),rgba(20,25,31,.92));--slb:rgba(170,186,203,.34);--fpl:max(22px,env(safe-area-inset-left));color-scheme:dark;--vw:1vw;--vh:1vh;--ink:#f4f5f7;--mute:#a7adb6;--lo1:rgba(236,238,242,.5);--lo2:rgba(236,238,242,.5);--dim:#6d737c;--line:rgba(255,255,255,.15);--acc:#ff3b24;--e:cubic-bezier(.2,.8,.2,1);--hs:1}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;overflow:hidden;background:#0d0e11;color:var(--ink);font:500 16px/1.45 RiseT,system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:none;overscroll-behavior:none}
-#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block;background:#000}
 button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 button:focus-visible{outline:2px solid #fff;outline-offset:3px}
 #errT{position:fixed;left:50%;bottom:calc(84px*var(--uiz,1));transform:translate(-50%,8px);max-width:min(520px,86%);padding:11px 16px;background:#16181c;border:1px solid rgba(255,255,255,.16);border-radius:3px;color:#e6e8eb;font:600 14px/1.35 RiseT,sans-serif;text-align:center;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:60}#errT.on{opacity:1;transform:translate(-50%,0)}
@@ -130,7 +130,7 @@ kbd{display:inline-block;min-width:26px;padding:2px 7px;margin-right:6px;border:
 /* menú principal (según la referencia): un panel oscuro con el borde derecho inclinado ocupa la izquierda de arriba abajo, con dos filetes
    claros paralelos arriba; las filas llevan ícono blanco, separador inclinado y un filete fino; la elegida es una placa roja que nace en el
    borde de la pantalla, más alta, con subtítulo y flecha. Lema chico abajo a la izquierda */
-#menu.scrim::before,#qmode.scrim::before,#tutq.scrim::before{background:linear-gradient(180deg,rgba(9,10,12,.55) 0,rgba(9,10,12,0) 20%,rgba(9,10,12,0) 78%,rgba(9,10,12,.45) 100%)}
+#menu.scrim::before,#qmode.scrim::before,#tutq.scrim::before,#retq.scrim::before{background:linear-gradient(180deg,rgba(9,10,12,.55) 0,rgba(9,10,12,0) 20%,rgba(9,10,12,0) 78%,rgba(9,10,12,.45) 100%)}
 .sidep{position:absolute;top:0;bottom:0;left:-40%;width:calc(40% + var(--spw,560px));z-index:-1;pointer-events:none;transform:skewX(-14deg);transform-origin:0 0;
  background:linear-gradient(90deg,rgba(10,11,14,.93) 0,rgba(10,11,14,.9) 72%,rgba(10,11,14,.76) 100%);box-shadow:1px 0 rgba(255,255,255,.07)}
 .sidep::before,.sidep::after{content:'';position:absolute;top:0;width:1.5px;background:linear-gradient(180deg,rgba(255,255,255,.42),rgba(255,255,255,0))}
@@ -140,9 +140,9 @@ kbd{display:inline-block;min-width:26px;padding:2px 7px;margin-right:6px;border:
 #menu .wm img{height:36px;width:auto;filter:drop-shadow(0 2px 10px rgba(0,0,0,.45))}
 #menu .main,#qmode .main{justify-content:flex-start;align-items:flex-start;padding:10px 0 4px}
 #menu .mlist{width:calc(min(440px,calc(44*var(--vw))) + var(--fpl))}
-#menu .pl .it.sel small,#qmode .pl .it.sel small,#tutq .pl .it.sel small{display:-webkit-box;white-space:normal;-webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical}
+#menu .pl .it.sel small,#qmode .pl .it.sel small,#tutq .pl .it.sel small,#retq .pl .it.sel small{display:-webkit-box;white-space:normal;-webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical}
 html.w760 #menu{--spw:calc(50*var(--vw) + 170px)}html.w760 #menu .mlist{width:calc(50*var(--vw) + var(--fpl))}
-html.w760 #qmode,html.w760 #tutq{--spw:calc(56*var(--vw) + 170px)}html.w760 #qmode .mlist,html.w760 #tutq .mlist{width:calc(56*var(--vw) + var(--fpl))}html.w760 #qmode .pl .it,html.w760 #tutq .pl .it{font-size:18.5px}
+html.w760 #qmode,html.w760 #tutq,html.w760 #retq{--spw:calc(56*var(--vw) + 170px)}html.w760 #qmode .mlist,html.w760 #tutq .mlist,html.w760 #retq .mlist{width:calc(56*var(--vw) + var(--fpl))}html.w760 #qmode .pl .it,html.w760 #tutq .pl .it,html.w760 #retq .pl .it{font-size:18.5px}
 /* lista de placas compartida (menú, carrera rápida, ajustes, garaje, historia): la caja de la lista arranca en el borde de la pantalla
    (margen negativo igual al margen de la pantalla) para que cada placa salga del borde; así el texto nunca queda fuera de su placa */
 .frame .pl{gap:3px;margin-left:calc(-1*var(--fpl));padding:2px 24px 4px calc(var(--fpl) + 10px)}
@@ -180,13 +180,15 @@ html.h380 .frame #paList.n5 .it{min-height:33px}html.h380 .frame #paList.n5 .it.
 @keyframes tagB{0%,100%{transform:none}25%{transform:translateX(-4px)}55%{transform:translateX(3px)}80%{transform:translateX(-1px)}}
 /* tutorial: la pregunta antes de la primera carrera usa el panel inclinado y las placas de Carrera rápida, con un título y una línea de
    explicación arriba de las dos opciones */
-#tutq{--spw:calc(min(520px,calc(52*var(--vw))) + 170px)}
-#tutq .top{border-bottom:0}
-#tutq .main{justify-content:flex-start;align-items:flex-start;gap:14px;padding:10px 0 4px}
-#tutq .tqh{width:min(470px,calc(47*var(--vw)));padding-left:10px}
-#tutq .tqh h2{margin:0 0 8px;font:italic 700 30px/1.02 var(--fd);letter-spacing:.01em;text-transform:uppercase;color:#fff}
-#tutq .tqh p{margin:0;font:400 14.5px/1.42 RiseT;color:rgba(255,255,255,.84)}
-#tutq .mlist{width:calc(min(520px,calc(52*var(--vw))) + var(--fpl))}
+#tutq,con un título y una línea de
+   explicación arriba de las dos opciones */
+#retq{--spw:calc(min(520px,calc(52*var(--vw))) + 170px)}
+#tutq .top,#retq .top{border-bottom:0}
+#tutq .main,#retq .main{justify-content:flex-start;align-items:flex-start;gap:14px;padding:10px 0 4px}
+#tutq .tqh,#retq .tqh{width:min(470px,calc(47*var(--vw)));padding-left:10px}
+#tutq .tqh h2,#retq .tqh h2{margin:0 0 8px;font:italic 700 30px/1.02 var(--fd);letter-spacing:.01em;text-transform:uppercase;color:#fff}
+#tutq .tqh p,#retq .tqh p{margin:0;font:400 14.5px/1.42 RiseT;color:rgba(255,255,255,.84)}
+#tutq .mlist,#retq .mlist{width:calc(min(520px,calc(52*var(--vw))) + var(--fpl))}
 /* botón que late: tocaste otra vez una opción que se confirma con su botón (firmar, instalar, correr) */
 .cta.nudge{animation:ctaN .55s var(--e)}.cta.nudge::before{animation:ctaG .55s var(--e)}
 @keyframes ctaN{0%,100%{transform:none}35%{transform:scale(1.07)}68%{transform:scale(.985)}}
@@ -205,6 +207,7 @@ html.h380 .frame #paList.n5 .it{min-height:33px}html.h380 .frame #paList.n5 .it.
 .ohn .sub{margin:5px 0 0;font:500 13px/1.25 RiseT;color:#aab0b8}
 .orows{display:grid;border-top:1px solid rgba(255,255,255,.085)}
 .orows>div{display:grid;grid-template-columns:5.8em auto minmax(0,1fr);align-items:center;column-gap:12px;min-height:30px;padding:3px 0;border-bottom:1px solid rgba(255,255,255,.085)}
+.orows.omr>div{grid-template-columns:auto 0 minmax(0,1fr)}
 .orows span{font:italic 700 13px/1 var(--fd);letter-spacing:.03em;text-transform:uppercase;color:#aab0b8}
 .orows b{justify-self:end;text-align:right;font:600 14px/1.25 RiseT;color:#fff}
 .mtr{display:inline-flex;gap:3px}.mtr i{width:9px;height:14px;background:rgba(255,255,255,.16);transform:skewX(-12deg)}.mtr i.on{background:#ff3b24}
@@ -224,7 +227,7 @@ html.w760 #offer .olist{width:calc(45*var(--vw) + var(--fpl))}html.w760 #offer .
 @keyframes armP{50%{filter:brightness(1.2) saturate(1.08)}}
 html.h500 #pause .main{padding-top:6px;gap:8px}
 html.w760 #pause{--spw:calc(52*var(--vw) + 170px)}html.w760 #pause .mlist{width:calc(52*var(--vw) + var(--fpl))}html.w760 #pause .sinfo{width:calc(50*var(--vw))}
-html.h500 #tutq .main{padding-top:4px;gap:10px}html.h500 #tutq .tqh h2{font-size:25px;margin-bottom:6px}html.h500 #tutq .tqh p{font-size:13.5px;line-height:1.36}
+html.h500 #tutq .main,html.h500 #retq .main{padding-top:4px;gap:10px}html.h500 #tutq .tqh h2,html.h500 #retq .tqh h2{font-size:25px;margin-bottom:6px}html.h500 #tutq .tqh p,html.h500 #retq .tqh p{font-size:13.5px;line-height:1.36}
 /* tutorial en pista: la tarjeta de cada paso va a un costado, por debajo de la torre, del espejo y de los botones de arriba (ningún cartel
    del centro la pisa) y por encima de los controles táctiles; js/tut.js elige el costado con más lugar. El control del paso late en rojo.
    Al terminar, la tarjeta pasa al centro con el botón para ir a la carrera */
@@ -259,7 +262,7 @@ html.h500 #tutBox.fin{padding:13px 18px 15px 21px}html.h500 #tutBox.fin .tbt{fon
 /* pie: lema de la marca y, en computadora, los atajos; la ayuda de girar se va después del primer arrastre */
 .mfoot{position:relative;display:flex;align-items:center;gap:22px;min-height:30px;padding:4px 150px 0 12px;color:var(--mute);font-size:13.5px}
 .mtag{display:flex;align-items:center;margin:0;font:italic 600 13px/1 var(--fd);letter-spacing:.06em;text-transform:uppercase;color:#8c929b;white-space:nowrap;pointer-events:none}
-#menu .mfoot::before,#qmode .mfoot::before,#tutq .mfoot::before,#pause .mfoot::before{content:'';position:absolute;top:0;left:calc(-1*var(--fpl));width:calc(var(--spw,560px) - 150px);height:1px;background:linear-gradient(90deg,rgba(255,255,255,.14),rgba(255,255,255,.05) 75%,rgba(255,255,255,0))}
+#menu .mfoot::before,#qmode .mfoot::before,#tutq .mfoot::before,#pause .mfoot::before,#retq .mfoot::before{content:'';position:absolute;top:0;left:calc(-1*var(--fpl));width:calc(var(--spw,560px) - 150px);height:1px;background:linear-gradient(90deg,rgba(255,255,255,.14),rgba(255,255,255,.05) 75%,rgba(255,255,255,0))}
 .mtag::before{content:'';flex:none;width:14px;height:2px;margin-right:12px;background:var(--acc)}
 .mtag b{font:inherit}.mtag b+b::before{content:'/';margin:0 .95em;color:#5d636c}
 .mfoot .spin{margin-left:auto;display:flex;align-items:center;gap:8px;white-space:nowrap;pointer-events:none;text-shadow:0 1px 6px rgba(0,0,0,.6)}
@@ -537,6 +540,13 @@ html.h380 #pilot .scats .tx small{display:none!important}html.h380 #pilot .scats
 #rp{justify-content:space-between;pointer-events:none}#rp .rpf{pointer-events:auto}#rp .crumb b,#rp .crumb span{color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.75),0 0 10px rgba(0,0,0,.35)}#rp .crumb span{font-variant-numeric:tabular-nums;font-weight:600}
 .rpf{display:flex;flex-direction:column;gap:8px}#rpBar{height:22px;display:flex;align-items:center;cursor:pointer;touch-action:none}#rpBar::before{content:'';position:absolute;left:0;right:0;height:4px;background:rgba(255,255,255,.22)}#rpBar{position:relative}
 #rpFill{position:absolute;left:0;right:0;height:4px;background:#fff;transform-origin:0 50%;transform:scaleX(0)}
+#rpMk{position:absolute;top:3px;bottom:3px;width:4px;margin-left:-2px;background:var(--acc);border-radius:1px}
+#rpEx{position:absolute;left:var(--fpl);top:calc(max(14px,env(safe-area-inset-top)) + 34px);width:min(318px,38*var(--vw));max-height:calc(100*var(--vh) - 186px);overflow:hidden;box-sizing:border-box;padding:11px 14px 12px;background:rgba(13,16,20,.86);border-left:3px solid var(--acc);border-radius:4px 10px 10px 4px;color:#fff;pointer-events:none}
+#rpEx>*{zoom:var(--k,1)}html.w760 #rp.chq .rb{padding:0 11px;font-size:14px}html.w760 #rp.chq .rpw{min-width:84px}html.w760 #rpEx{width:min(300px,41*var(--vw));padding:9px 12px 10px}
+#rpEx[hidden],#rpTg[hidden],#rpMk[hidden],.rb[hidden]{display:none}#rpEx h3{margin:0;font:600 15.5px/1.22 RiseT;text-wrap:balance}#rpEx h3 b{font-weight:800}#rpEx ul{margin:8px 0 0;padding:0;list-style:none;font:500 13px/1.32 RiseT;color:#dfe3e8}#rpEx li+li{margin-top:4px}#rpEx li b{font-weight:700;color:#fff}
+#rpExR{margin:8px 0 0;font:500 12.5px/1.32 RiseT;color:var(--mute)}#rpExR b{color:#dfe3e8;font-weight:700}#rpExD{display:flex;align-items:center;gap:10px;margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.14);font:500 12.5px/1.28 RiseT;color:#dfe3e8}#rpExD .snc{font-size:15px;flex:none}#rpExD em{flex:none;max-width:7em;font:700 14px/1.1 var(--fd);color:#fff}
+#rpTg{position:absolute;inset:0;overflow:hidden;pointer-events:none}#rpTg i{position:absolute;left:0;top:0;display:flex;padding:4px 8px 4px 7px;background:rgba(13,16,20,.82);border-left:3px solid var(--c,#fff);border-radius:2px 5px 5px 2px;font:700 12px/1 var(--fd);font-style:normal;color:#fff;white-space:nowrap;transition:opacity .15s}#rpTg b{font-weight:700}
+.cvr{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px 0 10px;border:0;border-radius:4px;background:rgba(255,255,255,.12);color:#fff;font:700 13.5px/1 var(--fd);white-space:nowrap;cursor:pointer}.cvr svg{width:11px;height:11px;fill:var(--acc)}.cvr:active{background:rgba(255,255,255,.22)}.coml .me .cvr{background:#15181c;color:#fff}
 .rpc{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.rpc>div{display:flex;gap:6px}
 .rb{border:0;background:rgba(11,12,15,.66);color:#f2f3f5;font:700 15px/1 var(--fd);min-height:42px;padding:0 15px;white-space:nowrap;font-variant-numeric:tabular-nums}.rb:active{background:rgba(40,42,48,.8)}.rpw{min-width:104px}
 #pod{justify-content:flex-end;pointer-events:none}#pod::before{content:"";position:absolute;left:0;right:0;bottom:0;height:36%;background:linear-gradient(rgba(8,9,11,0),rgba(8,9,11,.86));pointer-events:none}#pod>*{position:relative}#pod .acts,#pod .podl{pointer-events:auto}
@@ -755,6 +765,10 @@ body.touch #hBest,body.touch #hTarget{display:none}body.touch #timer.xo #hBest,b
 #rSum div{align-items:center;min-height:38px;padding:5px 0;border-top:0;border-bottom:1px solid rgba(255,255,255,.085)}#rSum div:last-of-type{border-bottom:0}
 #rSum dt{font:italic 700 13.5px/1.15 var(--fd);letter-spacing:.02em;text-transform:uppercase;color:var(--lo1)}
 #rSum dd{display:flex;align-items:center;gap:6px;font:600 16px/1.1 var(--fd);color:#fff}
+#rSum .r2{display:grid;grid-template-columns:auto 1fr auto auto;column-gap:12px;justify-content:start}#rSum .r2 dt{white-space:nowrap}
+#rSum .mch{width:100%;table-layout:fixed;border-collapse:collapse;border-top:1px solid rgba(255,255,255,.085)}#rSum .mch caption{padding:7px 0 3px;text-align:left;font:italic 700 13.5px/1.15 var(--fd);letter-spacing:.02em;text-transform:uppercase;color:var(--lo1)}
+#rSum .mch td{padding:0 0 0 10px;height:25px;font:500 14px/1 RiseT;color:#dfe2e6;white-space:nowrap}#rSum .mch td:first-child{width:31px;padding-left:0;font:italic 700 14px/1 var(--fd);color:#aab0b8}#rSum .mch td:nth-child(2){overflow:hidden;text-overflow:ellipsis}#rSum .mch td:nth-child(3){width:46px}#rSum .mch td:nth-child(4){width:50px}
+#rSum .mch td:nth-child(n+3){text-align:right;font-variant-numeric:tabular-nums}#rSum .mch td:last-child{min-width:2.6em;color:#aab0b8}#rSum .mch tr,#rSum .mch td{border:0;background:none}#rSum .mch tr.me{background:#f4f5f7}#rSum .mch tr.me td{color:#101216;font-weight:700}#rSum .mch td:first-child{text-align:center}#rSum .mch tr.me td:first-child{background:var(--acc);color:#fff}#rSum .mch td:last-child{padding-right:8px}
 #rSum .rsay{margin:0 -14px;padding:10px 14px 12px;border-top:1px solid rgba(255,255,255,.085);font:400 14px/1.45 RiseT;color:#dfe2e6!important}
 #rSum .rsay b{margin-right:4px;font:italic 700 13.5px/1 var(--fd);letter-spacing:.02em;text-transform:uppercase;color:#fff}
 table{width:100%;border-collapse:collapse;font-size:15px}
@@ -777,12 +791,12 @@ tr.nem td:nth-child(2){font-weight:700}
 .me>.mk .snc.ok,tr.me .snc.ok,.coml .me .snc.ok{color:#8a5b00}
 .tr>.mk{display:none}.tr.mk>.mk{display:block;flex:none;font-size:calc(11.5px*var(--hs));line-height:1}
 #rTbl td .snc{margin-right:7px;font-size:12px}
-.coml{margin:0;padding:0;list-style:none}.coml li{display:grid;grid-template-columns:2.4em minmax(0,1fr) auto;align-items:center;gap:10px;min-height:44px;padding:6px 12px 6px 8px;border-bottom:1px solid rgba(255,255,255,.07)}.coml li:last-child{border-bottom:0}
+.coml{margin:0;padding:0;list-style:none}.coml li{display:grid;grid-template-columns:2.4em minmax(0,1fr) auto 7em;align-items:center;gap:10px;min-height:44px;padding:6px 12px 6px 8px;border-bottom:1px solid rgba(255,255,255,.07)}.coml li:last-child{border-bottom:0}
 .coml .cv{font:italic 700 15px/1 var(--fd);text-align:center;color:var(--mute)}.coml p{margin:0;font:500 14.5px/1.25 RiseT;color:#fff;overflow-wrap:anywhere}.coml p b{font-weight:700}.coml small{display:block;margin-top:2px;font:500 12.5px/1.25 RiseT;color:var(--mute)}
 .coml .cs{display:flex;flex-direction:column;align-items:flex-end;gap:3px;text-align:right}.coml .cs small{margin:0;font-size:11.5px;white-space:nowrap}.coml .cs .snc{font-size:14px}.coml .cs em{font:600 13px/1.1 var(--fd);color:var(--mute);white-space:nowrap}
 .coml .me{background:#f4f5f7}.coml .me p{color:#111}.coml .me small,.coml .me .cv,.coml .me .cs em{color:#50565e}
 #rCom .anote{padding:12px 14px;margin:0}
-html.w760 .coml li{grid-template-columns:1.9em minmax(0,1fr) auto;gap:8px;padding:5px 10px 5px 6px}html.w760 .coml .cs small{max-width:5.6em;white-space:normal;line-height:1.15}html.w760 .coml .cs em{max-width:6.2em;white-space:normal}
+html.w760 .coml li{grid-template-columns:1.9em minmax(0,1fr) auto 5.6em;gap:8px;padding:5px 10px 5px 6px}html.w760 .coml .cs small{max-width:5.6em;white-space:normal;line-height:1.15}html.w760 .coml .cs em{max-width:6.2em;white-space:normal}
 #rTbl table{font-size:14.5px;border-collapse:separate;border-spacing:0}
 #rTbl th{position:sticky;top:0;z-index:1;padding:9px 10px 8px;background:#16171b;border-bottom:1px solid rgba(255,255,255,.12);font:italic 700 12.5px/1.1 var(--fd);letter-spacing:.03em;text-transform:uppercase;color:var(--mute);white-space:nowrap}
 #rTbl td{height:32px;box-sizing:border-box;padding:0 10px;border-top:0;border-bottom:1px solid rgba(255,255,255,.07)}#rTbl tr:last-child td{border-bottom:0}
@@ -1023,6 +1037,19 @@ txFit();layoutVP();setTimeout(()=>{const t=TXS;txFit();if(Math.abs(TXS-t)>.02&&w
   <footer class="mfoot"><div class="kb"></div></footer>
   <svg class="stripes" viewBox="0 0 140 90" preserveAspectRatio="xMaxYMax meet" aria-hidden="true"><path d="M58 90L140 14v22L82 90z" fill="#ff3b24"/><path d="M96 90l44-41v13l-30 28z" fill="#ff3b24" opacity=".85"/></svg>
 </section>
+<section id="retq" class="frame scrim">
+  <i class="sidep" aria-hidden="true"></i>
+  <header class="top"><div class="crumb"><button class="back" data-back>Volver</button><b></b></div><div class="cr"><span class="sr">Créditos</span><b class="cv"></b><i class="coin" aria-hidden="true"></i></div></header>
+  <div class="main">
+    <div class="tqh"><h2></h2><p></p></div>
+    <nav class="list mlist pl" data-nav aria-label="Carrera sin terminar">
+      <button class="it" data-t="si"><i class="ic" aria-hidden="true"><svg viewBox="0 0 256 256" fill="currentColor"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24ZM49.63,168H90.45l17,45.58A88.35,88.35,0,0,1,49.63,168ZM128,156a16,16,0,1,1,16-16A16,16,0,0,1,128,156Zm20.46,57.59L165.55,168h40.82A88.34,88.34,0,0,1,148.46,213.59ZM128,96a136.38,136.38,0,0,0-88,32.33V128a88,88,0,0,1,176,0v.33A136.38,136.38,0,0,0,128,96Z"/></svg></i><span class="tx"><b></b><small></small></span><i class="chev" aria-hidden="true"><svg viewBox="0 0 12 20"><path d="M2.5 2.5l7.5 7.5-7.5 7.5" fill="none" stroke="currentColor" stroke-width="3"/></svg></i></button>
+      <button class="it" data-t="no"><i class="ic" aria-hidden="true"><svg viewBox="0 0 256 256" fill="currentColor"><path d="M227.32,48.75A8,8,0,0,0,218.76,50c-28,24.22-51.72,12.48-79.21-1.13C111.07,34.76,78.78,18.79,42.76,50h0A8,8,0,0,0,40,56V224a8,8,0,0,0,16,0V179.77c26.79-21.16,49.87-9.75,76.45,3.41,16.4,8.11,34.06,16.85,53,16.85,13.93,0,28.54-4.75,43.82-18a8,8,0,0,0,2.76-6V56A8,8,0,0,0,227.32,48.75ZM56,160.44V109.88c16.85-11.28,32.64-11.59,48-7.34v51.74C88.87,150.47,72.87,150.71,56,160.44ZM104,50.87c9.25,2.83,18.61,7.45,28.45,12.32,11.26,5.57,23.11,11.43,35.55,14.56v51.74c15.35,4.25,31.14,3.94,48-7.35v50.11c-16.87,13.32-32.27,13.72-48,8.91V129.49c-21.62-6-42.38-21-64-26.95Z"/></svg></i><span class="tx"><b></b><small></small></span><i class="chev" aria-hidden="true"><svg viewBox="0 0 12 20"><path d="M2.5 2.5l7.5 7.5-7.5 7.5" fill="none" stroke="currentColor" stroke-width="3"/></svg></i></button>
+    </nav>
+  </div>
+  <footer class="mfoot"><div class="kb"></div></footer>
+  <svg class="stripes" viewBox="0 0 140 90" preserveAspectRatio="xMaxYMax meet" aria-hidden="true"><path d="M58 90L140 14v22L82 90z" fill="#ff3b24"/><path d="M96 90l44-41v13l-30 28z" fill="#ff3b24" opacity=".85"/></svg>
+</section>
 
 <section id="career" class="frame scrim2">
   <header class="top"><div class="crumb"><button class="back" data-back>Volver</button><span>Modo historia</span><b id="cCat"></b></div><div class="cr"><span class="sr">Créditos</span><b class="cv"></b><i class="coin" aria-hidden="true"></i></div></header>
@@ -1147,7 +1174,8 @@ txFit();layoutVP();setTimeout(()=>{const t=TXS;txFit();if(Math.abs(TXS-t)>.02&&w
 </section>
 
 <section id="rp" class="frame"><header class="top"><div class="crumb"><b>Repetición</b><span id="rpInfo"></span></div></header>
-  <footer class="rpf"><div id="rpBar"><i id="rpFill"></i></div><div class="rpc"><div><button class="rb" id="rpPrev">Anterior</button><button class="rb" id="rpNext">Siguiente</button></div><div><button class="rb" id="rpB">−10 s</button><button class="rb rpw" id="rpPlay">Pausa</button><button class="rb" id="rpF">+10 s</button><button class="rb" id="rpSpd">1×</button></div><div><button class="rb" id="rpCam">TV</button><button class="rb" id="rpExit">Salir</button></div></div></footer></section>
+  <div id="rpTg" hidden aria-hidden="true"></div><aside id="rpEx" hidden><h3 id="rpExT"></h3><ul id="rpExP"></ul><p id="rpExR"></p><div id="rpExD"></div></aside>
+  <footer class="rpf"><div id="rpBar"><i id="rpFill"></i><i id="rpMk" hidden></i></div><div class="rpc"><div><button class="rb" id="rpPrev">Anterior</button><button class="rb" id="rpNext">Siguiente</button></div><div><button class="rb" id="rpB">−10 s</button><button class="rb rpw" id="rpPlay">Pausa</button><button class="rb" id="rpF">+10 s</button><button class="rb" id="rpSpd">1×</button></div><div><button class="rb" id="rpCam">TV</button><button class="rb" id="rpExit">Salir</button></div></div></footer></section>
 <section id="pod" class="frame"><footer class="hints"><div class="podl" id="podN"></div><div class="acts"><button class="cta ghost sm" id="bPod">Seguir</button></div></footer></section>
 <section id="results" class="frame dim">
   <header class="top"><div class="crumb"><b id="rTrack"></b><span id="rMode"></span></div><div class="cr"><span class="sr">Créditos</span><b class="cv"></b><i class="coin" aria-hidden="true"></i></div></header>
@@ -1160,6 +1188,7 @@ txFit();layoutVP();setTimeout(()=>{const t=TXS;txFit();if(Math.abs(TXS-t)>.02&&w
 
 
 <script src="js/guard.js"></script>
+<script src="js/guarda.js"></script>
 <script src="lib/three.min.js"></script>
 <script src="lib/GLTFLoader.js"></script>
 <script src="js/i18n.js"></script><script src="js/i18n_en.js"></script><script src="js/i18n_pt.js"></script><script src="js/i18n_it.js"></script><script src="js/i18n_fr.js"></script><script src="js/i18n_de.js"></script>
@@ -1175,17 +1204,26 @@ txFit();layoutVP();setTimeout(()=>{const t=TXS;txFit();if(Math.abs(TXS-t)>.02&&w
 <script src="js/ruedas.js"></script>
 <script src="js/stands.js"></script>
 <script src="js/relieve.js"></script>
-<script src="js/boxes.js"></script>
+<script src="js/boxes.js"></script><script src="js/boxmod.js"></script><script src="js/edificio.js"></script>
 <script src="js/escap.js"></script>
 <script src="js/lugares.js"></script>
-<script src="js/track.js"></script>
+<script src="js/desgaste.js"></script>
+<script src="js/suelo.js"></script>
+<script src="js/materia.js"></script>
+<script src="js/focos.js"></script>
+<script src="js/hitos.js"></script>
+<script src="js/calle.js"></script><script src="js/hinchas.js"></script><script src="js/track.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/chispas.js"></script>
-<script src="js/game.js"></script>
+<script src="js/escape.js"></script>
+<script src="js/peso.js"></script>
+<script src="js/retro.js"></script><script src="js/piloto.js"></script><script src="js/game.js"></script>
 <script src="js/hud.js"></script>
 <script src="js/rules.js"></script>
 <script src="js/radio.js"></script>
 <script src="js/dmg.js"></script>
+<script src="js/choque.js"></script><script src="js/marcas.js"></script>
+<script src="js/piezas.js"></script><script src="js/calcos.js"></script><script src="js/pincha.js"></script>
 <script src="js/comisarios.js"></script>
 <script src="js/cuerpo.js"></script>
 <script src="js/crew.js"></script>
@@ -1201,17 +1239,21 @@ txFit();layoutVP();setTimeout(()=>{const t=TXS;txFit();if(Math.abs(TXS-t)>.02&&w
 <script src="js/season.js"></script>
 <script src="js/soft.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/firma.js"></script>
 <script src="js/tut.js"></script>
 <script src="js/intro.js"></script>
 <script src="js/replay.js"></script>
+<script src="js/repchoque.js"></script>
 <script src="js/app.js"></script>
-<script src="js/cine.js"></script>
+<script src="js/barrido.js"></script><script src="js/cine.js"></script>
 <script src="js/estela.js"></script>
 <script src="js/lente.js"></script>
 <script src="js/clima.js"></script>
 <script src="js/lluvia.js"></script>
 <script src="js/cerca.js"></script>
 <script src="js/horizonte.js"></script>
+<script src="js/tope.js"></script>
+<script src="js/retoma.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

@@ -66,11 +66,11 @@ function relSuelo(o){const{D,N,ds,px,pz,nx,nz,tx,tz,Y,HB,W,WV,kout,flat,mini}=o,
  // pendiente del piso alrededor de un punto, para lo que se apoya acostado (sombras de contacto, charcos, marcas)
  const grad=(x,z,d=1)=>[(E(x+d,z)-E(x-d,z))/(2*d),(E(x,z+d)-E(x,z-d))/(2*d)];
  // la franja: tres columnas por lado; más seguidas en las curvas
- const malla=m=>{const p=[],uv=[],nr=[],ix=[],fix=[],S=[];for(let i=0;i<N;){S.push(i);const a=(i+4)%N,k=Math.abs(Math.atan2(tx[i]*tz[a]-tz[i]*tx[a],tx[i]*tx[a]+tz[i]*tz[a]));i+=k>.05?2:4}
+ const malla=m=>{const p=[],uv=[],aL=[],nr=[],ix=[],fix=[],S=[];for(let i=0;i<N;){S.push(i);const a=(i+4)%N,k=Math.abs(Math.atan2(tx[i]*tz[a]-tz[i]*tx[a],tx[i]*tx[a]+tz[i]*tz[a]));i+=k>.05?2:4}
   for(let q=0;q<2;q++){const sg=q?-1:1;let pv=-1;for(let k=0;k<=S.length;k++){const i=S[k%S.length];if(HB[i]>.1){pv=-1;continue}const b0=p.length/3,L=[Math.min(W/2-.2,C[q][i]),B[q][i],Math.max(C[q][i],B[q][i]+.02)],y=[Y[i],Y[i],K[q][i]],/* en un talud empinado la textura se mide sobre la superficie: vista desde arriba quedaba estirada */lu=B[q][i]+Math.hypot(L[2]-B[q][i],y[2]-Y[i]);
-    for(let e=0;e<3;e++){const x=px[i]+nx[i]*sg*L[e],z=pz[i]+nz[i]*sg*L[e],l=sg*(e<2?L[e]:lu);p.push(x,y[e]-.06,z);uv.push((px[i]+nx[i]*l)/20,(pz[i]+nz[i]*l)/20);if(e===2&&!lim[q][i]){alt(x,z);fix.push(b0+2,alt.nor())}}
+    for(let e=0;e<3;e++){const x=px[i]+nx[i]*sg*L[e],z=pz[i]+nz[i]*sg*L[e],l=sg*(e<2?L[e]:lu);p.push(x,y[e]-.06,z);aL.push(L[e],e<2?1:0);uv.push((px[i]+nx[i]*l)/20,(pz[i]+nz[i]*l)/20);if(e===2&&!lim[q][i]){alt(x,z);fix.push(b0+2,alt.nor())}}
     if(pv>=0)for(let e=0;e<2;e++){const a=pv+e,b=pv+e+1,c=b0+e,d=b0+e+1;if(sg>0)ix.push(a,b,d,a,d,c);else ix.push(a,d,b,a,c,d)}pv=b0}}
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();const n=g.attributes.normal;for(let i=0;i<n.count;i++)if(n.getY(i)<0)n.setXYZ(i,-n.getX(i),-n.getY(i),-n.getZ(i));for(let i=0;i<fix.length;i+=2)n.setXYZ(fix[i],...fix[i+1]);
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setAttribute('aL',new THREE.Float32BufferAttribute(aL,2));g.setIndex(ix);g.computeVertexNormals();const n=g.attributes.normal;for(let i=0;i<n.count;i++)if(n.getY(i)<0)n.setXYZ(i,-n.getX(i),-n.getY(i),-n.getZ(i));for(let i=0;i<fix.length;i+=2)n.setXYZ(fix[i],...fix[i+1]);
   const e=new THREE.Mesh(g,m);e.receiveShadow=true;e.frustumCulled=false;e.name='banquina';return e};
  return{E,grad,dh,alt,malla,B,C,K,lim,Y,HB,mv,mu}}
 

@@ -15,3 +15,8 @@ Other sources of elevation, buildings and ground (hor/ folder)
    United States 3DEP (formerly NED) and global GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey.
    Global ETOPO1 terrain data: U.S. National Oceanic and Atmospheric Administration.
    Used for the height of the Montreal track.
+
+Zandvoort
+---------
+Relieve de los médanos alrededor de la pista: Actueel Hoogtebestand Nederland (AHN), modelo del terreno de 0,5 m, servicio WCS de PDOK
+(https://service.pdok.nl/rws/ahn/wcs/v1_0), consultado en diciembre de 2026 y simplificado. Licencia: CC0 1.0, sin restricciones de uso.

@@ -4,10 +4,20 @@
    según hacia dónde apunta. El eje trasero de un kart es macizo (las dos giran iguales); en las fórmulas hay diferencial y cada una va por su lado.
    Al bloquear, la rueda se frena en menos de una décima y patina; al traccionar fuerte desde parado, las traseras giran de más.
    Vista. A 45 cuadros por segundo y 100 km/h una rueda avanza unos 100° entre cuadro y cuadro: dibujada nítida parece congelada, o que gira al
-   revés, y los textos saltan. El ojo ve el barrido. Acá se calcula: la escala del eje de cada rueda (de 1 a 1,001) dice qué parte de la vuelta
-   recorre en un cuadro, y los materiales la leen de la matriz del objeto. Así todos los autos comparten materiales, sin uniformes por rueda. */
+   revés, y los textos saltan. Con el barrido de todo el cuadro quedaba tan pareja que parecía quieta. Las cámaras de televisión, de día, usan un
+   obturador corto: se ven arcos cortos de lo que tiene dibujo (el anillo de color, las letras, la goma pegada a la banda) que cambian de lugar cuadro a cuadro.
+   Entonces: rueVer da cuánto se la ve avanzar en un cuadro (hasta .18 de vuelta: más, el ojo ya no sabe para qué lado va) y rueBar cuánto queda barrido
+   (hasta 40°). La escala del eje de cada rueda (de 1 a 1,001) lleva ese barrido y los materiales lo leen de la matriz del objeto. Así todos los autos
+   comparten materiales, sin uniformes por rueda. */
 const RUE={K:.001,NT:512,NR:64,vc:null,go:null,tx:null,ta:null};
-const RUEV='clamp((length(modelMatrix[0].xyz)-1.)*1000.,0.,1.)';
+const RUEV='clamp((length(modelMatrix[0].xyz)-1.)*1000.,0.,1.)',/* rueVer: lo que avanza la rueda en pantalla por cuadro. Es lo real hasta .16 de vuelta (50 a 80 km/h según los cuadros por segundo) y de ahí sube cada vez menos,
+   sin pasar de .28: más allá, los dos arcos del flanco parecerían ir para atrás. rueBar: lo que se corre durante la exposición, como en una cámara: crece con la velocidad
+   hasta media vuelta, y ahí todo lo que se repite queda hecho un anillo parejo */rueVer=q=>q<.16?q:.16+.12*(1-Math.exp((.16-q)/.16)),rueBar=q=>{const x=Math.min(1,q/.3);return Math.min(.5,q*(.6+.4*x*x*(3-2*x)))};
+// goma pegada y zonas lisas de la banda, estiradas a lo largo del giro: a: vuelta (0 a 1), w: ancho (-1 a 1). Diez largos por vuelta, en filas corridas entre sí
+const RUES=`float rN(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+float rF(float a,float j){float x=(a+rN(vec2(j,3.7)))*10.,i=floor(x),f=x-i;f=f*f*(3.-2.*f);return mix(rN(vec2(mod(i,10.),j)),rN(vec2(mod(i+1.,10.),j)),f);}
+float rS(float a,float w){float y=w*8.+30.,j=floor(y),f=y-j;f=smoothstep(.15,.85,f);return mix(rF(a,j),rF(a,j+1.),f);}
+`;
 // rI, rB: pulsos periódicos (centro en los enteros, ancho d) promediados a lo largo del barrido w. rH: lo que queda de una mancha que se repite q veces por
 // cuadro; desde media vuelta ya no se sabe para qué lado gira, así que se apaga antes
 const RUEF=`float rI(float x,float d){return d*floor(x+.5)+clamp(fract(x+.5)-.5,-.5*d,.5*d);}
@@ -62,15 +72,13 @@ function rueDisco(Ms,seg,an,lo){const P=[],N=[],U=[],A=[],E=[],I=[];Ms.forEach((
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setAttribute('aPr',new THREE.Float32BufferAttribute(A,4));if(Ms[0].solo)g.setAttribute('aMe',new THREE.Float32BufferAttribute(E,1));g.setIndex(I);g.computeBoundingSphere();return g}
 function rueTex(Ms){const NT=RUE.NT,NR=RUE.NR,A=new Uint8Array(NT*NR*4*Ms.length);Ms.forEach((M,h)=>{for(let q=0;q<NT*NR;q++)for(let e=0;e<4;e++)A[(h*NT*NR+q)*4+e]=Math.min(255,Math.round((e<3?Math.sqrt(M.C4[q*4+e]):M.C4[q*4+e])*255))});
  const t=new THREE.DataTexture(A,NT,NR*Ms.length,THREE.RGBAFormat);t.wrapS=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.anisotropy=Math.min(8,R.capabilities.getMaxAnisotropy());t.needsUpdate=true;return t}
-// anillo pintado de la tapa (Mundial): en tres arcos, así se ve girar; de rápido se llenan los huecos
-function rueArcos(g){const P=g.attributes.position,I=g.index,A=[],B=[];for(let t=0,n=(I?I.count:P.count)/3;t<n;t++){let y=0,z=0;for(let j=0;j<3;j++){const v=I?I.getX(t*3+j):t*3+j;y+=P.getY(v);z+=P.getZ(v)}const a=(Math.atan2(z,y)/6.2831853+1)%1;(a*3%1<.14?B:A).push(t)}return[rueSub(g,A),rueSub(g,B)]}
 // arma una rueda: fijo (siempre), lento (se ve hasta que el ojo deja de seguirlo), rapido (lo reemplaza) y el orden de repetición
 function rueRueda(P,lo){const W=rueParte(P);W.rapido={};W.n=6;let Rm=0;const rad=g=>{const a=g.attributes.position;let m=0;for(let i=0;i<a.count;i++)m=Math.max(m,Math.hypot(a.getY(i),a.getZ(i)));return m};for(const Q of[W.fijo,W.lento])for(const k in Q)if(!RUEG[k])Rm=Math.max(Rm,rad(Q[k]));
  const kt=!!P.rimc,L=Object.keys(W.lento);
  if(L.length&&!lo&&!kt){/* rayos: un velo transparente con lo que tapan (atrás se sigue viendo la llanta); la tuerca, que tapa todo, queda como cuerpo redondo */
   const S={};for(const k of L)if(rad(W.lento[k])<.045)W.rapido[k]=rueTuerca(W.lento[k]);else S[k]=W.lento[k];const Ms=[1,-1].map(l=>rueMapa(W,l,Rm*1.002,S)).filter(M=>M.ja>=0);if(Ms.length){W.n=Math.max(5,rueOrden(Ms[0]));W.g=rueDisco(Ms,88,5);W.m=rueVeloM(rueTex(Ms),W.n);W.Ms=Ms}}
  else if(L.length){const Ms=[1,-1].map(l=>rueMapa(W,l,Rm*1.002)).filter(M=>M.ja>=0);if(Ms.length){W.n=Math.max(5,rueOrden(Ms[0]));W.g=lo&&!kt?rueDisco(Ms,36,4,1):rueDisco(Ms,lo?18:40,lo?5:11,lo);if(!lo)W.m=rueDiscoM(rueTex(Ms),W.n);W.Ms=Ms}}
- else if(P.paint2&&!lo){const[a,b]=rueArcos(P.paint2);W.fijo=Object.assign({},W.fijo,{paint2:a});W.rapido.paint2=b;W.n=3;W.tapa=1}
+ else if(P.paint2&&!lo)W.tapa=1;
  if(!kt&&P.rubber)rueLabios(W,P.rubber);
  return W}
 function rueTuerca(g){const P=g.attributes.position,m=new Map();for(let i=0;i<P.count;i++){const r=Math.hypot(P.getY(i),P.getZ(i)),k=Math.round(P.getX(i)*1000);if(r>.004)m.set(k,Math.max(m.get(k)||0,r*.965))}const L=[...m].sort((a,b)=>a[0]-b[0]).map(e=>[e[0]/1000,e[1]]),p=[],N=[],c=[],n=28,v=(x,r,a,nx,nr)=>{const C=Math.cos(a),S=Math.sin(a);p.push(x,r*C,r*S);N.push(nx,nr*C,nr*S);c.push(.9,.9,.9)};
@@ -86,6 +94,11 @@ function rueVc(W,mark){const L=[],O={};for(const[Q,z]of[[W.fijo,0],[W.lento,1]])
  if(W.g){const g=W.g.toNonIndexed(),p=g.attributes.aPr,c=new Float32Array(p.count*3);for(let i=0;i<p.count;i++){c[i*3]=p.getX(i);c[i*3+1]=p.getY(i);c[i*3+2]=p.getZ(i)}g.setAttribute('color',new THREE.BufferAttribute(c,3));L.push([g,2])}
  const m=mergeColor(L.map(l=>{const h=new THREE.BufferGeometry();for(const k of['position','normal','color'])h.setAttribute(k,l[0].attributes[k]);return h})),a=new Float32Array(m.attributes.position.count);let o=0;for(const[g,z]of L){a.fill(z,o,o+g.attributes.position.count);o+=g.attributes.position.count}m.setAttribute('aR',new THREE.BufferAttribute(a,1));O.vc=m;return O}
 function ruePar(g,x){const a=g.index?g.toNonIndexed():g,R1=a.clone().applyMatrix4(new THREE.Matrix4().makeTranslation(x,0,0)),L1=a.clone().applyMatrix4(new THREE.Matrix4().makeRotationY(Math.PI).premultiply(new THREE.Matrix4().makeTranslation(-x,0,0))),m=mergeColor([R1,L1]);if(a.attributes.aR){const n=a.attributes.aR.array,q=new Float32Array(n.length*2);q.set(n);q.set(n,n.length);m.setAttribute('aR',new THREE.BufferAttribute(q,1))}return m}
+/* anillo de color (el del compuesto y el de la tapa): dos arcos barridos. b: el material de siempre; q: qué parte de la vuelta ocupa cada par */
+function rueAro(b,q){const K='aro'+q,u=b.userData;if(b.userData.aroDe)return b;if(u[K])return u[K];const m=b.clone(),f=b.onBeforeCompile,ky=b.customProgramCacheKey;m.userData=Object.assign({},u,{aroDe:1});delete m.userData.ibl;if(b.defines)m.defines=Object.assign({},b.defines);
+ m.onBeforeCompile=function(sh,r){f.call(this,sh,r);sh.vertexShader=sh.vertexShader.replace('void main() {','varying vec2 vAo;varying float vAg;\nvoid main() {vAo=position.yz;vAg='+RUEV+';');
+  sh.fragmentShader=sh.fragmentShader.replace('void main() {',RUEF.replace(/rI/g,'aI').replace(/rB/g,'aB')+'varying vec2 vAo;varying float vAg;\nvoid main() {').replace('#include <color_fragment>','#include <color_fragment>\n{float a=atan(vAo.y,vAo.x)*.15915494,a2=fract(a);diffuseColor.rgb*=mix(.06,1.,aB(a2*2.,'+q.toFixed(2)+',max(vAg,min(fwidth(a),fwidth(a2)))*2.));}')};
+ m.customProgramCacheKey=function(){return ky.call(b)+'|'+K};return u[K]=m}
 function rueArma(T,ci){if(T.rue!==undefined)return T.rue;T.rue=null;if(!T.glb)return null;const sc=GLB[CATS[ci].id+(T.lo?'_lo':'')];if(!sc)return null;
  try{const mark=T.kart?'tyreY':['tyreY','tyreR','tyreW'][ci%3],F=rueRueda(glbPart(sc,'wheelF'),T.lo),B=rueRueda(glbPart(sc,'wheelR'),T.lo);if(T.lo){F.lo=rueVc(F,mark);const b=rueVc(B,mark);B.lo={};for(const k in b)B.lo[k]=ruePar(b[k],T.rx)}T.rue={F,B}}catch(e){if(window.errNote)errNote(e,'ruedas');T.rue=null}
  return T.rue}
@@ -95,42 +108,46 @@ function rueArma(T,ci){if(T.rue!==undefined)return T.rue;T.rue=null;if(!T.glb)re
 function rueDiscoM(tex,n){const m=new THREE.MeshStandardMaterial({color:0xffffff,map:tex,roughness:.42,metalness:1});m.name='llanta';m.onBeforeCompile=sh=>{sh.uniforms.uKs={value:n};
   sh.vertexShader=sh.vertexShader.replace('void main() {','attribute vec4 aPr;varying vec4 vPr;varying float vGir;\nvoid main() {vPr=aPr;vGir='+RUEV+';');
   sh.fragmentShader=sh.fragmentShader.replace('void main() {','uniform float uKs;varying vec4 vPr;varying float vGir;\nvoid main() {float cMe=1.;').replace('#include <map_fragment>',`{vec2 dx=dFdx(vUv),dy=dFdy(vUv);float du=max(abs(dx.x),abs(dy.x)),dv=max(abs(dx.y),abs(dy.y)),b=min(vGir,.5/uKs);
-   vec4 t=textureGrad(map,vUv,vec2(max(du,b),0.),vec2(0.,dv));t.rgb*=t.rgb;t=mix(t,vPr,smoothstep(.2/uKs,.55/uKs,vGir));diffuseColor.rgb*=t.rgb;cMe=t.a;}`).replace('#include <metalnessmap_fragment>','float metalnessFactor=cMe;')};
+   vec4 t=textureGrad(map,vUv,vec2(max(du,b),0.),vec2(0.,dv));t.rgb*=t.rgb;t=mix(t,vPr,smoothstep(.13/uKs,.36/uKs,vGir));diffuseColor.rgb*=t.rgb;cMe=t.a;}`).replace('#include <metalnessmap_fragment>','float metalnessFactor=cMe;')};
  m.customProgramCacheKey=()=>'llanta';return m}
 // velo de los rayos (fórmulas): transparente en los huecos, así de rápido se sigue viendo el fondo de la llanta
 function rueVeloM(tex,n){const m=new THREE.MeshStandardMaterial({color:0xffffff,map:tex,roughness:.42,metalness:1,transparent:true,depthWrite:false});m.name='velo';m.onBeforeCompile=sh=>{sh.uniforms.uKs={value:n};
   sh.vertexShader=sh.vertexShader.replace('void main() {','attribute vec4 aPr;attribute float aMe;varying vec4 vPr;varying float vGir,vMe;\nvoid main() {vPr=aPr;vMe=aMe;vGir='+RUEV+';');
   sh.fragmentShader=sh.fragmentShader.replace('void main() {','uniform float uKs;varying vec4 vPr;varying float vGir,vMe;\nvoid main() {').replace('#include <map_fragment>',`{vec2 dx=dFdx(vUv),dy=dFdy(vUv);float du=max(abs(dx.x),abs(dy.x)),dv=max(abs(dx.y),abs(dy.y)),b=min(vGir,.5/uKs);
-   vec4 t=textureGrad(map,vUv,vec2(max(du,b),0.),vec2(0.,dv));t.rgb*=t.rgb;t=mix(t,vPr,smoothstep(.2/uKs,.55/uKs,vGir));
+   vec4 t=textureGrad(map,vUv,vec2(max(du,b),0.),vec2(0.,dv));t.rgb*=t.rgb;t=mix(t,vPr,smoothstep(.13/uKs,.36/uKs,vGir));
    // de costado, el espesor de cada rayo también tapa
    float ct=abs(dot(normalize(vNormal),normalize(vViewPosition)));t.a=min(1.,t.a*mix(1.,.45+.8/max(ct,.3),smoothstep(.1/uKs,.4/uKs,vGir)));diffuseColor*=t;}`).replace('#include <metalnessmap_fragment>','float metalnessFactor=vMe;')};
  m.customProgramCacheKey=()=>'velorueda';return m}
 // ruedas livianas fuera de Ultra: el mismo material de los autos, con el cambio de rayos a superficie barrida
 const RUEC='#include <begin_vertex>\n {bool rq='+RUEV+'>.045;if(aR>.5&&rq!=(aR>1.5))transformed*=0.;}';
 // con el sol muy bajo la banda lo recibe de frente: la goma gastada es áspera y devuelve bastante menos luz que un cuerpo liso. RUEK baja la luz directa que toma (1 = nada)
-const RUEK={value:1},RUEL='#include <lights_fragment_end>\n {float rk=GOK?uRk:1.;reflectedLight.directDiffuse*=rk;reflectedLight.directSpecular*=rk;}',rueLuz=(sh,c='true')=>{sh.uniforms.uRk=RUEK;sh.fragmentShader='uniform float uRk;\n'+sh.fragmentShader.replace('#include <lights_fragment_end>',RUEL.replace('GOK',c))};
-function rueVcM(){if(RUE.vc)return RUE.vc;const m=RUE.vc=vcMat.clone();m.name='vcRueda';m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('void main() {','attribute float aR;\nvoid main() {').replace('#include <begin_vertex>',RUEC);rueLuz(sh,'max(vColor.r,max(vColor.g,vColor.b))<.06')};m.customProgramCacheKey=()=>'vcrueda';return m}
+/* RUEA: el asfalto al sol le devuelve luz a la goma, más a lo que mira para abajo y nada al pie, donde el piso ya está en su sombra. Sin eso, el lado en sombra salía
+   negro liso y no se veía ni el dibujo ni el giro. b: valor con sol (track.js) */
+const RUEK={value:1},RUEA={value:new THREE.Vector3(),b:0,u:4.2,a:4.5},RUEL='if(GOK){float up=dot(geometry.normal,(viewMatrix*vec4(0.,1.,0.,0.)).xyz);irradiance+=uRa*(.55-.28*up)*smoothstep(-.95,-.10,up);}\n#include <lights_fragment_end>\n {float rk=GOK?uRk:1.;reflectedLight.directDiffuse*=rk;reflectedLight.directSpecular*=rk;}',rueLuz=(sh,c='true')=>{sh.uniforms.uRk=RUEK;sh.uniforms.uRa=RUEA;sh.fragmentShader='uniform float uRk;uniform vec3 uRa;\n'+sh.fragmentShader.replace('#include <lights_fragment_end>',RUEL.split('GOK').join(c))};
+function rueVcM(){if(RUE.vc)return RUE.vc;const m=RUE.vc=vcMat.clone();m.name='vcRueda';m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('void main() {','attribute float aR;varying vec3 vOp;varying float vGir;\nvoid main() {vOp=position;vGir='+RUEV+';').replace('#include <begin_vertex>',RUEC);sh.fragmentShader=sh.fragmentShader.replace('void main() {',RUES+'varying vec3 vOp;varying float vGir;\nvoid main() {').replace('#include <color_fragment>','#include <color_fragment>\n{float r=length(vOp.yz),k=smoothstep(.012,.04,vGir),g=1.-smoothstep(.045,.075,max(vColor.r,max(vColor.g,vColor.b)));if(k*g>0.)diffuseColor.rgb*=1.+k*g*.20*(rS(fract(atan(vOp.z,vOp.y)*.15915494),vOp.x*5.)-.5);}');/* la goma es mate; con la aspereza de la carrocería, de noche los focos la dejaban como chapa */sh.fragmentShader=sh.fragmentShader.replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(.9,roughness,smoothstep(.045,.075,max(vColor.r,max(vColor.g,vColor.b))));');rueLuz(sh,'max(vColor.r,max(vColor.g,vColor.b))<.06')};m.customProgramCacheKey=()=>'vcrueda';return m}
 // goma fuera de Ultra (auto del jugador): sin textura, con manchas suaves que giran y se funden
-function rueGomaM(){if(RUE.go)return RUE.go;const b=GBASE.rubber,m=RUE.go=new THREE.MeshStandardMaterial({color:b[0],roughness:b[1],metalness:0,vertexColors:true,envMapIntensity:b[3]??1});m.name='gomaRueda';m.onBeforeCompile=sh=>{
-  sh.vertexShader=sh.vertexShader.replace('void main() {',RUEH+'varying vec3 vOp;varying vec4 vArm;\nvoid main() {vOp=position;{float g='+RUEV+';vArm=vec4(rH(g),rH(2.*g),rH(3.*g),rH(5.*g));}');
-  sh.fragmentShader=sh.fragmentShader.replace('void main() {',RUEM+'varying vec3 vOp;varying vec4 vArm;\nvoid main() {').replace('#include <color_fragment>','#include <color_fragment>\n{float a=atan(vOp.z,vOp.y)*.15915494,w=vOp.x*9.;diffuseColor.rgb*=1.12+.34*rM(a,w,vArm)+.10*sin(w*23.)*sin(w*7.3+1.);}');rueLuz(sh)};
- m.customProgramCacheKey=()=>'gomarueda';return m}
+/* ins: ruedas sueltas de los mecánicos, que se dibujan de a muchas; quietas, y el desgaste viene en la escala de cada una */
+const rueIns=(s,ins)=>ins?s.split(RUEV).join('0.').split('modelMatrix').join('instanceMatrix'):s;
+function rueGomaM(ins){const q=ins?'goI':'go';if(RUE[q])return RUE[q];const b=GBASE.rubber,m=RUE[q]=new THREE.MeshStandardMaterial({color:b[0],roughness:b[1],metalness:0,vertexColors:true,envMapIntensity:b[3]??1});m.name='gomaRueda';m.onBeforeCompile=sh=>{
+  sh.vertexShader=sh.vertexShader.replace('void main() {',RUEH+'varying vec3 vOp;varying vec4 vArm;varying float vUs,vGir;\nvoid main() {vOp=position;'+rueIns('vUs=clamp((length(modelMatrix[1].xyz)-1.)*1300.,0.,1.3);{float g='+RUEV+';vGir=g;vArm=vec4(rH(g),rH(2.*g),rH(3.*g),rH(5.*g));}',ins));
+  sh.fragmentShader=sh.fragmentShader.replace('void main() {',RUEM+RUES+'varying vec3 vOp;varying vec4 vArm;varying float vUs,vGir;\nvoid main() {').replace('#include <roughnessmap_fragment>','float roughnessFactor=roughness*mix(.72,1.,smoothstep(0.,.26,vUs));').replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=mix(.80,1.,smoothstep(0.,.26,vUs))*(1.+.10*smoothstep(.34,1.05,vUs));\n{float a=atan(vOp.z,vOp.y)*.15915494,w=vOp.x*9.;diffuseColor.rgb*=1.12+.11*rM(a,w,vArm)+.022*sin(w*23.)*sin(w*7.3+1.)+smoothstep(.012,.04,vGir)*.20*(rS(fract(a),vOp.x*5.)-.5);}');rueLuz(sh)};
+ m.customProgramCacheKey=()=>'gomarueda'+(ins?'I':'');return m}
 // texto del flanco de afuera
 function rueTxtM(){if(RUE.tx)return RUE.tx;const m=RUE.tx=gmat('tyreTxt').clone();m.name='textoRueda';m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('void main() {','varying float vGir;\nvoid main() {vGir='+RUEV+';');
-  sh.fragmentShader=sh.fragmentShader.replace('void main() {','varying float vGir;\nvoid main() {').replace('#include <map_fragment>',`{vec2 dx=dFdx(vUv),dy=dFdy(vUv);float du=max(abs(dx.x),abs(dy.x)),dv=max(abs(dx.y),abs(dy.y)),V=vUv.y;vec4 t=mapTexelToLinear(textureGrad(map,vUv,vec2(max(du,min(vGir,.02)),0.),vec2(0.,dv)));
-   float k=smoothstep(.012,.045,vGir);diffuseColor.rgb*=mix(t.rgb/max(t.a,.02),vec3(.88),k);diffuseColor.a*=mix(t.a,${RUET},k);}`)};
+  sh.fragmentShader=sh.fragmentShader.replace('void main() {','varying float vGir;\nvoid main() {').replace('#include <map_fragment>',`{vec2 dx=dFdx(vUv),dy=dFdy(vUv);float du=max(abs(dx.x),abs(dy.x)),dv=max(abs(dx.y),abs(dy.y)),V=vUv.y;vec4 t=mapTexelToLinear(textureGrad(map,vUv,vec2(max(du,vGir),0.),vec2(0.,dv)));
+   float k=smoothstep(.2,.4,vGir);diffuseColor.rgb*=mix(t.rgb/max(t.a,.02),vec3(.88),k);diffuseColor.a*=mix(t.a,${RUET},k);}`)};
  m.customProgramCacheKey=()=>'textorueda';return m}
 /* tapa de la llanta del Mundial. Reglamento técnico F1 2026, art. C10.7.5: disco anular exterior obligatorio, cerrado salvo fijaciones y acceso a la válvula.
    Por la abertura del centro se ve la maza con sus brazos y la tuerca. Todo dibujado por fórmula (nítido de cerca) y con su barrido exacto */
 function rueTapaM(){if(RUE.ta)return RUE.ta;const b=GBASE.dark,m=RUE.ta=new THREE.MeshStandardMaterial({color:b[0],roughness:b[1],metalness:b[2],vertexColors:true,envMapIntensity:b[3]??1});m.name='tapaRueda';m.onBeforeCompile=sh=>{
   sh.vertexShader=sh.vertexShader.replace('void main() {','varying vec3 vOp;varying float vGir,vNx;\nvoid main() {vOp=position;vNx=normal.x;vGir='+RUEV+';');
   sh.fragmentShader=sh.fragmentShader.replace('void main() {',RUEF+'varying vec3 vOp;varying float vGir,vNx;\nvoid main() {float cMe=metalness,cRo=roughness;').replace('#include <color_fragment>',`#include <color_fragment>
-   if(vNx>.5&&vOp.x>0.){float r=length(vOp.yz),a=atan(vOp.z,vOp.y)*.15915494,da=min(fwidth(a),fwidth(fract(a))),g=max(vGir,da),e=max(fwidth(r),1e-5),q;vec3 c=diffuseColor.rgb;
+   if(vNx>.5&&vOp.x>0.){float r=length(vOp.yz),a=atan(vOp.z,vOp.y)*.15915494,da=min(fwidth(a),fwidth(fract(a))),g=max(vGir,da),gn=g*mix(1.,3.,smoothstep(.02,.08,g)),e=max(fwidth(r),1e-5),q;vec3 c=diffuseColor.rgb;
     #define CJ(R0) sqrt(max(0.,(R0)*(R0)-q*q))
     float ce=smoothstep(.0885+e,.0885-e,r);c*=.92+.16*smoothstep(.10,.22,r);
-    {float br=rB(a*6.,mix(.42,.26,smoothstep(.04,.088,r)),g*6.);c=mix(c,mix(vec3(.004),vec3(.30,.31,.33),br*.8),ce);cMe=mix(cMe,br,ce);cRo=mix(cRo,.45,ce);}
+    {float br=rB(a*6.,mix(.42,.26,smoothstep(.04,.088,r)),gn*6.);c=mix(c,mix(vec3(.004),vec3(.30,.31,.33),br*.8),ce);cMe=mix(cMe,br,ce);cRo=mix(cRo,.45,ce);}
     {float l=smoothstep(.0012+e,.0008,abs(r-.0897))*.8+smoothstep(.0007+e,.0003,abs(r-.2145))*.35;c=mix(c,vec3(.16),l*(1.-ce*.5));}
-    {q=r-.2243;float h=CJ(.0043);float t=rB(a*9.+.5,9.*2.*h/(6.2831853*.2243),g*9.)*step(1e-5,h);c=mix(c,vec3(.36,.36,.38),t*.9);cMe=mix(cMe,1.,t);}
+    {q=r-.2243;float h=CJ(.0043);float t=rB(a*9.+.5,9.*2.*h/(6.2831853*.2243),gn*9.)*step(1e-5,h);c=mix(c,vec3(.36,.36,.38),t*.9);cMe=mix(cMe,1.,t);}
     {q=max(0.,abs(r-.2010)-.0062);float h=CJ(.0052);float t=rB(a,2.*h/(6.2831853*.2010),g)*step(1e-5,h);c=mix(c,vec3(.003),min(1.,t));cMe*=1.-t;q=r-.2030;h=CJ(.0030);t=rB(a,2.*h/(6.2831853*.2030),g)*step(1e-5,h);c=mix(c,vec3(.45),min(1.,t));}
     {float t=rB(a+.5,.0045,g)*smoothstep(.1035-e,.1035+e,r)*smoothstep(.1185+e,.1185-e,r);c=mix(c,vec3(.75),min(1.,t));}
     diffuseColor.rgb=c;}`).replace('#include <roughnessmap_fragment>','float roughnessFactor=cRo;').replace('#include <metalnessmap_fragment>','float metalnessFactor=cMe;')};
@@ -138,8 +155,8 @@ function rueTapaM(){if(RUE.ta)return RUE.ta;const b=GBASE.dark,m=RUE.ta=new THRE
 
 /* ---- montaje en el auto ---- */
 // w: grupo que gira (ángulo y barrido); L: piezas nítidas; F: piezas barridas; u: desde qué parte de vuelta por cuadro se cambia
-function rueMonta(m,T,ci,mk){const A=rueArma(T,ci);if(!A)return false;const una=(W,w)=>{const n0=w.children.length;mk(W.fijo,w);for(const o of w.children.slice(n0)){if(o.name==='rubber')o.material=rueGomaM();else if(o.name==='tyreTxt')o.material=rueTxtM();else if(W.tapa&&o.name==='dark')o.material=rueTapaM()}
-   const a=w.children.length;mk(W.lento,w);const L=w.children.slice(a),b=w.children.length;mk(W.rapido,w);const F=w.children.slice(b);if(W.g&&W.m){const o=new THREE.Mesh(W.g,W.m);o.name='llanta';o.receiveShadow=true;w.add(o);F.push(o)}for(const o of F)o.visible=false;return{w,L,F,u:(L.length?.13:.25)/W.n,f:false}};
+function rueMonta(m,T,ci,mk){const A=rueArma(T,ci);if(!A)return false;const una=(W,w)=>{const n0=w.children.length;mk(W.fijo,w);for(const o of w.children.slice(n0)){if(o.name==='rubber')o.material=rueGomaM();else if(o.name==='tyreTxt')o.material=rueTxtM();else if(W.tapa&&o.name==='dark')o.material=rueTapaM();else if(o.name==='tyreMark')o.material=rueAro(o.material,.64);else if(W.tapa&&o.name==='paint2')o.material=rueAro(o.material,.74)}
+   const a=w.children.length;mk(W.lento,w);const L=w.children.slice(a),b=w.children.length;mk(W.rapido,w);const F=w.children.slice(b);if(W.g&&W.m){const o=new THREE.Mesh(W.g,W.m);o.name='llanta';o.receiveShadow=o.castShadow=true;w.add(o);F.push(o)}for(const o of F)o.visible=false;return{w,L,F,u:(L.length?.13:.25)/W.n,f:false}};
  m.ru=[];if(T.lo){for(const f of m.fw){mk(A.F.lo,f.w);m.ru.push({w:f.w})}mk(A.B.lo,m.rw);m.ru.push({w:m.rw});for(const u of m.ru)for(const o of u.w.children)if(o.name==='vc'){o.geometry.userData.base=o.geometry.userData.base||(u.w===m.rw?T.wr:T.wf).vc;o.material=rueVcM()}}
  else{for(const f of m.fw)m.ru.push(una(A.F,f.w));for(const s of[1,-1]){const w=new THREE.Group();w.position.x=s*T.rx;if(s<0)w.rotation.y=Math.PI;m.rw.add(w);m.ru.push(una(A.B,w))}}
  return true}
@@ -161,6 +178,6 @@ function rueTick(k,dt,sa){const m=k.m,T=m.T,Rr=k.rue||(k.rue={a:[0,0,0,0],w:[0,0
   const x=state==='countdown'||k.pitPh||!(k.thr>.3)?0:(k.thr-.3)/.7*(kt?1.5:5.5)*Math.max(0,1-Math.abs(v)/(kt?9:26))*(1+1.3*ag);Rr.sp+=(x-Rr.sp)*(1-Math.exp(-dt/(x>Rr.sp?.09:.16)));
   const c=Math.cos(sa),s=Math.sin(sa),va=vl+Rr.r*T.fz,rap=1-Math.exp(-dt/.045),len=1-Math.exp(-dt/.07);
   for(let i=0;i<4;i++){const e=i&1?-1:1,del=i<2;let w=del?((v-Rr.r*e*T.fx)*c+va*s)/T.fr:(kt?v:v-Rr.r*e*T.rx)/T.rr+Rr.sp/T.rr;w*=1-.04*(k.brkIn||0);let f=.75;if(tr){if(ej?!del:del&&(i===Rr.ls)){w=0;f=rap}else if(del&&!ej){w*=.86;f=len}}else if(Math.abs(w-Rr.w[i])>Math.abs(w)*.3)f=len;
-   Rr.w[i]+=(w-Rr.w[i])*f;Rr.a[i]=(Rr.a[i]+Rr.w[i]*dt)%6.2831853;Rr.g[i]=Math.min(1,Math.abs(Rr.w[i])*Rr.T*.15915494)}}
+   Rr.w[i]+=(w-Rr.w[i])*f;const q=Rr.g[i]=Math.min(1,Math.abs(Rr.w[i])*Rr.T*.15915494);Rr.a[i]=(Rr.a[i]+Rr.w[i]*dt*(q>.08?rueVer(q)/q:1))%6.2831853}}
  const U=m.ru;if(!U){m.fw[0].w.rotation.x=Rr.a[0];m.fw[1].w.rotation.x=Rr.a[1];m.rw.rotation.x=Rr.a[2];return}
- for(let i=0;i<U.length;i++){const u=U[i],g=Rr.g[i];u.w.rotation.x=Rr.a[i];u.w.scale.x=1+RUE.K*g;if(u.L){const f=g>u.u;if(f!==u.f){u.f=f;for(const o of u.L)o.visible=!f;for(const o of u.F)o.visible=f}}}}
+ for(let i=0;i<U.length;i++){const u=U[i],g=Rr.g[i];u.w.rotation.x=Rr.a[i];u.w.scale.x=1+RUE.K*rueBar(g);gomEsc(k,i,u.w);if(u.L){const f=g>u.u;if(f!==u.f){u.f=f;for(const o of u.L)o.visible=!f;for(const o of u.F)o.visible=f}}}}

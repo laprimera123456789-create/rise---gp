@@ -20,13 +20,15 @@ const _cr=V(),_cf=V();
 // pantallas de 120 Hz o más: en celular se dibuja un cuadro sí y otro no (60 por segundo). La física va aparte a 120 Hz,
 // así que el manejo no cambia, y el teléfono gasta la mitad de batería y calienta menos (lo que más tira abajo el rendimiento al rato de jugar)
 let rafN=0,rafA=0,rafHi=false,rafOdd=0,rafPrev=0;
-/* RITMO PAREJO (Ultra en el celular). La pantalla refresca cada T ms y el cuadro que no llega espera al refresco siguiente. En una de 90 Hz, dibujar
+/* RITMO PAREJO (en el celular, en todas las calidades). La pantalla refresca cada T ms y el cuadro que no llega espera al refresco siguiente. En una de 90 Hz, dibujar
    "todo lo que dé" mezcla cuadros de 11, 22 y 33 ms: 57 de promedio pero a los saltos, y calienta el teléfono hasta que él mismo baja la velocidad.
-   Acá se dibuja siempre cada N refrescos (60 Hz: 60 o 30; 90 Hz: 45 o 30; 120 Hz: 60, 40 o 30) con el N más chico que se sostiene.
+   Acá se dibuja siempre cada N refrescos (60 Hz: 60 o 30; 90 Hz: 90, 45 o 30, y en Ultra desde 45; 120 Hz: 60, 40 o 30) con el N más chico que se sostiene.
    Si llegan tarde demasiados cuadros se prueba con menos nitidez; si eso no los mejora, el límite es el procesador y no los píxeles:
    se devuelve la nitidez y se baja el ritmo. Cada tanto, si sobra tiempo, vuelve a probar un escalón más rápido */
 const RIT={T:0,m:[],c:0,ct:0,pv:0,dv:0,ult:0,it:0,n:0,l:0,t:0,esp:1.2,mal:0,bien:0,prb:0,np:0,s0:1,f0:0,inu:0,su:8,ts:99,ru:25,tr:99,sd:1,cp:0,cf:0};// cp: milisegundos de procesador por cuadro; cf: los que había cuando se bajó el ritmo
-const ritBase=T=>T>=13?1:Math.ceil(16/T-.12),ritMax=T=>Math.max(ritBase(T),Math.floor(34.5/T)),ritOn=()=>isTouch&&S.set.q===0&&RIT.T>0;
+const ritBase=T=>S.set.fps60===false?Math.max(1,Math.floor(34.5/T)):T>=13||T>9.6&&S.set.q>0?1:Math.ceil((S.set.q>0?13:16)/T-.12),ritMax=T=>Math.max(ritBase(T),Math.floor(34.5/T)),ritOn=()=>isTouch&&RIT.T>0;
+// al cambiar la calidad se empieza de cero, y en la app se elige la frecuencia de pantalla que mejor reparte los cuadros de esa calidad
+let ritQl=-1;function ritCal(){ritQl=S.set.q;if(window.pantHz)pantHz(ritQl);if(!(RIT.T>0))return;RIT.dv=ritBase(RIT.T);RIT.esp=1;RIT.prb=RIT.bien=RIT.mal=0;RIT.inu=0;RIT.sd=1;RIT.ru=25;RIT.su=8;if(isTouch&&dynS<1){dynS=1;resP=1}}
 function ritT(t){const p=RIT.T*RIT.dv;RIT.T=t;RIT.dv=p?clamp(Math.round(p/t),ritBase(t),ritMax(t)):ritBase(t);RIT.esp=.6;RIT.prb=0;RIT.c=0}
 // período de la pantalla: el intervalo más corto que se repite. Uno mayor se acepta recién si insiste y no es un múltiplo (eso son cuadros perdidos)
 function ritMide(now){const d=now-RIT.pv;RIT.pv=now;if(d<4||d>40)return;RIT.m.push(d);if(RIT.m.length<48)return;const a=RIT.m.sort((x,y)=>x-y),T=RIT.T;RIT.m=[];
@@ -35,22 +37,24 @@ function ritMide(now){const d=now-RIT.pv;RIT.pv=now;if(d<4||d>40)return;RIT.m.pu
 function ritPasa(now){if(RIT.dv>1&&now-RIT.ult<(RIT.dv-.5)*RIT.T)return false;RIT.it=now-RIT.ult;RIT.ult=now;return true}
 function ritNit(s){if(Math.abs(s-dynS)<.005)return;if(s>dynS)RIT.ts=0;else RIT.su=RIT.ts<30?Math.min(120,RIT.su*2):8;dynS=s;resP=1;RIT.esp=.5/* no medir el tirón del cambio */}
 // cambia el ritmo. Si el escalón rápido duró menos de 40 s, la próxima prueba espera el doble: que no ande subiendo y bajando
-function ritRit(d,s){if(d<RIT.dv)RIT.tr=0;else{RIT.ru=RIT.tr<40?Math.min(240,RIT.ru*2):25;RIT.cf=RIT.cp}RIT.dv=d;RIT.bien=RIT.mal=0;const u=RIT.su;ritNit(s);RIT.su=u;RIT.esp=.6}
+function ritRit(d,s){if(d<RIT.dv)RIT.tr=0;else{if(S.set.q===0&&d===3&&RIT.T<9.6&&window.pantHz)pantHz(0,1);/* a 60 no llega: 45 parejos a 90 Hz en vez de 40 a 120 */RIT.ru=RIT.tr<40?Math.min(240,RIT.ru*2):25;RIT.cf=RIT.cp}RIT.dv=d;RIT.bien=RIT.mal=0;const u=RIT.su;ritNit(s);RIT.su=u;RIT.esp=.6}
 // el procesador solo ya se lleva casi todo el tiempo del cuadro: dibujar con menos píxeles no lo ayuda
 const ritCpu=()=>RIT.cp>RIT.dv*RIT.T*.78;
+// hasta dónde se baja la nitidez para sostener el ritmo: en Ultra manda la imagen; en Alta, Media y Baja, la fluidez
+const ritMin=()=>S.set.q>0?.62:.7;
 const ritFin=()=>RIT.dv>=ritMax(RIT.T)&&(dynS<.62||RIT.inu>0);// ya no queda nada para bajar sin sacar efectos
 function ritMira(dt){if(dt>.4){RIT.n=RIT.l=RIT.t=0;RIT.esp=.6;return}if((RIT.esp-=dt)>0){RIT.n=RIT.l=RIT.t=0;return}
  RIT.n++;RIT.t+=dt;if(RIT.it>(RIT.dv+.5)*RIT.T)RIT.l++;if(RIT.t<2.5)return;
  // f: parte de los cuadros que llegó tarde. tol: cuántos conviene aguantar antes de pasar al ritmo siguiente (de 60 a 30 se pierde más que de 45 a 30)
  const f=RIT.l/RIT.n,d=RIT.dv,mx=ritMax(RIT.T),pr=RIT.prb,tol=d<mx?clamp((1-d/(d+1))*1.1-.17,.12,.38):9;RIT.n=RIT.l=RIT.t=0;RIT.prb=0;RIT.inu-=2.5;RIT.tr+=2.5;RIT.ts+=2.5;
  if(pr===1&&f>Math.max(RIT.f0*.72,.06)){/* menos nitidez no ayudó. Un escalón puede ser poco: se prueba otro antes de decidir que no son los píxeles */
-  if(RIT.np<1&&d<mx&&dynS>.71&&!ritCpu()){RIT.np++;RIT.prb=1;ritNit(Math.max(.7,dynS-.1));return}
+  if(RIT.np<(S.set.q>0?4:1)&&d<mx&&dynS>ritMin()+.01&&!ritCpu()){RIT.np++;RIT.prb=1;ritNit(Math.max(ritMin(),dynS-.1));return}
   RIT.inu=90;RIT.sd=Math.min(RIT.s0,.9);if(f>tol)ritRit(d+1,.9);else ritNit(RIT.s0);return}
  if(pr===2&&f>.1){/* no da para más nitidez */ritNit(RIT.s0);RIT.bien=0;return}
- if(pr===3&&f>tol){/* no da para más ritmo: la próxima vez, con menos nitidez */RIT.sd=Math.max(.7,Math.min(RIT.sd,dynS)-.1);ritRit(d+1,.9);return}
- if(f>.1){RIT.bien=0;if(++RIT.mal<2&&f<.3)return;RIT.mal=0;const min=d<mx?.7:.6,cpu=ritCpu();
+ if(pr===3&&f>tol){/* no da para más ritmo: la próxima vez, con menos nitidez */RIT.sd=Math.max(ritMin(),Math.min(RIT.sd,dynS)-.1);ritRit(d+1,.9);return}
+ if(f>.1){RIT.bien=0;if(++RIT.mal<2&&f<.3)return;RIT.mal=0;const min=d<mx?ritMin():.6,cpu=ritCpu();
   if(cpu&&d>=mx){if(dynS<.895){RIT.inu=90;ritNit(.9)}return}
-  if(!cpu&&RIT.inu<=0&&dynS>min+.01&&(d>=mx||f<.6||dynS>.85)){RIT.f0=f;RIT.s0=dynS;RIT.prb=1;RIT.np=f>.6?1:0;ritNit(Math.max(min,dynS-(f>.6?.2:.1)))}else if(f>tol){RIT.sd=RIT.inu>0?Math.min(dynS,.9):dynS;ritRit(d+1,.9)}return}
+  if(!cpu&&RIT.inu<=0&&dynS>min+.01&&(d>=mx||f<.6||dynS>.85||S.set.q>0)){RIT.f0=f;RIT.s0=dynS;RIT.prb=1;RIT.np=f>.6?1:0;ritNit(Math.max(min,dynS-(f>.6?.2:.1)))}else if(f>tol){RIT.sd=RIT.inu>0?Math.min(dynS,.9):dynS;ritRit(d+1,.9)}return}
  RIT.mal=0;if(f>.045){RIT.bien=Math.max(0,RIT.bien-2.5);return}RIT.bien+=2.5;
  const tp=d>ritBase(RIT.T)?.9:1;
  if(dynS<tp-.005&&RIT.inu<=0&&RIT.bien>=RIT.su){RIT.bien=0;RIT.s0=dynS;RIT.prb=2;ritNit(Math.min(tp,dynS+.1))}
@@ -66,19 +70,18 @@ const RITE={countdown:1,race:1,done:1,results:1,paused:1,replay:1};// en el men�
 let ritQ=true;requestAnimationFrame(function m(t){if(ritQ){ritMide(t);requestAnimationFrame(m)}});// durante la carga: la pantalla se mide sin dibujar nada
 function frame(now){requestAnimationFrame(frame);ritQ=false;
  if(rafN<90){if(rafPrev){rafA+=now-rafPrev;rafN++;if(rafN===90)rafHi=isTouch&&rafA/90<9.6}rafPrev=now}
- ritMide(now);if(ritOn()&&RITE[state]){if(!ritPasa(now))return}else if(rafHi&&(rafOdd^=1))return;
+ if(ritQl!==S.set.q)ritCal();ritMide(now);if(ritOn()&&RITE[state]){if(!ritPasa(now))return}else if(rafHi&&(rafOdd^=1))return;
  const rdt=Math.max(0,now-lastT)/1000,dt=Math.min(.05,rdt),cp0=performance.now();lastT=now;
  interpOff();pollPad();if(!trk||!player)return;
  const racing=['countdown','race','done','results'].includes(state);
  if(state==='countdown'){updCountdown(dt);const i=playerInput(dt);player.thr=i.thr;for(const k of karts)if(k.ai)k.thr=0}
  // en pausa se sigue dibujando la posición interpolada del último cuadro: sin esto el auto saltaba hasta un paso de física
  // adelante de la cámara (a 300 km/h, más de medio metro) y en la cabina la vista quedaba detrás del asiento
- const gs=racing?ganTime(dt):ganSale(),dw=dt*gs;/* el festejo del ganador va en cámara lenta */
+ if(state==='replay')repUpdate(dt);const gs=racing?ganTime(dt):ganSale(),dw=dt*gs*repDw();brdDt(dw,dt);/* el festejo del ganador va en cámara lenta */
  if(racing){raceTick(dw);interpOn()}else if(state==='paused'||state==='settings'&&backTo==='pause')interpOn();
  const live=state!=='paused';
- if(state==='replay')repUpdate(dt);
  for(const k of karts)syncKart(k,live?dw:0);
- if(live&&['countdown','race','done'].includes(state))for(const k of karts)vfxKart(k,dw);
+ if(live&&['countdown','race','done'].includes(state))for(const k of karts){vfxKart(k,dw);chqFx(k)}else if(state==='replay'&&dw>0)for(const k of karts)vfxKart(k,dw);
  updPuffs(live?dw:0);updVfx(live?dw:0);if(state==='podium')podUpdate(dt);updCam(dt);crewUpdate(live?dw:0);festUpdate(live?dt*Math.min(1,gs+.5):0);ganUpdate(live?dt:0);if(player)cockKitTick(player.m,player,dt);
  // los cuadros por segundo se miden con el tiempo real (sin el tope de física) todo el tiempo que la HUD está a la vista
  if(['countdown','race','done'].includes(state)&&cur==='hud'){updHUD(dt);updTouchWidgets(dt);if(window.tutTick)tutTick(dt);if(!document.hidden)fpsTick(Math.min(.5,rdt))}
@@ -103,7 +106,7 @@ function boot(){$('#ldp').style.width='55%';$('#ldt').textContent='Armando la pi
  setTimeout(()=>{preview(homeCat(),homeTrack());state='menu';updCam(.016);snapCam();warmGPU();state='load';$('#ldp').style.width='100%';
   setTimeout(()=>{state='menu';renderMenu();requestAnimationFrame(t=>{lastT=t;frame(t);
    // el menú (y la salida de la pantalla de carga, que es opaca) recién cuando su fondo ya está dibujado: sin pantallazo de la pista que precalienta la GPU
-   requestAnimationFrame(()=>requestAnimationFrame(()=>{if(state==='menu'&&(cur==='load'||!cur))show('menu')}))})},220)},40)}
+   requestAnimationFrame(()=>requestAnimationFrame(()=>{if(state==='menu'&&(cur==='load'||!cur)){show('menu');retAsk()}}))})},220)},40)}
 (document.fonts&&document.fonts.ready?Promise.race([Promise.all([document.fonts.ready,...['700 40px','600 40px','500 20px','italic 700 40px','italic 600 20px'].map(f=>document.fonts.load(f+' '+FD).catch(()=>0))]),new Promise(r=>setTimeout(r,2500))]):Promise.resolve()).then(()=>{$('#ldp').style.width='30%';$('#ldt').textContent='Cargando autos';return Promise.race([Promise.all([loadGLBs(homeCat()),horPide(TRACKS[homeTrack()].id)]),new Promise(r=>setTimeout(r,15000))])}).then(()=>setTimeout(boot,30));
 
 /* ================= ganchos de prueba ================= */

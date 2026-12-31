@@ -81,9 +81,14 @@ const CUE=(()=>{
  function alcanza(gl,wl,gr,wr){let A=0,B=0;for(let n=0;n<4;n++){let m=.008,a=0,h=0;for(const[i,g,w]of[[21,gl,wl],[33,gr,wr]]){if(w<.01)continue;const x=g[0]-p[i],y=p[i+1]-g[1],z=g[2]-p[i+2],l=Math.hypot(x,y,z),d=(l-.585)*w;if(d>m){m=d;a=d*Math.hypot(x,z)/l*1.7;h=d*Math.max(0,y)/l*.95}}
   a=Math.min(a,.42-A);h=Math.min(h,.36-B);if(a+h<.004)return;A+=a;B+=h;dobla(a,h)}}
  const palm=(s,o)=>{const h=hand[s],i=s==='l'?9:13;rot(o,0,q,i*4,h.c[0],h.c[1],h.c[2]);o[0]+=p[i*3];o[1]+=p[i*3+1];o[2]+=p[i*3+2];return o};
+ /* hacia dónde apunta la rodilla de la pierna i (14 izquierda, 18 derecha): la dirección que ya trae si está flexionada y, si no, hacia adelante.
+    Nunca para atrás: con el pie en punta y la persona agachada, la dirección del pie daba vuelta la rodilla durante unos cuadros */
+ const Po=new Float32Array(6);function polo(i,o){const h=i*3,k=h+3,f=h+6,b=h+9;let fx=-(p[44]-p[56]),fz=p[42]-p[54],n=Math.hypot(fx,fz)||1;fx/=n;fz/=n;let ux=p[b]-p[f],uz=p[b+2]-p[f+2];n=Math.hypot(ux,uz);if(n>.03){ux/=n;uz/=n;if(ux*fx+uz*fz>-.2){fx=fx*.6+ux*.4;fz=fz*.6+uz*.4}}
+  let dx=p[f]-p[h],dy=p[f+1]-p[h+1],dz=p[f+2]-p[h+2];n=Math.hypot(dx,dy,dz)||1;dx/=n;dy/=n;dz/=n;const vx=p[k]-p[h],vy=p[k+1]-p[h+1],vz=p[k+2]-p[h+2],s=vx*dx+vy*dy+vz*dz,ex=vx-dx*s,ey=vy-dy*s,ez=vz-dz*s,l=Math.hypot(ex,ey,ez),w=ex*fx+ey*.2+ez*fz>0?ss(.02,.1,l):0,g=l||1;
+  Po[o]=fx*(1-w)+ex/g*w;Po[o+1]=.2*(1-w)+ey/g*w;Po[o+2]=fz*(1-w)+ez/g*w}
  // baja la cadera sin mover los pies y, si se pide, inclina la pelvis (a): las rodillas se flexionan solas, en la dirección de cada pie
- const ft=new Float32Array(20);function drop(h,x=0,z=0,a=0){for(const[i,o]of[[16,0],[20,10]]){for(let k=0;k<3;k++){ft[o+k]=p[i*3+k];ft[o+7+k]=p[i*3+3+k]-p[i*3+k]}for(let k=0;k<4;k++)ft[o+3+k]=q[i*4+k]}if(a)turn(0,ax(1,0,0,a));move(x,-h,z);
-  for(const[i,o]of[[14,0],[18,10]]){ik(i,i+1,i+2,ft[o],ft[o+1],ft[o+2],ft[o+7],.05,ft[o+9],1);for(let k=0;k<4;k++)Qh[k]=ft[o+3+k];to(i+2,Qh,1)}}
+ const ft=new Float32Array(20);function drop(h,x=0,z=0,a=0){polo(14,0);polo(18,3);for(const[i,o]of[[16,0],[20,10]]){for(let k=0;k<3;k++){ft[o+k]=p[i*3+k];ft[o+7+k]=p[i*3+3+k]-p[i*3+k]}for(let k=0;k<4;k++)ft[o+3+k]=q[i*4+k]}if(a)turn(0,ax(1,0,0,a));move(x,-h,z);
+  for(const[i,o]of[[14,0],[18,10]]){const g=o?3:0;ik(i,i+1,i+2,ft[o],ft[o+1],ft[o+2],Po[g],Po[g+1],Po[g+2],1);for(let k=0;k<4;k++)Qh[k]=ft[o+3+k];to(i+2,Qh,1)}}
  // se agacha como una persona: gira desde la cadera, que se va para atrás, y la espalda queda casi derecha
  const dobla=(a,h=0,z=0)=>{if(h>.004||a>.01||a<-.01||z)drop(h,0,z-.19*Math.sin(a),a*.62);if(a)lean(a*.38)};
  // pie a un punto (el tobillo) sin cambiar cómo apoya; la rodilla va hacia el lado pedido
@@ -92,6 +97,8 @@ const CUE=(()=>{
  const suela=(j,h,o)=>{mul(K,0,q,j*4,iq,j*4);rot(o,0,K,0,0,-rp[j][1]-.004,h);o[0]+=p[j*3];o[1]+=p[j*3+1];o[2]+=p[j*3+2];return o};
  // apoya en el piso lo que esté más bajo: talón, planta o rodilla
  const SOL=[[16,-.055],[17,0],[20,-.055],[21,0]];function low(){let m=9;for(const[j,h]of SOL)m=Math.min(m,suela(j,h,v3)[1]);for(const j of[15,19])m=Math.min(m,p[j*3+1]-.062);return m}
+ // altura de la suela de un pie (16 o 20) y pie llevado a un punto con la rodilla donde corresponde
+ const alto=j=>Math.min(suela(j,-.055,v3)[1],suela(j+1,0,v3)[1]),planta=(s,x,y,z)=>{polo(s==='l'?14:18,0);pie(s,x,y,z,Po[0],Po[1],Po[2],1)};
  // al despegar el talón los dedos se quedan planos en el piso: sin esto la punta del zapato se hundía hasta 4 cm en cada paso
  function puntas(){for(const j of[17,21]){const y=suela(j,.079,v3)[1];if(y>-.002)continue;mul(K,0,q,j*4,iq,j*4);rot(u3,0,K,0,1,0,0);turn(j,ax(u3[0],u3[1],u3[2],-Math.asin(Math.min(.82,-y/.079))))}}
  const ground=(w=1)=>{move(0,-low()*w,0);if(w===1)puntas()};
@@ -172,7 +179,7 @@ vec3 cueT(){return cueY(cueR(cueP())+2.*(cqr.w*cqd.xyz-cqd.w*cqr.xyz+cross(cqr.x
 vec3 cueN(){return cueY(cueR(cueO()));}
 `,NV='cueS();\n#define normal cueN()\n#include <beginnormal_vertex>\n#undef normal',PV='#define position cueT()\n#include <begin_vertex>\n#undef position\n#ifdef CUEV\nif(cueH())transformed=vec3(0.,-60.,0.);\n#endif\n';
  // tex/cara.jpg: cuatro caras (pieles, cejas y pestañas de MakeHuman, CC0) en casillas de 512. R = luz de la piel (o de cada hebra, donde el pelo es tupido), G = tono, B = pelo (más de medio: cejas, pestañas y cabeza; menos: dónde crece la barba)
- const PALC=[0xffffff,0x1c1d21,0x17181b,0x1b1c20,0xffffff,0x07080a,0x131417,0xb9bcc2,0xffffff,0x1d1f25,0xffffff,0xffffff,0x15161a,0x0e0f12,0xe9e6e0],PALR=[.86,.82,.6,.95,.32,.1,.6,.75,.62,.9,.8,.85,.5,.7,.3];
+ const PALC=[0xffffff,0x1c1d21,0x17181b,0x1b1c20,0xffffff,0x07080a,0x131417,0xb9bcc2,0xffffff,0x1d1f25,0xffffff,0xffffff,0x15161a,0x0e0f12,0xe9e6e0],PALR=[.86,.82,.6,.95,.16,.1,.6,.75,.62,.9,.8,.85,.5,.7,.3];
  // buzo, guante, bota, balaclava, casco, visor, partes negras, suela y cordones; sin casco: piel, pantalón, pelo, gorra, auriculares, cinturón y vivos, ojos
  // material de la figura completa. o: {tex,b (huesos por vértice),lam (sombreado simple para lejos),glove (color), team (guantes en el color claro del equipo) o civ (gente sin casco: piel y pelo de cada uno, gorra y auriculares opcionales)}
  const CARAF=`if(vC0.a<-.5){vec3 h=texture2D(uCara,vUv).rgb;float l=h.r*h.r*2.,t=(h.g-.35)/1.1;vec3 q=l*exp(t*vec3(.954,-.298,.031)),c;
@@ -190,6 +197,7 @@ diffuseColor.rgb=c*vRA.y;}else `;
    sh.vertexShader=DQV+'attribute vec3 iC,iD;uniform vec3 uPal[15];uniform float uPr[15];varying vec4 vC0;varying vec3 vC1,vP0,vP1;varying vec2 vRA;\n'+sh.vertexShader.replace('#include <beginnormal_vertex>',NV).replace('#include <begin_vertex>',`{int k=int(aX.x+.5);vRA=vec2(uPr[k],aX.y);vC0=vec4(iC,k==0?1.:k==9?.5:0.);vC1=k==0?iD:k==4?mix(vec3(.82),iC,iB.z):uPal[k];vec3 lw=vec3(.2126,.7152,.0722),W=vec3(.8),K=vec3(.006);
 #ifdef CUET
 if(k==1)vC1=dot(iD,lw)>.16?iD:dot(iC,lw)>.16?iC:vec3(.72);
+if(k==0&&dot(iC,lw)<.1)vC1=mix(vec3(.030,.031,.034),iD,smoothstep(1.395,1.41,position.y));/* tela oscura: el color del equipo va solo en los hombros */
 #endif
 #ifdef CUEV
 float sd=fract(iB.w),s1=fract(sd*5.17),s2=fract(sd*11.3);
@@ -222,4 +230,4 @@ vP0=s1>.72?vec3(.085,.034,.014):s1>.55||s3<.38?vec3(.125,.052,.019):s3<.58?vec3(
  function pon(o,x,y,z,yaw,fila,esc,casco,c,d,quien=0){const G=o.geometry,n=G.instanceCount;if(n>=o.userData.max)return;const a=G.attributes.iA.array,b=G.attributes.iB.array,i=n*4,j=n*3;a[i]=x;a[i+1]=y;a[i+2]=z;a[i+3]=yaw;b[i]=fila;b[i+1]=esc;b[i+2]=casco;b[i+3]=quien;const e=G.attributes.iC.array,f=G.attributes.iD.array;e[j]=c.r;e[j+1]=c.g;e[j+2]=c.b;f[j]=d.r;f[j+1]=d.g;f[j+2]=d.b;G.instanceCount=n+1}
  function cierra(o){const G=o.geometry,n=G.instanceCount;o.visible=n>0;if(n)for(const k of['iA','iB','iC','iD']){const A=G.attributes[k];A.updateRange.count=n*A.itemSize;A.needsUpdate=true}}
  function load(){if(ld)return ld;caraTex();return ld=Promise.all([fetch('models/cuerpo.json').then(r=>{if(!r.ok)throw r.status;return r.json()}),CARAP]).then(([j])=>init(j)).catch(e=>{console.warn('cuerpo',e);ld=null})}
- return{mat,mat2,matS,huesos,lote,pon,cierra,load,loadP,get civ(){return civ},get pil(){return pil},manos,inflar,lector,malla,hand,get rp(){return rp},get rq(){return rq},get iq(){return iq},get ok(){return ok},N,NM,B,q,p,pose,samp,cadena,mix,loco,cad,fk,espejo,turn,move,lean,dobla,alcanza,ik,grab,palm,drop,pie,low,ground,puntas,huella,look,put,ojos,local,ax,rot,mul,ss,cl,base,nor,get geo(){return geo},get C(){return C},init}})();
+ return{mat,mat2,matS,huesos,lote,pon,cierra,load,loadP,get civ(){return civ},get pil(){return pil},manos,inflar,lector,malla,hand,get rp(){return rp},get rq(){return rq},get iq(){return iq},get ok(){return ok},N,NM,B,q,p,pose,samp,cadena,mix,loco,cad,fk,espejo,turn,move,lean,dobla,alcanza,ik,grab,palm,drop,pie,alto,planta,low,ground,puntas,huella,look,put,ojos,local,ax,rot,mul,ss,cl,base,nor,get geo(){return geo},get C(){return C},init}})();

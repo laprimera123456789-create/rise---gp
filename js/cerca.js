@@ -4,7 +4,7 @@
    Cada muro lleva una fachada propia (tex/fach, modeladas en 3D): balcones, persianas, molduras y vidrieras traen su relieve, su sombra y qué parte es vidrio.
    Por distancia: primera línea con cornisas y balcones de verdad; detrás, la misma fachada sin volumen; a más de unos 270 m, las cajas de horizonte.js.
    La sombra de los edificios sobre la pista y los autos es un mapa fijo en planta (SOM, en core.js) que se calcula una vez, al armar la pista */
-const CER={dt:0,s:-1e3,bo:0,im:{},k:'',m:null,u:{uFa:{value:null},uFb:{value:null},uFn:{value:[]}}};
+const CER={dt:0,s:-1e3,bo:0,im:{},k:'',m:null,u:{uFa:{value:null},uFb:{value:null},uFn:{value:[]},uTuT:{value:new THREE.Vector4(9,9,6,0)}}};
 // ancho de vano y alto de piso de cada fachada, en metros: el muro se llena con vanos y pisos enteros, nunca con media ventana
 const CERF={bel:[3,3.2],riv:[6,3.1],hor:[3,3.1],vid:[1.5,3.6],gra:[3.5,4.4],rur:[3,2.9],lad:[3,3.14],nav:[4,8],pad:[1.5,3.8],lat:[3,2.9],jap:[6,2.9],hgn:[3,3],pba:[3,4.2],pbb:[4,4.6],pbc:[[0,4.9,8.4,12],3.6],pbn:[6,5]};
 function cerLee(b){const u=new DataView(b),n=u.getUint32(4,true),h=JSON.parse(new TextDecoder().decode(new Uint8Array(b,8,n)));let p=8+n;const t=(K,c)=>{const a=new K(b,p,c);p+=a.byteLength;p+=(-p)&3;return a},I=Int16Array,U=Uint8Array,[B,V]=h.n;
@@ -39,17 +39,20 @@ void main() {float eK=floor(aT.z);vFu=vec3(aT.xy,eK);vFc=vec4(aC.rgb*1.275,aC.a)
  vFp=vec4(position,aT.w);vFh=vec4(uFn[int(eK)],fract(aT.z),uNLo>.5?mix(.12,.72,smoothstep(.02,.8,texture2D(uNL,(position.xz+normal.xz*2.-uNLb.xy)*uNLb.zw).r)):1.);`)
    .replace('#include <lights_lambert_vertex>','#include <lights_lambert_vertex>\n vIndirectFront*=1.62;')/* la luz que devuelven la calle y los edificios de enfrente */
    .replace('#include <shadowmap_vertex>','#include <shadowmap_vertex>\n vSomW+=vec3(normal.x,.0,normal.z)*1.7;');
-  s.fragmentShader=s.fragmentShader.replace('void main() {',HBRU+`uniform highp sampler2DArray uFa,uFb;varying vec3 vFu,vFn;varying vec4 vFp,vFc,vFh;
+  s.fragmentShader=s.fragmentShader.replace('void main() {',HBRU+`uniform highp sampler2DArray uFa,uFb;uniform vec4 uTuT;varying vec3 vFu,vFn;varying vec4 vFp,vFc,vFh;
 void main() {vec4 fa=texture(uFa,vFu);vec2 fb=texture(uFb,vFu).rg;vec3 eL=vec3(0.);`)
-   .replace('#include <map_fragment>',`vec3 fc=fa.rgb;fc*=fc*(fc*.305306+.682171)+.012523;diffuseColor.rgb=fc*mix(vec3(1.),vFc.rgb,fb.y)*vFc.a;`)
+   .replace('#include <map_fragment>',`vec3 fc=fa.rgb;
+  /* interior del túnel (w .2 techo y costillas, .3 paredes): hormigón pintado, casi sin manchas; la luz de cada lámpara cae sobre la pared y se abre hacia abajo */float tuW=step(.1,vFp.w)*step(vFp.w,.4);if(tuW>.5)fc=mix(fc,texture(uFa,vec3(vFu.xy,vFu.z),6.).rgb,.80);
+  fc*=fc*(fc*.305306+.682171)+.012523;diffuseColor.rgb=fc*mix(vec3(1.),vFc.rgb,fb.y)*vFc.a;
+  if(vFp.w>.25&&vFp.w<.4){float s=mod(vFu.x*uTuT.x+.25,4.5)-2.25,y=uTuT.z-.3-vFu.y*uTuT.y,r=2.1+y*y,E=pow(r+s*s,-1.5)+pow(r+(s-4.5)*(s-4.5),-1.5)+pow(r+(s+4.5)*(s+4.5),-1.5);diffuseColor.rgb*=.40+clamp(E*9.5,0.,1.6);}`)
    .replace('#include <aomap_fragment>','reflectedLight.directDiffuse*=fa.a;\n#include <aomap_fragment>')
    .replace('#include <fog_fragment>',`{vec3 v=vFp.xyz-uHo;float L=length(v);v/=L;
   if(vFp.w>.5){float c=clamp(-dot(v,vFn),0.,1.),F=.05+.95*pow(1.-c,5.);vec3 r=reflect(v,vFn);
   // vidrio: enfrente hay otra fachada hasta cierta altura; más arriba, cielo
   vec3 rf=mix(uHh*vec3(.42,.40,.37),mix(uHh,uHz,clamp(r.y*1.3,0.,.8)),smoothstep(.10,.42,r.y+(hAz(floor(vFu.xy*vFh.xy))-.5)*.16))*(1.-uHn*.75);gl_FragColor.rgb=mix(gl_FragColor.rgb,rf*mix(.55,1.,somA),fb.x*F*.85);
-  if(vFp.w>1.5)gl_FragColor.rgb=vFp.w<2.5?vec3(1.,.965,.88):mix(gl_FragColor.rgb,vFc.rgb*(vFp.w<3.5?1.6:.55),uHn);}
-  if(uHn>.5){vec2 q=vFu.xy*vFh.xy,w=fwidth(q);float lv=max(0.,ceil(log2(max(w.x,w.y)*2.4))),h=hAz(floor(q/exp2(lv))+vFh.z*61.+lv*7.1+vFu.z*3.);eL=mix(vec3(1.,.72,.40),vec3(.82,.90,1.),step(.76,fract(h*31.)))*mix(step(h,.30)*(.30+.60*fract(h*17.)),.20*(.2+2.*h*h),smoothstep(0.,3.,lv))*fb.x;}
-  if(vFp.w>4.5)eL+=vFc.rgb*3.2;/* iluminada con reflectores: no depende de las luces de la calle */
+  if(vFp.w>1.5)gl_FragColor.rgb=vFp.w<2.5?vec3(1.,.90,.66):mix(gl_FragColor.rgb,vFc.rgb*(vFp.w<3.5?1.6:.55),uHn);}
+  if(uHn>.5){vec2 q=vFu.xy*vFh.xy,w=fwidth(q);float lv=max(0.,ceil(log2(max(w.x,w.y)*2.4))),h=hAz(floor(q/exp2(lv))+vFh.z*61.+lv*7.1+vFu.z*3.),am=exp2(-lv);/* de lejos cada cuadro junta varias ventanas: se acerca al promedio, no queda prendido o apagado entero */eL=mix(vec3(1.,.72,.40),vec3(.82,.90,1.),mix(.24,step(.76,fract(h*31.)),am))*mix(.115,step(h,.30)*(.24+.50*fract(h*17.)),am)*fb.x;}
+  if(vFp.w>4.5)eL+=vFc.rgb*vec3(2.05,1.95,1.75)*mix(1.,.27,smoothstep(.30,.75,dot(vFc.rgb,vec3(.3,.6,.1))));/* iluminada con reflectores: no depende de las luces de la calle */
   gl_FragColor.rgb=hBruma(gl_FragColor.rgb*vFh.w+eL*uHn,L,v);}`)};
  m.customProgramCacheKey=()=>'cerca';return CER.m=m}
 
@@ -154,6 +157,7 @@ function cerCuadro(){if(!trk.tun){CER.dt=0;CER.s=-1e3}if(SOM.h.w>=1)SOM.h.w=1+(t
 const TUNW=.75;// de la barrera a la pared
 function tunMedio(o,i,s){return(o.RL?o.RL.mv[s>0?0:1][i]:o.WV)+TUNW}
 function tunArma(o){const{P:{px,pz,nx,nz,tx,tz,H,N,ds},TU:[a,b,h],grp}=o,D=HOR.d[o.T.id],e=D&&D.e,cer=!!(e&&e.im&&S.set.q<3&&CER.k===e.h.id+e.L);if(o.tm){grp.remove(o.tm);o.tm.geometry.dispose()}
+ if(cer)CER.u.uTuT.value.set((e.h.tl[e.h.st.includes('lis')?'lis':e.h.st[0]]).W,(e.h.tl[e.h.st.includes('lis')?'lis':e.h.st[0]]).H,h,0);
  const st=cer?e.h.st:[],LI=cer?Math.max(0,st.indexOf('lis')):0,SI=cer&&st.includes('sil')?st.indexOf('sil'):LI,tl=cer?e.h.tl[st[LI]]:{W:9,H:9},ts=cer?e.h.tl[st[SI]]:tl,p=[],n=[],t=[],c=[],ix=[],
   qd=(V,m,U,k,col,oc,w=0)=>{const q=p.length/3;for(let i=0;i<4;i++){p.push(...V[i]);n.push(m[0]*127,m[1]*127,m[2]*127,0);t.push(U[i][0],U[i][1],k+.5,w);c.push(col[0],col[1],col[2],oc)}ix.push(q,q+1,q+2,q,q+2,q+3)},
   at=(i,l,y)=>[px[i]+nx[i]*l,H[i]+y,pz[i]+nz[i]*l],PA=Math.max(1,Math.round(3/ds)),E=[];for(let i=a;i<b;i+=PA)E.push(i);E.push(b);const u=i=>(i-a)*ds;
@@ -161,17 +165,17 @@ function tunArma(o){const{P:{px,pz,nx,nz,tx,tz,H,N,ds},TU:[a,b,h],grp}=o,D=HOR.d
  const cara=(A,B,C2,D2,m,U,k,col,oc,w)=>{const x=(B[1]-A[1])*(C2[2]-A[2])-(B[2]-A[2])*(C2[1]-A[1]),y=(B[2]-A[2])*(C2[0]-A[0])-(B[0]-A[0])*(C2[2]-A[2]),z=(B[0]-A[0])*(C2[1]-A[1])-(B[1]-A[1])*(C2[0]-A[0]);x*m[0]+y*m[1]+z*m[2]>=0?qd([A,B,C2,D2],m,U,k,col,oc,w):qd([D2,C2,B,A],m,[U[3],U[2],U[1],U[0]],k,col,oc,w)};
  for(let q=0;q+1<E.length;q++){const i=E[q],j=E[q+1];for(const s of[1,-1]){const wi=tunMedio(o,i,s),wj=tunMedio(o,j,s),mi=[-nx[i]*s,0,-nz[i]*s];
    // pared: zócalo oscuro detrás del guardarraíl, paño claro y franja alta más oscura
-   for(const[y0,y1,co]of[[-.3,1.15,[92,91,88]],[1.15,4.4,[186,183,175]],[4.4,h,[124,123,119]]])cara(at(i,s*wi,y0),at(j,s*wj,y0),at(j,s*wj,y1),at(i,s*wi,y1),mi,[[u(i)/tl.W,y0/tl.H],[u(j)/tl.W,y0/tl.H],[u(j)/tl.W,y1/tl.H],[u(i)/tl.W,y1/tl.H]],LI,co,255);
+   for(const[y0,y1,co]of[[-.3,1.15,[104,78,50]],[1.15,4.4,[222,170,108]],[4.4,h,[158,112,64]]]/* bajo lámparas naranjas */)cara(at(i,s*wi,y0),at(j,s*wj,y0),at(j,s*wj,y1),at(i,s*wi,y1),mi,[[u(i)/tl.W,y0/tl.H],[u(j)/tl.W,y0/tl.H],[u(j)/tl.W,y1/tl.H],[u(i)/tl.W,y1/tl.H]],LI,co,255,.3);
    // techo, de la mitad a cada lado, y la losa de afuera
-   cara(at(i,0,h+.12),at(j,0,h+.12),at(j,s*wj,h),at(i,s*wi,h),[0,-1,0],[[u(i)/tl.W,0],[u(j)/tl.W,0],[u(j)/tl.W,wj/tl.H],[u(i)/tl.W,wi/tl.H]],LI,[84,83,80],235);
+   cara(at(i,0,h+.12),at(j,0,h+.12),at(j,s*wj,h),at(i,s*wi,h),[0,-1,0],[[u(i)/tl.W,0],[u(j)/tl.W,0],[u(j)/tl.W,wj/tl.H],[u(i)/tl.W,wi/tl.H]],LI,[70,56,42],235,.2);
    cara(at(i,0,h+.9),at(j,0,h+.9),at(j,s*(wj+.9),h+.9),at(i,s*(wi+.9),h+.9),[0,1,0],[[u(i)/tl.W,0],[u(j)/tl.W,0],[u(j)/tl.W,wj/tl.H],[u(i)/tl.W,wi/tl.H]],LI,[170,166,156],235);
    cara(at(i,s*(wi+.9),-1.2),at(j,s*(wj+.9),-1.2),at(j,s*(wj+.9),h+.9),at(i,s*(wi+.9),h+.9),[-mi[0],0,-mi[2]],[[u(i)/ts.W,-1.2/ts.H],[u(j)/ts.W,-1.2/ts.H],[u(j)/ts.W,(h+.9)/ts.H],[u(i)/ts.W,(h+.9)/ts.H]],SI,[214,211,204],220)}}
  // costillas cada 9 m: marcan la velocidad. Dos filas de luces, una por lado, sobre los bordes del carril
  for(let m=5;m<(b-a)*ds-4;m+=9){const i=Math.min(b-1,a+Math.round(m/ds)),T=[tx[i],0,tz[i]],g=.24;for(const s of[1,-1]){const w=tunMedio(o,i,s),q=(l,y,d)=>{const v=at(i,l,y);v[0]+=T[0]*d;v[2]+=T[2]*d;return v},mi=[-nx[i]*s,0,-nz[i]*s];
-   cara(q(s*(w-.16),1.1,-g),q(s*(w-.16),1.1,g),q(s*(w-.16),h,g),q(s*(w-.16),h,-g),mi,[[0,0],[.05,0],[.05,.5],[0,.5]],LI,[150,147,138],255);for(const d of[-g,g])cara(q(s*w,1.1,d),q(s*(w-.16),1.1,d),q(s*(w-.16),h,d),q(s*w,h,d),[T[0]*Math.sign(d),0,T[2]*Math.sign(d)],[[0,0],[.02,0],[.02,.5],[0,.5]],LI,[122,119,112],235);
-   cara(q(0,h-.06,-g),q(0,h-.06,g),q(s*(w-.1),h-.18,g),q(s*(w-.1),h-.18,-g),[0,-1,0],[[0,0],[.05,0],[.05,.9],[0,.9]],LI,[64,63,60],230)}}
+   cara(q(s*(w-.16),1.1,-g),q(s*(w-.16),1.1,g),q(s*(w-.16),h,g),q(s*(w-.16),h,-g),mi,[[0,0],[.05,0],[.05,.5],[0,.5]],LI,[150,110,68],255,.2);for(const d of[-g,g])cara(q(s*w,1.1,d),q(s*(w-.16),1.1,d),q(s*(w-.16),h,d),q(s*w,h,d),[T[0]*Math.sign(d),0,T[2]*Math.sign(d)],[[0,0],[.02,0],[.02,.5],[0,.5]],LI,[122,89,54],235,.2);
+   cara(q(0,h-.06,-g),q(0,h-.06,g),q(s*(w-.1),h-.18,g),q(s*(w-.1),h-.18,-g),[0,-1,0],[[0,0],[.05,0],[.05,.9],[0,.9]],LI,[56,44,33],230,.2)}}
  for(let m=2;m<(b-a)*ds-2;m+=4.5){const i=Math.min(b-1,a+Math.round(m/ds)),q=(l,y,d)=>{const v=at(i,l,y);v[0]+=tx[i]*d;v[2]+=tz[i]*d;return v};for(const s of[1,-1]){const w=tunMedio(o,i,s)-1.5,y=h-.30;
-   cara(q(s*(w-.17),y,-1.1),q(s*(w-.17),y,1.1),q(s*(w+.17),y+.10,1.1),q(s*(w+.17),y+.10,-1.1),[0,-1,0],[[0,0],[.1,0],[.1,.02],[0,.02]],LI,[255,255,255],255,2)}}
+   cara(q(s*(w-.17),y,-1.1),q(s*(w-.17),y,1.1),q(s*(w+.17),y+.10,1.1),q(s*(w+.17),y+.10,-1.1),[0,-1,0],[[0,0],[.1,0],[.1,.02],[0,.02]],LI,[255,216,150],255,2)}}
  // bocas: dintel, jambas y una moldura clara alrededor del hueco
  for(const[i,g]of[[a,-1],[b,1]]){const T=[tx[i]*g,0,tz[i]*g],w1=tunMedio(o,i,1),w2=-tunMedio(o,i,-1),q=(l,y,d)=>{const v=at(i,l,y);v[0]+=T[0]*d;v[2]+=T[2]*d;return v},pl=(l0,l1,y0,y1,d,co,k,tt)=>cara(q(l0,y0,d),q(l1,y0,d),q(l1,y1,d),q(l0,y1,d),T,[[l0/tt.W,y0/tt.H],[l1/tt.W,y0/tt.H],[l1/tt.W,y1/tt.H],[l0/tt.W,y1/tt.H]],k,co,255);
   pl(w2-3.4,w1+3.4,h,h+2.1,.5,[214,211,204],SI,ts);pl(w1,w1+3.4,-1.2,h,.5,[214,211,204],SI,ts);pl(w2-3.4,w2,-1.2,h,.5,[214,211,204],SI,ts);

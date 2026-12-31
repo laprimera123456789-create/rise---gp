@@ -1,4 +1,7 @@
 'use strict';
+/* texturas en camino: la cortina no se levanta hasta que llegan las que pidió la pista (tope 4,5 s), así nada cambia de aspecto en plena largada */
+const TXP={n:0};{const M=THREE.DefaultLoadingManager,a=M.itemStart,b=M.itemEnd;M.itemStart=u=>{TXP.n++;a(u)};M.itemEnd=u=>{TXP.n--;b(u)}}
+const texLlega=(ms=4500)=>new Promise(r=>{const t0=performance.now(),f=()=>TXP.n<=0||performance.now()-t0>ms?r():setTimeout(f,60);f()});
 /* ================= utilidades ================= */
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 // tipografía: Saira (SIL OFL 1.1) en dos cortes propios: RiseD (títulos, en mayúsculas) y RiseT (textos)
@@ -75,15 +78,15 @@ const TRACKS=[
  {id:'melbourne',pitf:[236,80,150,160,-5],n:'Melbourne',cc:'au',type:'f',env:'lagoP',d:'Alrededor de un lago en un parque de la ciudad. Rápido, con muros cerca y curvas de media velocidad.'},
  {id:'montreal',pitf:[251,80,150,135,-40],ps:-1,n:'Montreal',cc:'ca',type:'f',env:'isla',d:'En una isla del río. Rectas, chicanas y una horquilla: frenos al límite y muros sin margen.'},
  {id:'austin',pitf:[291,80,150,160,-60],ps:-1,n:'Austin',cc:'us',type:'f',env:'texas',dusk:1,d:'Antihorario y al atardecer. Subida brusca a la primera curva y una secuencia rápida copiada de los clásicos.'},
- {id:'monaco',n:'Mónaco',cc:'mc',type:'f',env:'riviera',urb:1,riel:3,tun:[.4562,.5804,6.2],w:11,run:2.5,grav:0,pitf:[150,78,92],lm:[['yate',.62,-1,0],['yate',.95,-1,0]],d:'Entre edificios y el puerto, sin escapatorias. Una sola recta de verdad, el túnel y la horquilla más lenta del año: adelantar es casi imposible.'},
+ {id:'monaco',n:'Mónaco',cc:'mc',type:'f',env:'riviera',urb:1,riel:3,tun:[.4562,.5804,6.2],kerb:1.1,w:11,run:2.5,grav:0,pitf:[150,78,92],lm:[['yate',.62,-1,0],['yate',.95,-1,0]],d:'Entre edificios y el puerto, sin escapatorias. Una sola recta de verdad, el túnel y la horquilla más lenta del año: adelantar es casi imposible.'},
  {id:'suzuka',pitf:[226,80,150,160,5],n:'Suzuka',cc:'jp',type:'f',env:'mie',br:1,run:11,lm:[['rueda',.985,-1,140]],d:'El único ocho del calendario: el trazado pasa por debajo de sí mismo. Las eses del primer sector exigen ritmo y la 130R se toma casi a fondo.'},
  {id:'shanghai',pitf:[161,140,150,160,70],n:'Shanghái',cc:'cn',type:'f',env:'shanghai',lm:[['alas',0,0,0]],d:'La primera curva se cierra sobre sí misma como un caracol y la contrarrecta es de más de un kilómetro, con una horquilla al final.'},
  {id:'miami',pitf:[216,85,150,160,15],n:'Miami',cc:'us',type:'f',env:'miami',lm:[['estadio',0,0,0]],run:9,d:'Alrededor del estadio de fútbol americano, entre palmeras. Rectas largas, un sector lento con muros y mucho calor.'},
  {id:'madrid',pitf:[151,130,150,160,80],n:'Madrid',cc:'es',type:'f',env:'meseta',run:10,d:'Circuito nuevo entre la feria y el barrio de Valdebebas, con una curva peraltada larga y tramos semiurbanos.'},
- {id:'baku',pitf:[130,93,105,160,65],ps:-1,n:'Bakú',cc:'az',type:'f',env:'caspio',urb:1,w:12,run:4,grav:0,lm:[['llamas',0,0,0],['arco',0,0,0]],d:'Callejero junto al Caspio: la recta más larga del año y un paso de siete metros entre las murallas de la ciudad vieja.'},
+ {id:'baku',pitf:[130,93,105,160,65],ps:-1,n:'Bakú',cc:'az',type:'f',env:'caspio',urb:1,kerb:1.2,w:12,run:4,grav:0,lm:[['llamas',0,0,0],['arco',0,0,0]],d:'Callejero junto al Caspio: la recta más larga del año y un paso de siete metros entre las murallas de la ciudad vieja.'},
  {id:'sepang',pitf:[60,310,150,160,240],n:'Sepang',cc:'my',type:'f',env:'selva',d:'Ancho, caluroso y húmedo, rodeado de palmeras. Dos rectas largas unidas por una horquilla y curvas rápidas en subida.'},
- {id:'singapur',pitf:[155,110,150,135,40],ps:-1,n:'Singapur',cc:'sg',type:'f',env:'marina',night:1,urb:1,w:12,run:5,grav:0,lm:[['rueda',.12,1,180],['terraza',0,0,0]],d:'De noche entre rascacielos, junto a la bahía. Diecinueve curvas, muros en todas y un calor que agota al piloto.'},
- {id:'vegas',pitf:[190,43,105,160,5],ps:-1,n:'Las Vegas',cc:'us',type:'f',env:'vegas',night:1,urb:1,run:6,grav:0,lm:[['esfera',0,0,0],['rueda',.5,1,240]],d:'Callejero de noche sobre el bulevar de los casinos. Recta de casi dos kilómetros y frenadas fuertes con el asfalto frío.'},
+ {id:'singapur',pitf:[155,110,150,135,40],ps:-1,n:'Singapur',cc:'sg',type:'f',env:'marina',night:1,urb:1,kerb:1.4,w:12,run:5,grav:0,lm:[['rueda',.12,1,180],['terraza',0,0,0]],d:'De noche entre rascacielos, junto a la bahía. Diecinueve curvas, muros en todas y un calor que agota al piloto.'},
+ {id:'vegas',pitf:[190,43,105,160,5],ps:-1,n:'Las Vegas',cc:'us',type:'f',env:'vegas',night:1,urb:1,kerb:1.3,run:6,grav:0,lm:[['esfera',0,0,0],['rueda',.5,1,240]],d:'Callejero de noche sobre el bulevar de los casinos. Recta de casi dos kilómetros y frenadas fuertes con el asfalto frío.'},
  {id:'lusail',pitf:[246,80,150,160,-15],n:'Lusail',cc:'qa',type:'f',env:'lusail',night:1,d:'En el desierto, bajo los focos. Curvas rápidas enlazadas de media y alta velocidad, pianos altos y mucha carga en el cuello.'},
  {id:'abudhabi',pitf:[116,185,150,160,115],n:'Abu Dabi',cc:'ae',type:'f',env:'yas',night:1,lm:[['hotel',.9,1,0],['yate',.82,1,0]],d:'Cierra el año: empieza al atardecer y termina de noche. Pasa junto a la marina y por debajo del hotel.'},
  {id:'imola',pitf:[436,80,150,160,-205],n:'Imola',cc:'it',type:'f',env:'romana',run:10,lm:[['torre',0,0,0]],d:'Antihorario y a la antigua, junto al río. Subidas y bajadas, chicanas y pianos que hay que saber usar.'},
@@ -158,12 +161,14 @@ const SOLT={baires:[-34.7,102],zandvoort:[52.4,242],spielberg:[47.2,179],mogyoro
 function solDe(T,tod){const q=SOLT[T.id];if(!q||tod===3)return null;const r=Math.PI/180,f=q[0]*r,d=-23.44*r*Math.cos(2*Math.PI*(q[1]+10)/365),sf=Math.sin(f),cf=Math.cos(f),sd=Math.sin(d),cd=Math.cos(d),hr=e=>Math.acos(Math.max(-1,Math.min(1,(Math.sin(e*r)-sf*sd)/(cf*cd))));
  let H=tod===0?-hr(25):tod===2?hr(11.6):22.5*r,s=sf*sd+cf*cd*Math.cos(H);if(tod===1&&s>Math.sin(62*r)){H=hr(62);s=Math.sin(62*r)}
  const A=Math.atan2(-cd*Math.sin(H),sd*cf-cd*sf*Math.cos(H)),e=tod===1?Math.max(38*r,Math.asin(s)):tod===0?25*r:11.6*r;return[Math.sin(A)*Math.cos(e),Math.sin(e),-Math.cos(A)*Math.cos(e)]}
-function envFor(T,tod){const E=envBase(T,tod),s=solDe(T,tod);if(s)E.sun=s;return E}
+function envFor(T,tod){const E=envBase(T,tod),s=solDe(T,tod);if(s)E.sun=s;/* la claridad viene de donde se puso el sol, pero de todo ese lado del cielo: la sombra es corta y muy suave */if(s&&E.crep){const h=Math.hypot(s[0],s[2]),k=.82/h;E.sun=[s[0]*k,.57,s[2]*k]}return E}
 function envBase(T,tod){const E0=ENV[T.env],b=todOf(T);if(tod===b)return Object.assign({},E0,{night:tod===3});
  const D=Object.assign({},E0,b!==1?DAYSKY:{},{dusk:0,night:false});
  if(b===3){D.grass=E0.dg??mulH(E0.grass,2.6)}
  if(tod===1)return D;
  if(tod===0)return Object.assign(D,{top:mixH(D.top,0x7fa8d6,.3),hor:mixH(D.hor,0xf3dcc4,.45),bot:mixH(D.bot,0xc9b49a,.2),sun:[-.75,.42,.5],sunC:0xffdcb4,morn:1,oc:0});
+ // en las pistas con torres de luz, el atardecer es con el sol recién puesto: cielo violeta, luz pareja y todo encendido
+ if(tod===2&&T.night)return Object.assign(D,{top:0x565e86,hor:0x82777f,bot:0x4a4450,grass:mulH(D.grass,.8),sun:[.75,.55,.36],sunC:0xffd8c4,dusk:1,crep:1,oc:0});
  if(tod===2)return Object.assign(D,{top:0x27427a,hor:0xf0a560,bot:mixH(D.bot,0x8a6a4a,.6),sun:[.92,.2,.32],sunC:0xffb26a,dusk:1,oc:0});
  return Object.assign(D,{top:0x04070e,hor:0x181e2a,bot:0x0b0d11,/* noche de pista iluminada: el cielo sale casi negro, con el resplandor de la ciudad abajo */grass:mulH(D.grass,.62),sun:[.3,1,.4],sunC:0xa8bce8,night:true,oc:0})}
 const PAINT=[[0xd41c1c,'Rojo'],[0x1f4fd6,'Azul'],[0xf2c230,'Amarillo'],[0x16935a,'Verde'],[0xf07a1a,'Naranja'],[0x0d7f8c,'Petróleo'],[0xf1f2f4,'Blanco'],[0x2b2e34,'Grafito'],[0x5bb6e8,'Celeste'],[0x8c1c3a,'Bordó']];
@@ -188,24 +193,25 @@ const ESC=[
  {id:'halden',n:'Halden Racing',cc:'gb',tier:1,c1:0x1b2a6b,c2:0x5bb6e8,mot:1,chas:3,brk:2,pay:.8,upg:1,
   pro:'El mejor auto en curva y en frenada. Ideal para circuitos lentos y trabados.',con:'Motor justo en las rectas largas. Paga el 80 % de los premios.'},
  {id:'novara',n:'Novara Racing',cc:'it',tier:2,c1:0xf07a1a,c2:0x16171a,mot:2,chas:1,brk:0,pay:1,upg:.9,
-  pro:'Buen motor, premio completo y mejoras un 10 % más baratas.',con:'Frenos de serie: hay que frenar antes que los de punta.'},
+  pro:'Buen motor y premio completo: el más parejo de los que llaman.',con:'Frenos de serie: hay que frenar antes que los de punta.'},
  {id:'boreal',n:'Boreal GP',cc:'se',tier:2,c1:0x0d7f8c,c2:0xf4f5f7,mot:0,chas:2,brk:1,pay:1.1,upg:1,
   pro:'Auto noble y estable en curva. Paga un 10 % más que el premio base.',con:'El motor más flojo del pelotón medio: en las rectas te pasan.'},
  {id:'altamira',n:'Altamira',cc:'es',tier:3,c1:0x16935a,c2:0xf2c230,mot:1,chas:0,brk:0,pay:1.3,upg:.75,
-  pro:'Paga un 30 % más y las mejoras salen un 25 % más baratas.',con:'Auto de mitad de tabla para atrás: vas a depender de las mejoras.'},
+  pro:'Paga un 30 % más y la mejora de la temporada rinde el doble.',con:'Auto de mitad de tabla para atrás: vas a depender de esa mejora.'},
  {id:'ridgeway',n:'Ridgeway',cc:'us',tier:3,c1:0x2b2e34,c2:0xf07a1a,mot:0,chas:0,brk:1,pay:1.45,upg:.7,
-  pro:'El mejor sueldo: 45 % más de premio y mejoras un 30 % más baratas.',con:'El auto no tiene ninguna ventaja. Vas a largar a remar.'}];
+  pro:'El mejor sueldo: 45 % más de premio, y la mejora de la temporada rinde el doble.',con:'El auto no tiene ninguna ventaja. Vas a largar a remar.'}];
 const ESCI=Object.fromEntries(ESC.map(e=>[e.id,e]));
 const teamOf=ci=>S.car&&S.car.team&&(ci===undefined||S.car.ci===ci)?ESCI[S.car.team]:null;
 function teamStats(st,t){if(!t)return st;return Object.assign({},st,{vmax:st.vmax*(1+.006*t.mot),acc:st.acc*(1+.01*t.mot),pw:st.pw*(1+.045*t.mot),lat:st.lat*(1+.015*t.chas),brk:st.brk*(1+.025*t.brk)})}
 const PTS=[25,18,15,12,10,8,6,4,2,1,0,0,0,0];
 /* dificultad: los niveles altos manejan mejor (curva más rápida, frenada más tarde, menos errores) y la grilla queda más pareja; el auto casi no cambia,
    así en la recta nadie pasa por motor. sk: velocidad en curva; lv: mejoras del auto; cf: cuánto se separan los flojos del mejor; bf: parte del freno
-   que usan; ra/rb: banda elástica (el que va adelante cede / el de atrás aprieta); er: errores; gr: lugar de largada (0 adelante, 1 último) */
-const DIFFS=[{n:'Fácil',sk:-.015,lv:-.3,cf:1,bf:.8,cap:1.01,ra:.14,rb:.04,er:1.1,gr:.25},
- {n:'Intermedio',sk:.03,lv:.2,cf:.8,bf:.87,cap:1.04,ra:.08,rb:.06,er:.85,gr:.45},
- {n:'Difícil',sk:.052,lv:.35,cf:.72,bf:.91,cap:1.06,ra:.04,rb:.08,er:.65,gr:.62},
- {n:'Extremo',sk:.092,lv:.65,cf:.55,bf:.96,cap:1.1,ra:.015,rb:.08,er:.45,gr:1}];
+   que usan; ra/rb: banda elástica (el que va adelante cede / el de atrás aprieta); er: errores; gr: lugar de largada (0 adelante, 1 último);
+   dm: cuánto se rompe el auto del jugador con el mismo golpe */
+const DIFFS=[{n:'Fácil',sk:-.015,lv:-.3,cf:1,bf:.8,cap:1.01,ra:.14,rb:.04,er:1.1,gr:.25,dm:.6},
+ {n:'Intermedio',sk:.03,lv:.2,cf:.8,bf:.87,cap:1.04,ra:.08,rb:.06,er:.85,gr:.45,dm:.8},
+ {n:'Difícil',sk:.052,lv:.35,cf:.72,bf:.91,cap:1.06,ra:.04,rb:.08,er:.65,gr:.62,dm:1},
+ {n:'Extremo',sk:.092,lv:.65,cf:.55,bf:.96,cap:1.1,ra:.015,rb:.08,er:.45,gr:1,dm:1}];
 const DIF=()=>DIFFS[S.set.diff]||DIFFS[0],difGrid=n=>Math.round(DIF().gr*(n-1));
 
 /* ---------- países y pilotos ---------- */
@@ -258,7 +264,7 @@ const HELM=['Franja','Rayo','Anillos','Picos','Mitad','Estrella'];
 
 /* ================= guardado ================= */
 const KEY='risegp.v4';
-const DSET={com:1,wk:0,gbox:0,btn:1,ssens:50,assist:true,steer:0,tsens:50,tinv:false,auto:false,abs:false,line:false,diff:0,dv:1,len:1,cam:0,mirror:false,hand:0,hud:1,unit:0,q:isTouch?2:1,qv:1,lang:'',eng:7,sfx:8,amb:6,mus:5,vib:true,ghost:1,quali:1,pod:1,tl:1,sv:3,fpsv:false,grid:0};
+const DSET={com:1,wk:0,gbox:0,btn:1,ssens:50,assist:true,steer:0,tsens:50,tinv:false,auto:false,abs:false,line:false,diff:0,dv:1,len:1,cam:0,mirror:false,barr:true,hand:0,hud:1,unit:0,q:isTouch?2:1,qv:1,lang:'',eng:7,sfx:8,amb:6,mus:5,vib:true,ghost:1,quali:1,pod:1,tl:1,sv:3,fpsv:false,grid:0};
 const DPIL={fn:'Alex',ln:'Romero',cc:'ar',num:17,hp:0,h1:1,h2:6,h3:2,vis:0,suit:1,made:false};
 // paleta del casco y el buzo: arranca con la de pintura (mismos índices que las partidas guardadas) y suma ocho tonos
 const HPAL=PAINT.concat([[0x101114,'Negro'],[0x14254f,'Azul marino'],[0x5b3cc4,'Violeta'],[0xe2417e,'Rosa'],[0x9ccc2c,'Lima'],[0x1fb5a8,'Turquesa'],[0xc9a13b,'Dorado'],[0xa9adb3,'Plata']]);
@@ -277,7 +283,7 @@ const FORM={sd:.012,nem:1.3,cap:2.4,mis:.025,mk:.35};
 function formOf(cfg,r){const c=S.car;let s;if(cfg&&cfg.mode==='career'&&c)s=hashS('fw'+c.season+'|'+c.round+'|'+c.ci);else if(cfg){if(cfg.fs==null)cfg.fs=Math.floor(rnd()*4294967295);s=cfg.fs}else return 0;
  const g=rng((hashS(r.n)^s)>>>0),z=(g()+g()+g()+g()-2)*1.7320508;return clamp(z,-FORM.cap,FORM.cap)*FORM.sd*(r.nem?FORM.nem:1)}
 // ritmo de un rival en la dificultad elegida (carrera, clasificación y clasificación simulada usan la misma cuenta)
-function aiLvl(r,cfg){const d=DIF();return{sk:clamp(NEM.sk+(r.sk-NEM.sk)*d.cf+formOf(cfg,r)+d.sk,.8,d.cap),lv:clamp(NEM.lv+(r.lv-NEM.lv)*d.cf+d.lv,0,5)}}
+function aiLvl(r,cfg){const d=DIF();return{sk:clamp(NEM.sk+(r.sk-NEM.sk)*d.cf+formOf(cfg,r)+d.sk,.8,d.cap),lv:clamp(NEM.lv+(r.lv-NEM.lv)*d.cf+d.lv+(cfg&&cfg.mode==='career'&&S.car&&S.car.mj?.2:0),0,5)}}
 const DEF={vl:3,tut:0,coins:600,ups:{},color:0,det:0,best:{},bs:{},qs:{cat:0,tr:0,mode:'race',tod:-1,quali:1,pd:1,clima:-1},qups:{},gcat:0,maxCat:0,car:null,set:DSET,pilot:DPIL};
 let S;
 try{let o=JSON.parse(localStorage.getItem(KEY)||'null');
@@ -300,7 +306,7 @@ S.pilot.num=clamp(parseInt(S.pilot.num,10)||17,2,99);S.coins=Math.max(0,+S.coins
 if(!LANGS.some(l=>l[0]===S.set.lang))S.set.lang=LANG;
 
 const pilName=()=>(S.pilot.fn+' '+S.pilot.ln).trim()||'Vos',pilShort=()=>S.pilot.ln||S.pilot.fn||'Vos';
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const save=()=>{S.sn=(S.sn|0)+1;try{SAV.pone(KEY,JSON.stringify(S))}catch(e){}};
 const UPG0=()=>({motor:0,trans:0,tires:0,brakes:0,crew:0});
 const upsOf=ci=>S.ups[CATS[ci].id]||(S.ups[CATS[ci].id]=UPG0());
 // mejoras del Garaje de Carrera rápida (y de las carreras con amigos): aparte de las del modo historia, que solo se instalan entre temporadas
@@ -317,14 +323,14 @@ function catStats(ci,u){const c=CATS[ci],s=c.st;u=u||{motor:0,trans:0,tires:0,br
 const empOf=(st,v)=>Math.min(st.acc+.32*st.df*v*v,st.pw/Math.max(v,.1)),accOf=(st,v,vm=st.vmax)=>Math.max(.03*st.acc,empOf(st,v)-empOf(st,vm)*v*v/(vm*vm));
 // velocidad (m/s) de la marcha g en el corte, y punta real de la categoría, llevadas al auto con sus mejoras
 const gTop=(st,g)=>CATS[st.ci].en.r[g-1]/3.6*st.vmax/CATS[st.ci].st.vmax,vPun=st=>CATS[st.ci].kmh/3.6*st.vmax/CATS[st.ci].st.vmax;
-const latOf=(st,v)=>st.lat+st.df*v*v,brkOf=(st,v)=>st.brk+st.df*.7*v*v;
+const latOf=(st,v)=>st.lat+st.df*v*v,brkOf=(st,v)=>st.brk+(st.dfb===undefined?st.df:st.dfb)*.7*v*v;
 // los mecánicos salen la mitad (y un cuarto donde solo cambian la nariz): rinden menos por carrera que una mejora del auto
 const costOf=(ci,l,k)=>Math.round(COST[l]*CATS[ci].mult*(teamOf(ci)?.upg??1)*(k==='crew'?CATS[ci].pit?.5:.25:1)/10)*10;
 
 /* ================= three: base ================= */
 const C=h=>new THREE.Color(h).convertSRGBToLinear();
 const V=(x,y,z)=>new THREE.Vector3(x,y,z),UP=V(0,1,0);
-const R=new THREE.WebGLRenderer({canvas:$('#gl'),antialias:true,powerPreference:'high-performance'});if(window.errGL)errGL(R.domElement);
+const R=new THREE.WebGLRenderer({canvas:$('#gl'),antialias:true,alpha:true,powerPreference:'high-performance'});R.setClearAlpha(1);/* el alfa del lienzo guarda distancias: vacío = lejos */if(window.errGL)errGL(R.domElement);
 // GL2: false en teléfonos viejos sin WebGL 2 o con WebGL 2 desactivado. Ahí los sombreadores se traducen al idioma anterior, no hay texturas por capas (el entorno cercano queda como en Baja) y Ultra pasa a Alta
 const GL2=R.capabilities.isWebGL2;
 if(!GL2){const g=R.getContext(),s0=g.shaderSource,dv=g.getExtension('OES_standard_derivatives'),lo=g.getExtension('EXT_shader_texture_lod');
@@ -348,7 +354,7 @@ R.domElement.addEventListener('webglcontextrestored',()=>{GLLOST=false;try{if(ty
  try{if(typeof STU!=='undefined'&&STU.sc&&typeof stuEnvMap==='function'){STU.env=stuEnvMap();STU.sc.environment=STU.env.texture}}catch(e){}
  try{if(typeof hgVuelve==='function')hgVuelve()}catch(e){}
  // la pista se rearma entera: es lo único que garantiza materiales sanos en todos los navegadores
- try{if(typeof trk!=='undefined'&&trk&&!SIM){const vis=trk.lineMesh?trk.lineMesh.visible:false;buildTrack(trk.ti,trk.tod);if(player){paintLine(player.st);trk.lineMesh.visible=vis}for(const k in FOOT)if(FOOT[k]._ao)FOOT[k]._ao=0;if(player)smbPone(player.m)}}catch(e){console.warn('gl restore',e)}},false);
+ try{if(typeof trk!=='undefined'&&trk&&!SIM){const vis=trk.lineMesh?trk.lineMesh.visible:false;buildTrack(trk.ti,trk.tod);if(player){paintLine(player.st);trk.lineMesh.visible=vis}for(const k in FOOT)if(FOOT[k]._ao)FOOT[k]._ao=FOOT[k]._var=0;if(player)smbPone(player.m)}}catch(e){console.warn('gl restore',e)}},false);
 R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.08;
 R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
 // sombras del sol: dejan pasar un 25 % de la luz directa. Con solo el cielo de relleno quedaban casi negras en el piso; en un día
@@ -362,6 +368,26 @@ if(SHC.shadowmap_pars_fragment.includes(SHF))SHC.shadowmap_pars_fragment=SHC.sha
 const SOM={v:new THREE.Vector4(0,0,1,1),h:new THREE.Vector4(0,0,0,0),t:new THREE.DataTexture(new Uint8Array([0,255,0,0]),1,1,THREE.RGBAFormat)};
 for(const k of['v','h','t'])SOM[k].clone=function(){return this};SOM.t.magFilter=SOM.t.minFilter=THREE.LinearFilter;SOM.t.generateMipmaps=false;SOM.t.needsUpdate=true;
 for(const k of['lambert','phong','toon','standard','physical','shadow'])Object.assign(THREE.ShaderLib[k].uniforms,{uSom:{value:SOM.t},uSomB:{value:SOM.v},uSomH:{value:SOM.h}});
+/* cuánto más alumbra el cielo que su foto (la foto viene ya revelada: un cielo cubierto y uno azul salen igual de claros, pero el cubierto es el que da toda la luz). Lo leen todos los materiales físicos */
+const AMBK=new THREE.Vector2(1,1);AMBK.clone=function(){return this};for(const k of['standard','physical'])THREE.ShaderLib[k].uniforms.uAmK={value:AMBK};
+SHC.envmap_physical_pars_fragment=SHC.envmap_physical_pars_fragment.replace('#if defined( USE_ENVMAP )','#if defined( USE_ENVMAP )\nuniform vec2 uAmK;').replace('return PI * envMapColor.rgb * envMapIntensity;','return PI * envMapColor.rgb * envMapIntensity * uAmK.x;').replace('return envMapColor.rgb * envMapIntensity;','return envMapColor.rgb * envMapIntensity * uAmK.y;');
+/* Reflejo del entorno. La biblioteca lee ocho puntos por consulta y los descomprime uno por uno: veinte lecturas en cada punto de la pintura, y el auto propio se llevaba casi la mitad
+   del cuadro. Acá el mapa se guarda sin comprimir y lo mezcla la placa: dos lecturas por consulta y la misma imagen */
+const ENVH=GL2&&!!(R.extensions.get('EXT_color_buffer_float')||R.extensions.get('EXT_color_buffer_half_float'));
+if(ENVH){const P=THREE.PMREMGenerator.prototype,f0=P.fromScene;let es=null,cm,mt;
+ P.fromScene=function(...a){const r=f0.apply(this,a);if(!es){mt=new THREE.ShaderMaterial({uniforms:{t:{value:null}},depthTest:false,depthWrite:false,toneMapped:false,blending:THREE.NoBlending,vertexShader:'void main(){gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'uniform sampler2D t;void main(){vec4 c=texelFetch(t,ivec2(gl_FragCoord.xy),0);gl_FragColor=vec4(min(c.rgb*exp2(c.a*255.-128.),vec3(6e4)),1.);}'});const q=new THREE.Mesh(new THREE.PlaneGeometry(2,2),mt);q.frustumCulled=false;es=new THREE.Scene();es.add(q);cm=new THREE.Camera()}
+  const h=new THREE.WebGLRenderTarget(r.width,r.height,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat,type:THREE.HalfFloatType,generateMipmaps:false,depthBuffer:false,stencilBuffer:false}),p=R.getRenderTarget();h.texture.mapping=r.texture.mapping;
+  mt.uniforms.t.value=r.texture;R.setRenderTarget(h);R.render(es,cm);R.setRenderTarget(p);mt.uniforms.t.value=null;r.dispose();return h};
+ const c=SHC.cube_uv_reflection_fragment,k=c.indexOf('vec4 textureCubeUV(');/* lo de antes queda: lo usa el generador del mapa */
+ if(k>0)SHC.cube_uv_reflection_fragment=c.slice(0,k)+`vec3 cuvD(vec3 d){vec3 a=abs(d);
+  if(a.x>a.z&&a.x>a.y)return vec3(.5*(vec2(d.x>0.?d.z:-d.z,d.y)/a.x+1.),d.x>0.?0.:3.);
+  if(a.z>=a.x&&a.z>a.y)return vec3(.5*(vec2(d.z>0.?-d.x:d.x,d.y)/a.z+1.),d.z>0.?2.:5.);
+  return vec3(.5*(vec2(-d.x,d.y>0.?-d.z:d.z)/a.y+1.),d.y>0.?1.:4.);}
+ vec3 cuvL(sampler2D t,vec3 q,float mi){float fi=max(cubeUV_minMipLevel-mi,0.);mi=max(mi,cubeUV_minMipLevel);float fs=exp2(mi),ab=step(2.5,q.z);
+  vec2 uv=q.xy*(fs-1.)+.5+vec2((q.z-3.*ab)*fs,ab*fs);uv.y+=step(mi,cubeUV_maxMipLevel-.5)*2.*cubeUV_maxTileSize+fi*2.*cubeUV_minTileSize;uv.x+=3.*max(0.,cubeUV_maxTileSize-2.*fs);return texture2D(t,uv/(3.*cubeUV_maxTileSize)).rgb;}
+ vec4 textureCubeUV(sampler2D envMap,vec3 sampleDir,float roughness){float mip=clamp(roughnessToMip(roughness),m0,cubeUV_maxMipLevel),f=fract(mip),mi=floor(mip);vec3 q=cuvD(sampleDir),a=cuvL(envMap,q,mi);
+  return vec4(f<.004?a:mix(a,cuvL(envMap,q,mi+1.),f),1.);}
+#endif`}
 SHC.shadowmap_pars_vertex+='\nvarying vec3 vSomW;\n';
 SHC.shadowmap_vertex+=`
 #if defined( USE_ENVMAP ) || defined( DISTANCE ) || defined ( USE_SHADOWMAP )
@@ -380,7 +406,7 @@ void somIni(){if(uSomH.w<.5)return;vec4 t=texture2D(uSom,(vSomW.xz-uSomB.xy)*uSo
 float somSolo(){return 1.-somK*(1.-somL);}
 `+SHC.shadowmap_pars_fragment;
 SHC.clipping_planes_fragment='#ifdef SOMF\n somIni();\n#endif\n'+SHC.clipping_planes_fragment;
-SHC.aomap_fragment='#ifdef SOMF\n reflectedLight.indirectDiffuse=reflectedLight.indirectDiffuse*somA+diffuseColor.rgb*vec3(1.,.92,.75)*(somU*somG*2.1);reflectedLight.indirectSpecular*=somA;\n#endif\n'+SHC.aomap_fragment;
+SHC.aomap_fragment='#ifdef SOMF\n reflectedLight.indirectDiffuse=reflectedLight.indirectDiffuse*somA+diffuseColor.rgb*vec3(1.30,.82,.36)*(somU*somG*2.1);reflectedLight.indirectSpecular*=somA;\n#endif\n'+SHC.aomap_fragment;
 {const c=(k,a,b)=>{if(!SHC[k].includes(a))console.warn('sombra fija: '+k);SHC[k]=SHC[k].split(a).join(b)};
  c('shadowmask_pars_fragment','directionalLight.shadowRadius, vDirectionalShadowCoord[ i ] ) : 1.0;','directionalLight.shadowRadius, vDirectionalShadowCoord[ i ] ) : somSolo();');
  c('shadowmask_pars_fragment','\treturn shadow;','\t#if !defined( USE_SHADOWMAP ) || NUM_DIR_LIGHT_SHADOWS == 0\n\tshadow=somSolo();\n\t#endif\n\treturn shadow;');
@@ -394,7 +420,7 @@ scene.add(hemi,sun,sun.target);
 const SUND=new THREE.Vector3(),_LX=new THREE.Vector3(),_LY=new THREE.Vector3(),SUNP={value:0};
 function sunPon(x,y,z){SUND.set(x,y,z).normalize();_LX.crossVectors(UP,SUND).normalize();_LY.crossVectors(SUND,_LX)}sunPon(.42,1,.28);
 let PR=1;
-function applyQuality(){const q=S.set.q;PR=Math.min(devicePixelRatio||1,[2,1.75,1.5,1][q]);R.setPixelRatio(PR*(typeof dynS!=='undefined'?dynS:1));const on=q<3;R.shadowMap.enabled=on;sun.castShadow=on;smbTam(q);if(typeof FOOT!=='undefined'&&!SMB.ok)for(const k in FOOT)FOOT[k].opacity=on?.8:1;scene.traverse(o=>{if(o.material)[].concat(o.material).forEach(m=>m.needsUpdate=true)});resize()}
+function applyQuality(){const q=S.set.q;PR=Math.min(devicePixelRatio||1,[1.75,1.75,1.5,1][q]/* Ultra dibuja los mismos puntos que Alta y después afila (tope.js) */);R.setPixelRatio(PR*(typeof dynS!=='undefined'?dynS:1));const on=q<3;R.shadowMap.enabled=on;sun.castShadow=on;smbTam(q);if(typeof FOOT!=='undefined'&&!SMB.ok)for(const k in FOOT)FOOT[k].opacity=on?.8:1;scene.traverse(o=>{if(o.material)[].concat(o.material).forEach(m=>m.needsUpdate=true)});resize()}
 function resize(){layoutVP();if(window.fitQSide)requestAnimationFrame(fitQSide);const w=vpW,h=vpH;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(window.fxResize)fxResize();if(window.stuResize)stuResize();if(window.fxEnsure)fxEnsure();if(window.applyHud)applyHud()}
 addEventListener('resize',resize);addEventListener('orientationchange',()=>{resize();setTimeout(resize,250);setTimeout(resize,700)});
 
@@ -461,6 +487,10 @@ const texCrowd=ctex(1024,512,(g,w,h)=>{const r=rng(911),pick=a=>a[(r()*a.length)
   for(let i=0;i<n;i++)if(r()>vac)persona((i+.5)*P+(r()-.5)*7,y0);
   const s=g.createLinearGradient(0,y0+54,0,y0+128);s.addColorStop(0,'rgba(12,14,19,0)');s.addColorStop(1,'rgba(12,14,19,.66)');g.fillStyle=s;g.fillRect(0,y0+54,w,74);g.restore()}},false);
 texCrowd.wrapS=THREE.RepeatWrapping;
+// gente de las tribunas: 8 filas de 20,48 × 1,28 m con personas de verdad, sentadas y con sus sombras (tex/publico.jpg, hecha en Blender con los personajes libres de
+// Rocketbox: tools/gente). 0 a 4 llenas, 5 llena con ropa del Golfo, 6 con claros y 7 a medias. Hasta que baja se ve la dibujada, con el mismo reparto
+const texPub=new THREE.Texture();{const q=document.createElement('canvas'),g=q.getContext('2d');q.width=1024;q.height=512;[0,1,0,1,0,1,2,3].forEach((f,i)=>{for(const x of[0,512])g.drawImage(texCrowd.image,0,f*128,1024,128,x,i*64,512,64)});
+ Object.assign(texPub,{image:q,wrapS:THREE.RepeatWrapping,encoding:texCrowd.encoding,anisotropy:texCrowd.anisotropy,needsUpdate:true});new THREE.ImageLoader().load('tex/publico.jpg',im=>{texPub.image=im;texPub.needsUpdate=true})}
 // revés y costados de las tribunas, 12 × 12 m: abajo, los pasos abiertos entre columnas; arriba, el cerramiento de chapa con juntas, una banda de persianas y manchas de lluvia
 const texDorso=ctex(512,512,(g,w,h)=>{const r=rng(77),M=w/12,Y=v=>h-v*M,R4=(x,v0,v1,a,c)=>{g.fillStyle=c;g.fillRect(x*M,Y(v1),a*M,(v1-v0)*M)};
  R4(0,0,12,12,'#b7bbbf');for(let x=0;x<12;x+=.3){R4(x,3.6,12,.05,'rgba(52,58,66,.13)');R4(x+.08,3.6,12,.05,'rgba(255,255,255,.16)')}
@@ -500,8 +530,12 @@ const banTex=()=>ctex(1024,96,(g,w,h)=>{g.fillStyle='#16181c';g.fillRect(0,0,w,h
    Ultra: color, relieve y rugosidad sobre material físico. Media y Alta: solo la foto de color sobre Lambert. Baja: lo de siempre.
    El suelo se mapea en coordenadas de mundo (sin costuras entre cintas) y una variación de gran escala rompe la repetición.
    Se bajan cuando la pista las pide; si fallan, el material queda con su color liso. */
+/* niebla: con fogNear negativo pasa a ser la de la atmósfera de verdad (exponencial): arranca a -fogNear metros y cada fogFar metros deja pasar el 37 % */
+const NIEF='(fogNear<0.?1.-exp(-max(0.,fogDepth+fogNear)/fogFar):smoothstep(fogNear,fogFar,fogDepth))';
+THREE.ShaderChunk.fog_fragment=THREE.ShaderChunk.fog_fragment.replace('smoothstep( fogNear, fogFar, fogDepth )',NIEF)
+ .replace('gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );','#ifdef LUZLEJ\n fogFactor*=.42;/* lo que da luz propia se ve a través de la bruma mucho más que lo iluminado */\n#endif\n gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );');
 const PBR={t:{},cb:{},mats:[]};
-const PBRDEF={asph:{c:'asph_c',n:'asph_n',r:'asph_r',s:1/3.4,ns:1.1},grass:{c:'grass_c',n:'grass_n',s:1/2.4,ns:.7},grav:{c:'grav_c',n:'grav_n',s:1/1.3,ns:.9},conc:{c:'conc_c',n:'conc_n',ns:.8,uv:1}};
+const PBRDEF={asph:{c:'asph_c',n:'asph_n',r:'asph_r',s:1/3.4,ns:1.1},grass:{c:'grass_c',s:.625},grav:{c:'grav_c',n:'grav_n',s:1/2.25,ns:.9},conc:{c:'conc_c',n:'conc_n',ns:.8,uv:1}};
 const texMacro=ctex(128,128,(g,w,h)=>{g.fillStyle='#808080';g.fillRect(0,0,w,h);const r=rng(77);for(let i=0;i<260;i++){const x=r()*w,y=r()*h,s=6+r()*26,v=r()<.5?0:255,gr=g.createRadialGradient(x,y,0,x,y,s);gr.addColorStop(0,`rgba(${v},${v},${v},${.22+r()*.3})`);gr.addColorStop(1,`rgba(${v},${v},${v},0)`);for(const ox of[-w,0,w])for(const oy of[-h,0,h]){g.save();g.translate(ox,oy);g.fillStyle=gr;g.fillRect(x-s,y-s,2*s,2*s);g.restore()}}},true,false);
 const pbrOn=()=>S.set.q===0;
 // clave de lo que la pista toma de la calidad al construirse: si cambia, se rehace (también en plena carrera)
@@ -513,9 +547,9 @@ function pbrNeed(fs,cb){let n=fs.length;fs.forEach(f=>pbrTex(f,()=>{if(--n===0)c
 const pbrFal=()=>{const o=[];if(S.set.q<3)for(const k in PBRDEF){const D=PBRDEF[k];for(const f of pbrOn()?[D.c,D.n,D.r]:[D.c])if(f&&!PBR.t[f])o.push(f)}return o},pbrPide=()=>new Promise(r=>{const f=pbrFal();f.length?pbrNeed(f,r):r()});
 function pbrApply(m){const D=PBRDEF[m.userData.pk],tc=PBR.t[D.c];if(!tc)return;m.map=tc;if(D.uv)tc.repeat.set(1,1);
  if(!m.userData.lam){m.normalMap=PBR.t[D.n]||null;m.normalScale.set(D.ns,-D.ns);if(D.r&&PBR.t[D.r])m.roughnessMap=PBR.t[D.r]}m.needsUpdate=true}
-function wsPatch(m,D){if(D.uv)return;m.onBeforeCompile=sh=>{sh.uniforms.uWS={value:D.s};sh.uniforms.uMac={value:texMacro};
-  sh.vertexShader=sh.vertexShader.replace('void main() {','uniform float uWS;varying vec2 vWXZ;\nvoid main() {').replace('#include <uv_vertex>','#include <uv_vertex>\n vWXZ=(modelMatrix*vec4(position,1.)).xz;\n #ifdef USE_UV\n vUv=vWXZ*uWS;\n #endif');
-  sh.fragmentShader=sh.fragmentShader.replace('void main() {','uniform sampler2D uMac;varying vec2 vWXZ;\nvoid main() {').replace('#include <map_fragment>','#include <map_fragment>\n {float mv=texture2D(uMac,vWXZ*.013).r*.6+texture2D(uMac,vWXZ*.0037+.31).r*.4;diffuseColor.rgb*=clamp(1.+(mv-.5)*1.5,.62,1.35);}')}}
+function wsPatch(m,D){if(D.uv)return;const pas=D===PBRDEF.grass;/* aL: metros al costado del eje de la pista; el terreno de lejos no lo trae y vale 0 */m.onBeforeCompile=sh=>{sh.uniforms.uWS={value:D.s};sh.uniforms.uMac={value:texMacro};if(pas)sh.uniforms.uMvP=MATU.pa;
+  sh.vertexShader=sh.vertexShader.replace('void main() {','uniform float uWS;varying vec2 vWXZ;'+(pas?'attribute vec2 aL;varying vec2 vAL;':'')+'\nvoid main() {').replace('#include <uv_vertex>','#include <uv_vertex>\n vWXZ=(modelMatrix*vec4(position,1.)).xz;'+(pas?'vAL=aL;':'')+'\n #ifdef USE_UV\n vUv=vWXZ*uWS;\n #endif');
+  sh.fragmentShader=sh.fragmentShader.replace('void main() {','uniform sampler2D uMac;varying vec2 vWXZ;\n'+(pas?PASTF+'varying vec2 vAL;':'')+'void main() {').replace('#include <map_fragment>',pas?'#include <map_fragment>\n #ifdef USE_MAP\n {vec3 u3=vec3(.3333);float pm=.4916,p2=dot(mapTexelToLinear(texture2D(map,mat2(.7986,-.6018,.6018,.7986)*vUv*.31+.37)).rgb,u3)/pm;diffuseColor.rgb=pasto(diffuse*pm,dot(texelColor.rgb,u3)/pm,p2,vWXZ,1./gl_FragCoord.w)*corte(vAL.x,1./gl_FragCoord.w);}\n #endif':'#include <map_fragment>\n {float mv=texture2D(uMac,vWXZ*.013).r*.6+texture2D(uMac,vWXZ*.0037+.31).r*.4;diffuseColor.rgb*=clamp(1.+(mv-.5)*1.5,.62,1.35);}')}}
 // Ultra: foto de color, relieve y rugosidad sobre material físico
 function pbrMat(k,col,o={}){const D=PBRDEF[k],m=new THREE.MeshStandardMaterial(Object.assign({color:C(col),roughness:.9,metalness:0},o));m.userData.pk=k;wsPatch(m,D);
  PBR.mats.push(m);pbrNeed([D.c,D.n,D.r].filter(Boolean),()=>pbrApply(m));return m}
@@ -546,7 +580,11 @@ function nlPatch(m){if(!m||m.userData.nl)return m;m.userData.nl=1;const prev=m.o
   s.vertexShader=s.vertexShader.replace('void main() {','varying vec2 vNL;\nvoid main() {').replace('#include <begin_vertex>','#include <begin_vertex>\n #ifdef USE_INSTANCING\n vNL=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xz;\n #else\n vNL=(modelMatrix*vec4(transformed,1.)).xz;\n #endif');
   s.fragmentShader=s.fragmentShader.replace('void main() {','uniform sampler2D uNL;uniform vec4 uNLb;uniform float uNLo;varying vec2 vNL;\nvoid main() {').replace('#include <fog_fragment>','if(uNLo>.5){float l=texture2D(uNL,(vNL-uNLb.xy)*uNLb.zw).r;gl_FragColor.rgb*=mix(.06,1.,smoothstep(.02,.8,l));}\n#include <fog_fragment>')};
  const pk=prev?prev.toString():'';m.customProgramCacheKey=()=>'nl|'+pk;m.needsUpdate=true;return m}
-const texFlood=ctex(64,64,g=>{const r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.12,'rgba(255,250,240,.85)');r.addColorStop(.35,'rgba(235,240,255,.22)');r.addColorStop(1,'rgba(220,230,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64)});
+const texFlood=ctex(128,128,g=>{const r=g.createRadialGradient(64,64,0,64,64,64),W=a=>`rgba(255,250,241,${a})`;for(const[p,a]of[[0,1],[.05,.86],[.10,.44],[.17,.20],[.30,.085],[.50,.035],[.75,.010],[1,0]])r.addColorStop(p,W(a));g.fillStyle=r;g.fillRect(0,0,128,128);
+ // el destello fino que deja la lente alrededor de un foco: seis puntas
+ g.globalCompositeOperation='lighter';for(let i=0;i<3;i++){g.save();g.translate(64,64);g.rotate(.3+i*Math.PI/3);for(const s of[1,-1]){const l=g.createLinearGradient(0,0,62*s,0);for(const[p,a]of[[0,.62],[.25,.3],[.6,.09],[1,0]])l.addColorStop(p,W(a));g.fillStyle=l;g.beginPath();g.moveTo(0,-1.5);g.lineTo(62*s,-.25);g.lineTo(62*s,.25);g.lineTo(0,1.5);g.fill()}g.restore()}}),
+ // frente de los proyectores: reflectores LED separados sobre la carcasa oscura, no un panel blanco parejo
+ texLed=ctex(256,128,(g,w,h)=>{g.fillStyle='#0b0d10';g.fillRect(0,0,w,h);for(let y=0;y<4;y++)for(let x=0;x<8;x++){const a=x*32+3,b=y*32+3,c=g.createRadialGradient(a+13,b+13,1,a+13,b+13,17);c.addColorStop(0,'#ffffff');c.addColorStop(.45,'#fffaf0');c.addColorStop(.8,'#ffe2b8');c.addColorStop(1,'#b98f5c');g.fillStyle=c;g.beginPath();g.roundRect?g.roundRect(a,b,26,26,6):g.rect(a,b,26,26);g.fill()}});
 
 /* Media, Alta y Ultra: árboles como impostores (tres planos cruzados) con un atlas renderizado en Blender a partir de árboles
    procedurales de miles de hojas. Baja usa los árboles geométricos simples. [u0,u1,v0,v1,ancho,alto en m] */
@@ -554,7 +592,7 @@ const TREEA={"broad":[0.0,0.166,0.0,0.6074,5.456,6.63],"pine":[0.1667,0.3333,0.0
 let treeTex=null,treeImpM=null,treeImpD=null;
 function treeMats(){if(treeImpM)return[treeImpM,treeImpD];treeTex=new THREE.TextureLoader().load('tex/trees.webp',()=>{treeImpM.visible=true},undefined,()=>{treeImpM.map=null;treeImpM.alphaTest=0;treeImpM.color.set(0x3d6b35);treeImpM.visible=true;treeImpM.needsUpdate=true});
  treeTex.encoding=THREE.sRGBEncoding;treeTex.anisotropy=4;
- treeImpM=new THREE.MeshLambertMaterial({map:treeTex,alphaTest:.42,side:THREE.DoubleSide,color:new THREE.Color(1.2,1.2,1.2)});treeImpM.alphaToCoverage=true;treeImpM.visible=false;treeImpM.userData.moj=.32;/* con lluvia se oscurecen */treeImpM.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace(/\( gl_FrontFacing \) \?/g,'true ?')};
+ treeImpM=new THREE.MeshLambertMaterial({map:treeTex,alphaTest:.42,side:THREE.DoubleSide,color:new THREE.Color(1.2,1.2,1.2)});treeImpM.alphaToCoverage=true;treeImpM.visible=false;treeImpM.userData.moj=.32;/* con lluvia se oscurecen */treeImpM.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace(/\( gl_FrontFacing \) \?/g,'true ?')};verdePatch(treeImpM);
  treeImpD=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map:treeTex,alphaTest:.42});return[treeImpM,treeImpD]}
 function treeImpGeo(k){return G('imp_'+k,()=>{const[u0,u1,v0,v1,w,h]=TREEA[k],pos=[],uv=[],nrm=[],idx=[];
  for(let p=0;p<3;p++){const a=p*Math.PI/3,cx=Math.cos(a)*w/2,cz=Math.sin(a)*w/2,b=pos.length/3;
@@ -573,9 +611,9 @@ function paintSky(E){const p=skyGeo.attributes.position,col=new Float32Array(p.c
 
 /* cielos fotográficos (Poly Haven, CC0): solo el hemisferio de arriba, de -8,4° a 90°. u y el: dónde está el sol en la foto;
    hor: color medio del horizonte (la niebla toma ese color para que el fondo empalme con el cielo). De noche, el degradé de siempre */
-const SKYS={nubes:{u:.5983,el:52.4,hor:0x999eac},claro:{u:.5998,el:50,hor:0xbdc4cc},nublado:{u:.5867,el:22.5,hor:0x7b7e86},tarde:{u:.5998,el:6.2,hor:0xbeb2a3},manana:{u:.6016,el:19.8,hor:0xb9b9b7}};
+const SKYS={nubes:{u:.5983,el:52.4,hor:0x999eac},claro:{u:.5998,el:50,hor:0xbdc4cc},nublado:{u:.5867,el:22.5,hor:0xb2b4b8},tarde:{u:.5998,el:6.2,hor:0xbeb2a3},manana:{u:.6016,el:19.8,hor:0xb9b9b7},/* sol ya puesto */crep:{u:.6,el:9,hor:0x82777f},/* nubes sobre una ciudad iluminada */noche:{u:.6,el:42,hor:0x202431}};
 const SKYE=-8.4,SKY={k:null,t:{},a:0},SUNV=new THREE.Vector3().copy(SUND);
-const skyKey=E=>E.night?null:E.dusk?'tarde':E.morn?'manana':E.oc?'nublado':E.dry?'claro':'nubes';
+const skyKey=E=>E.night?'noche':E.crep?'crep':E.dusk?'tarde':E.morn?'manana':E.oc?'nublado':E.dry?'claro':'nubes';
 const skyUV=(g,r)=>{const p=g.attributes.position,uv=g.attributes.uv;for(let i=0;i<p.count;i++){const el=Math.asin(Math.max(-1,Math.min(1,p.getY(i)/r)))*57.29578;uv.setY(i,Math.max(0,Math.min(1,(el-SKYE)/(90-SKYE))))}return g};
 const skyGeoP=skyUV(new THREE.SphereGeometry(1100,64,32),1100);
 const skyMatV=sky.material,skyMatP=alFondo(new THREE.MeshBasicMaterial({side:THREE.BackSide,fog:false,depthWrite:false,toneMapped:false}));
@@ -612,18 +650,20 @@ function buildEnv(E,night){const k=!night&&SKY.k,tex=k&&SKY.t[k]&&SKY.t[k].tex;i
  else{pl(0,45,0,40,14,1.4);pl(-30,22,24,18,6,.9)}
  const pm=new THREE.PMREMGenerator(R);const rt=pm.fromScene(es,.02);pm.dispose();g.dispose();es.traverse(o=>{if(o.material)o.material.dispose();if(o.geometry)o.geometry.dispose()});
  if(envRT)envRT.dispose();envRT=rt;scene.environment=rt.texture}
-function buildEnvPhoto(E,tex){const es=new THREE.Scene(),gs=[],ms=[],L=h=>new THREE.Color(h).convertSRGBToLinear();
+let ENVA=null;
+// xt: lo que se suma alrededor (el box, edificio.js); en ese caso devuelve el entorno sin ponerlo en la escena
+function buildEnvPhoto(E,tex,xt){const es=new THREE.Scene(),gs=[],ms=[],L=h=>new THREE.Color(h).convertSRGBToLinear();
  const add=(g,m,f)=>{const o=new THREE.Mesh(g,m);gs.push(g);ms.push(m);if(f)f(o);es.add(o);return o};
- add(skyUV(new THREE.SphereGeometry(50,48,24),50),new THREE.MeshBasicMaterial({map:tex,side:THREE.BackSide}),o=>o.rotation.y=SKY.a);
+ add(skyUV(new THREE.SphereGeometry(50,48,24),50),new THREE.MeshBasicMaterial({map:tex,side:THREE.BackSide,/* anochecer: la cámara equilibra el blanco con la luz de la pista; sin esto el asfalto sale azul */color:E.crep?new THREE.Color(1.439,1.198,1.117):0xffffff}),o=>o.rotation.y=SKY.a);
  // piso: asfalto cerca, pasto más lejos (opacos: el generador guarda el brillo en el canal alfa y la transparencia lo rompe).
  // Pasto con poca saturación y franja de horizonte neutra: con el verde pleno, las partes negras de los autos se veían verdosas
  const g0=L(E.grass).multiplyScalar(.42),gl=g0.r*.2126+g0.g*.7152+g0.b*.0722,gr=new THREE.Color(gl,gl,gl).lerp(g0,.35).multiplyScalar(.85),as=L(0x47484b).multiplyScalar(.85);
  add(new THREE.CircleGeometry(49,48),new THREE.MeshBasicMaterial({color:gr}),o=>{o.rotation.x=-Math.PI/2;o.position.y=-1.4});
  add(new THREE.CircleGeometry(30,48),new THREE.MeshBasicMaterial({color:as}),o=>{o.rotation.x=-Math.PI/2;o.position.y=-1.39});
  const bc=L(0x2d302c);
- add(new THREE.CylinderGeometry(46,46,4.4,64,1,true),new THREE.MeshBasicMaterial({color:bc,map:envBandTex(),alphaTest:.5,side:THREE.BackSide}),o=>o.position.y=.8);
+ add(new THREE.CylinderGeometry(46,46,4.4,64,1,true),new THREE.MeshBasicMaterial({color:bc,map:envBandTex(),alphaTest:.5,side:THREE.BackSide}),o=>o.position.y=.8);if(xt)xt(add);
  const pm=new THREE.PMREMGenerator(R);const rt=pm.fromScene(es,0);pm.dispose();gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());
- if(envRT)envRT.dispose();envRT=rt;scene.environment=rt.texture}
+ if(xt)return rt;ENVA=[E,tex];if(envRT)envRT.dispose();envRT=rt;scene.environment=rt.texture}
 /* autos: la luz ambiente la pone la luz hemisférica; del mapa de entorno se toma solo una parte de la difusa (los reflejos van
    completos). Sin esto el auto recibía relleno doble y quedaba sobreexpuesto al lado de la pista. En el estudio va entera (1) */
 /* pintura (userData.paint): los colores de equipo están pensados para pantalla, no como reflectancia real. Usados tal cual, al sol
@@ -640,12 +680,12 @@ const IBLCP=IBLC+`
 #if defined( RE_IndirectSpecular )
 radiance *= uPe;
 #ifdef SOMF
-float tuL=0.;if(somU>.01){tuL=somU*tunLuz(vSomW,inverseTransformDirection(reflect(-geometry.viewDir,geometry.normal),viewMatrix));radiance=mix(radiance,vec3(.085,.08,.07),somU*.85)+vec3(1.,.93,.78)*tuL*1.3;}
+float tuL=0.;if(somU>.01){tuL=somU*tunLuz(vSomW,inverseTransformDirection(reflect(-geometry.viewDir,geometry.normal),viewMatrix));radiance=mix(radiance,vec3(.110,.074,.036),somU*.85)+vec3(1.18,.86,.46)*tuL*1.3;}
 #endif
 #ifdef CLEARCOAT
 clearcoatRadiance *= uPe;
 #ifdef SOMF
-if(somU>.01)clearcoatRadiance=mix(clearcoatRadiance,vec3(.085,.08,.07),somU*.85)+vec3(1.,.93,.78)*tuL*4.5;
+if(somU>.01)clearcoatRadiance=mix(clearcoatRadiance,vec3(.110,.074,.036),somU*.85)+vec3(1.18,.86,.46)*tuL*4.5;
 #endif
 #endif
 #endif
@@ -701,4 +741,18 @@ const lathe=(pts,seg=24)=>new THREE.LatheGeometry(pts.map(p=>new THREE.Vector2(p
 // geometrías con color por vértice (escenografía)
 function merge(parts){const pos=[],nor=[],col=[];for(const[g0,c]of parts){const g=g0.index?g0.toNonIndexed():g0;g.computeVertexNormals();const p=g.attributes.position.array,n=g.attributes.normal.array,cc=C(c);for(let i=0;i<p.length;i++){pos.push(p[i]);nor.push(n[i])}for(let i=0;i<p.length/3;i++)col.push(cc.r,cc.g,cc.b)}const G2=new THREE.BufferGeometry();G2.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));G2.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));G2.setAttribute('color',new THREE.Float32BufferAttribute(col,3));return G2}
 // une geometrías (posición, normal, uv) en una sola
+/* Muchas mallas llegan con los triángulos sueltos: la esquina que comparten seis triángulos se calculaba seis veces por cuadro, y en un celular el doble (el chip primero reparte los
+   triángulos en casilleros y después los pinta). Acá se juntan los puntos idénticos en todos sus datos: la imagen es la misma y el trabajo por vértice baja a menos de la mitad.
+   Las que cambian en marcha llevan DynamicDrawUsage, un tramo de dibujo propio o userData.suelta, y no se tocan */
+const SOLD=new WeakSet();
+function soldar(g){if(!g||SOLD.has(g))return 0;SOLD.add(g);const n=g.attributes.position?g.attributes.position.count:0;if(n<240||g.index||g.isInstancedBufferGeometry||g.userData.suelta||g.drawRange.start||g.drawRange.count!==Infinity||Object.keys(g.morphAttributes).length)return 0;
+ const K=Object.keys(g.attributes),V=[];let W=0;for(const k of K){const a=g.attributes[k];if(a.isInterleavedBufferAttribute||a.isInstancedBufferAttribute||a.usage!==THREE.StaticDrawUsage||a.count!==n)return 0;
+  const b=a.array,z=a.itemSize*b.BYTES_PER_ELEMENT,w=Math.ceil(z/4);let u;if(z%4||b.byteOffset%4){const c=new Uint8Array(n*w*4),d=new Uint8Array(b.buffer,b.byteOffset,n*z);for(let i=0;i<n;i++)for(let j=0;j<z;j++)c[i*w*4+j]=d[i*z+j];u=new Uint32Array(c.buffer)}else u=new Uint32Array(b.buffer,b.byteOffset,n*w);V.push([u,w]);W+=w}
+ let T=1;while(T<n*2)T<<=1;const H=new Int32Array(T).fill(-1),ix=new Uint32Array(n),de=new Uint32Array(n);let m=0;
+ for(let i=0;i<n;i++){let h=5381;for(const[u,w]of V)for(let j=i*w,e=j+w;j<e;j++){h=Math.imul(h^u[j],0x5bd1e995);h^=h>>>15}h=(h^h>>>13)&T-1;
+  for(;;){const q=H[h];if(q<0){H[h]=m;de[m]=i;ix[i]=m++;break}const o=de[q];let ok=true;for(const[u,w]of V){for(let j=0;j<w;j++)if(u[o*w+j]!==u[i*w+j]){ok=false;break}if(!ok)break}if(ok){ix[i]=q;break}h=h+1&T-1}}
+ if(m>n*.8)return 0;g.dispose();
+ for(const k of K){const a=g.attributes[k],z=a.itemSize,b=a.array,c=new b.constructor(m*z);for(let i=0;i<m;i++){const o=de[i]*z,d=i*z;for(let j=0;j<z;j++)c[d+j]=b[o+j]}g.setAttribute(k,new THREE.BufferAttribute(c,z,a.normalized))}
+ g.setIndex(new THREE.BufferAttribute(m<65536?new Uint16Array(ix):ix,1));return n-m}
+function soldarTodo(r){let t=0;r.traverse(o=>{if(o.isMesh)t+=soldar(o.geometry)});return t}
 function mergeGeos(gs){let n=0;for(const g of gs)n+=g.attributes.position.count;const P=new Float32Array(n*3),N=new Float32Array(n*3),U=new Float32Array(n*2),K=gs.length&&gs.every(g=>g.attributes.color)?new Float32Array(n*3):null;let o=0;for(const g of gs){const c=g.attributes.position.count;P.set(g.attributes.position.array,o*3);N.set(g.attributes.normal.array,o*3);if(g.attributes.uv)U.set(g.attributes.uv.array,o*2);if(K)K.set(g.attributes.color.array,o*3);o+=c}const m=new THREE.BufferGeometry();m.setAttribute('position',new THREE.BufferAttribute(P,3));m.setAttribute('normal',new THREE.BufferAttribute(N,3));m.setAttribute('uv',new THREE.BufferAttribute(U,2));if(K)m.setAttribute('color',new THREE.BufferAttribute(K,3));m.computeBoundingSphere();return m}

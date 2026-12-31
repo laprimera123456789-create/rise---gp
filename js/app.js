@@ -15,6 +15,11 @@
   const v=SETS.find(s=>s.k==='vib');if(v)v.d='Vibra en choques y toques con otros autos.';
   const x=SETS.find(s=>s.k==='exp');if(x)x.d='Arma un código con todo tu progreso: modo historia, plata, mejoras, piloto, récords y fantasmas. Copialo y guardalo fuera de la app (en una nota o un mensaje): si desinstalás el juego o borrás sus datos, con el código lo recuperás.';
  }catch(e){if(window.errNote)errNote(e,'app')}
+ /* Frecuencia de la pantalla. En una de 90 Hz los 60 cuadros por segundo no se pueden repartir parejos (16,7 ms no es múltiplo de 11,1) y la imagen va a los
+    saltos: se pide 120 o 60 Hz. En Ultra, donde sostener 60 es para pocos, 90 Hz da 45 parejos: es lo primero si no hay 120, y también si a 120 no llega a 60 (queda
+    anotado hasta que se cambie la calidad) */
+ const N=window.RiseNat;let hzQ=-1;window.pantHz=(q,baja)=>{try{if(!N||!N.modos)return;if(baja)S.set.hz9=1;else if(hzQ>=0&&hzQ!==q)S.set.hz9=0;hzQ=q;const[l,a]=N.modos().split('|'),M=l.split(';').filter(Boolean).map(x=>x.split(':')).map(x=>({i:+x[0],h:+x[1]}));
+  for(const h of q===0?S.set.hz9?[90,120,60]:[120,90,60]:[120,60,90]){const m=M.find(x=>Math.abs(x.h-h)<2);if(m){if(m.i!==+a)N.modo(m.i);return}}}catch(e){if(window.errNote)errNote(e,'pantalla')}};
  if(!A)return;
 
  const ocupado=()=>{const f=document.getElementById('fade');return tileBusy||(f&&+getComputedStyle(f).opacity>.4)};

@@ -18,7 +18,7 @@ void main(){float a=1.-clamp((length(max(abs(vQ)-vS.xy,0.))-vS.z)/vS.w,0.,1.);gl
  const mat=(v,f)=>new THREE.ShaderMaterial({vertexShader:v,fragmentShader:f,uniforms:{uO:{value:.8}},transparent:true,depthWrite:false}),
  // suave: se nota el apoyo sin que aparezca un aro negro, que en los pisos claros (podio, garage) salta enseguida. Con las sombras del sol
  // prendidas va más liviana todavía, porque las dos se suman
-  pinta=(o,k)=>{o.frustumCulled=false;o.castShadow=o.receiveShadow=false;o.renderOrder=-1;o.onBeforeRender=()=>{o.material.uniforms.uO.value=k*(S.set.q<3?APY.f:APY.f*1.3)};return o};
+  pinta=(o,k)=>{o.frustumCulled=false;o.castShadow=o.receiveShadow=false;o.renderOrder=-1;o.onBeforeRender=()=>{o.material.uniforms.uO.value=k*(S.set.q<3?APY.f*APY.sl:APY.f*1.3)};return o};
  function lote(max,fijo){const g=new THREE.InstancedBufferGeometry(),I=n=>{const a=new THREE.InstancedBufferAttribute(new Float32Array(max*n),n);if(!fijo)a.setUsage(THREE.DynamicDrawUsage);return a};
   g.setAttribute('position',new THREE.BufferAttribute(new Float32Array([-1,0,-1,1,0,-1,1,0,1,-1,0,1]),3));g.setIndex([0,2,1,0,3,2]);g.setAttribute('iP',I(4));g.setAttribute('iS',I(4));g.setAttribute('iO',I(1));g.setAttribute('iG',I(2));g.instanceCount=0;
   const o=pinta(new THREE.Mesh(g,mat(V,F)),1);o.userData.max=max;o.name='apoyo';return o}
@@ -31,4 +31,4 @@ void main(){float a=1.-clamp((length(max(abs(vQ)-vS.xy,0.))-vS.z)/vS.w,0.,1.);gl
  function fijo(L){const o=lote(Math.max(1,L.length),true);for(const a of L)pon(o,...a);return o}
  // al pie de los muros: cinta que sigue la pista. P = vértices, K = fuerza de cada uno (1 contra el muro, 0 en el borde)
  function muro(P,K){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('aK',new THREE.Float32BufferAttribute(K,1));const o=pinta(new THREE.Mesh(g,mat(VM,FM)),.75);o.material.side=THREE.DoubleSide;o.name='apoyo';return o}
- return{f:.36,lote,pon,gente,abre,cierra,fijo,muro}})();
+ return{f:.36,sl:1,/* más firme cuando el sol ya no hace sombra */lote,pon,gente,abre,cierra,fijo,muro}})();

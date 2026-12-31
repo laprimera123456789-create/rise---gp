@@ -12,7 +12,7 @@ const GRADE={uniforms:{tDiffuse:{value:null},vig:{value:.2},sat:{value:1.06}},
   void main(){vec4 c=texture2D(tDiffuse,vUv);vec2 d=(vUv-.5)*vec2(1.,.82);float v=1.-vig*smoothstep(.28,.78,length(d));
    float l=dot(c.rgb,vec3(.2126,.7152,.0722));c.rgb=mix(vec3(l),c.rgb,sat)*v;gl_FragColor=c;}`};
 function fxLoad(src){return new Promise((ok,ko)=>{const s=document.createElement('script');s.src=FXBASE+src;s.onload=ok;s.onerror=ko;document.head.appendChild(s)})}
-function fxWanted(){return S.set.q===0&&fxNight}
+function fxWanted(){return S.set.q===0&&fxNight&&typeof TOPE==='undefined'}/* el brillo de las luces ahora lo hace tope.js, en todas las horas */
 async function fxEnsure(){if(!fxWanted()||fxState!=='off')return;fxState='loading';
  try{for(const m of FXMODS)await fxLoad(m);fxBuild();fxState='on'}catch(e){fxState='fail';FX=null}}
 function fxBuild(){const w=vpW,h=vpH,pr=R.getPixelRatio();

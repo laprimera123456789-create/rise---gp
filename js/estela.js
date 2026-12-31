@@ -9,7 +9,7 @@
    Los colores salen de la bruma de la pista ya en valores de pantalla, así el velo se funde con el horizonte. */
 const EST={N:760,i:0,t:0,tr:0,ag:0,den:0,ve:null,ch:null,lu:null,r:rng(733),c:new THREE.Color(),v:new THREE.Vector3(),w:new THREE.Vector2(1,.6)};
 const estQuad=()=>{const g=new THREE.InstancedBufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array([-1,-1,0,1,-1,0,1,1,0,-1,1,0]),3));g.setIndex([0,1,2,0,2,3]);return g};
-const estTex=(n,rep)=>{const t=new THREE.TextureLoader().load('tex/'+n+'.jpg');if(rep)t.wrapS=THREE.RepeatWrapping;return t},ESTT={velo:estTex('velo'),chorro:estTex('chorro',1)};
+const estTex=(n,rep)=>{const t=new THREE.TextureLoader().load('tex/'+n+'.jpg');if(rep)t.wrapS=THREE.RepeatWrapping;return t},ESTT={velo:estTex('vapor'),chorro:estTex('chorro',1)};
 function estMalla(g,m,ro){m.transparent=true;m.depthWrite=false;m.userData.agua=1;m.userData.coc=1;const o=new THREE.Mesh(g,m);o.frustumCulled=false;o.renderOrder=ro;o.userData.keep=true;o.matrixAutoUpdate=false;o.visible=false;scene.add(o);return o}
 /* --- velo --- */
 function estVelo(){const N=EST.N,g=estQuad(),at=(n)=>{const a=new THREE.InstancedBufferAttribute(new Float32Array(N*4),4);a.setUsage(THREE.DynamicDrawUsage);g.setAttribute(n,a);return a};EST.aP=at('iP');EST.aV=at('iV');EST.aP.array.fill(-1e4);g.instanceCount=N;
@@ -21,7 +21,7 @@ function estVelo(){const N=EST.N,g=estQuad(),at=(n)=>{const a=new THREE.Instance
     vA=al*uK*smoothstep(0.,.045,t)*(.45+.55*exp(-1.6*t))*pow(1.-t/L,1.1)*smoothstep(1.6*s+.6,7.*s+1.5,d);vQ=(vec2(mod(m,2.),floor(m/2.))+vec2(position.x*e,position.y)*.49+.5)*.5;
     mv.xy+=o;gl_Position=vA<.003||d<1.?vec4(2.,2.,2.,1.):projectionMatrix*mv;}`,
   fragmentShader:`uniform sampler2D tN;uniform vec3 uC;varying vec2 vQ;varying float vA,vY,vH;
-   void main(){float a=texture2D(tN,vQ).r*vA*smoothstep(-.05,.85,vY);if(a<.003)discard;gl_FragColor=vec4(min(uC*(1.06+.12*vH)+.02,1.),a);}`}),6)}
+   void main(){vec2 q=texture2D(tN,vQ).rg;float a=q.r*vA*smoothstep(-.05,.70,vY);if(a<.003)discard;gl_FragColor=vec4(uC*mix(.74,1.12,q.g*.75+.25*vH),a);}`}),6)}
 // un soplo: queda anotado dónde y cuándo nació y cuánto sube la pista (sl); el resto lo calcula la tarjeta gráfica
 function estSopla(x,y,z,vx,vz,s,al,sl){const i=EST.i=(EST.i+1)%EST.N;EST.aP.setXYZW(i,x,y,z,EST.t);EST.aV.setXYZW(i,vx,vz,s,Math.floor(EST.r()*8)+8*clamp(Math.round(sl*64)+16,0,32)+Math.min(.96,al));EST.n1=(EST.n1||0)+1}
 function estSube(){const n=EST.n1|0;if(!n)return;EST.n1=0;const N=EST.N;for(const a of[EST.aP,EST.aV]){// solo el tramo nuevo; si da la vuelta, todo
@@ -40,10 +40,10 @@ function estChorro(){const g=estQuad(),n=ESTC*ESTH,A=new Float32Array(n*4),I=new
     float A0=H.z*(F?.55:D?1.05:1.45)*smoothstep(0.,.10,f)*pow(1.-f,1.15)*smoothstep(7.,48.,V);if(A0<.012||-(viewMatrix*vec4(p,1.)).z<.4){gl_Position=vec4(2.,2.,2.,1.);return;}
     vec3 vd=normalize(p-cameraPosition),s=normalize(cross(ax,vd)+vec3(0.,1e-4,0.)),u2=cross(vd,s);float hw=uS*(.07+.10*sd.x+1.9*a+(D?.12:0.)),hl=uS*(.45+.50*sd.y+6.5*a)*clamp(V/42.,.35,1.);
     p+=s*position.x*hw+ax*position.y*hl+u2*position.y*hw*.8;vec4 mv=viewMatrix*vec4(p,1.);float d=-mv.z;vY=p.y-P.y-H.w*dot(p.xz-P.xz,H.xy);vE=position.xy;vS=smoothstep(.50,.92,abs(dot(ax,vd)));
-    vA=A0*smoothstep(.5,3.2,d);vQ=vec2(position.y*.5*hl*.32/uS+sd.y*5.+sd.x,position.x*.5+.5);
+    vA=A0*smoothstep(1.6,6.5,d)*mix(.55,1.,smoothstep(5.,14.,d));vQ=vec2(position.y*.5*hl*.32/uS+sd.y*5.+sd.x,position.x*.5+.5);
     gl_Position=projectionMatrix*mv;}`,
   fragmentShader:`uniform sampler2D tN;uniform vec3 uC;varying vec2 vQ,vE;varying float vA,vY,vS;
-   void main(){float ex=1.-vE.x*vE.x,ey=1.-vE.y*vE.y,a=mix(texture2D(tN,vQ).r*1.35,.42*ex*ex,vS)*ey*vA*smoothstep(-.02,.14,vY);if(a<.006)discard;gl_FragColor=vec4(min(uC*1.24+.05,1.),min(a,.85));}`}),7)}
+   void main(){float ex=1.-vE.x*vE.x,ey=1.-vE.y*vE.y,a=mix(texture2D(tN,vQ).r*1.35,.42*ex*ex,vS)*ey*vA*smoothstep(-.02,.14,vY);if(a<.006)discard;gl_FragColor=vec4(min(uC*1.10+.02,1.),min(a,.85));}`}),7)}
 /* --- luces de lluvia encendidas: panel de 3×5 leds, tiras en las derivas del alerón (Mundial), resplandor en el agua y reflejo en el piso.
    La posición sale de la malla del auto (luces.js, T.luz); LUZP es el respaldo si el modelo no cargó --- */
 const LUZP={f4:[.33,-2.13],freg:[.33,-2.13],f3:[.33,-2.13],f2:[.33,-2.13],fm:[.33,-2.13]},LUZN=400;
@@ -72,7 +72,7 @@ function estela(ag,FN=1){const on=ag>.05&&karts.length>0&&!SIM;if(!on){if(EST.on
  let den=0;const cer=[];for(const k of karts){const p=k.m.g.position,x=p.x-cp.x,z=p.z-cp.z,ds=Math.hypot(x,z),V=Math.abs(k.vf||0),wt=tunW(k);k.cDs=ds;const vis=k.m.g.visible||k===player;
   if(k.eX===undefined||(p.x-k.eX)**2+(p.z-k.eZ)**2>900||!vis){k.eX=p.x;k.eZ=p.z;k.eD=0;if(!vis)continue}
   const sh=Math.sin(k.h),ch=Math.cos(k.h),mv=Math.hypot(p.x-k.eX,p.z-k.eZ);k.eX=p.x;k.eZ=p.z;
-  if(dt>0&&V>(isK?6:11)&&ds<430&&(!k.off||k.asf)){const sl=-Math.tan(k.gp||0),e=(ds<75?4.6:ds<170?7.5:13)*S0/FN,vv=clamp((V-(isK?6:11))/(isK?20:58),0,1),al=(isK?.40:.78)*Math.pow(vv,.8)*ag*wt*(ds<75?1:ds<170?1.3:1.65);k.eD=(k.eD||0)+Math.min(mv,30);let g=0;
+  if(dt>0&&V>(isK?6:11)&&ds<430&&(!k.off||k.asf)){const sl=-Math.tan(k.gp||0),e=(ds<75?4.6:ds<170?7.5:13)*S0/FN,vv=clamp((V-(isK?6:11))/(isK?20:58),0,1),al=(isK?.40:.78)*Math.pow(vv,.8)*Math.pow(ag,.65)*wt*(ds<75?1:ds<170?1.3:1.65);k.eD=(k.eD||0)+Math.min(mv,30);let g=0;
    while(k.eD>e&&g++<8){k.eD-=e;const b=(isK?.95:3.0)+k.eD+EST.r()*e*.35,la=(EST.r()-.5)*1.1*S0;estSopla(p.x-sh*b+ch*la,p.y-.035-sl*b,p.z-ch*b-sh*la,sh*V*.17+(EST.r()-.5)*1.6*S0,ch*V*.17+(EST.r()-.5)*1.6*S0,S0*(.88+EST.r()*.28),al,sl)}}
   // agua que hay donde está la cámara: autos adelante y en la misma línea
   const ad=x*fx+z*fz,la=Math.abs(x*fz-z*fx);if(ad>3&&ad<95*S0+8&&la<5.5&&k!==player)den+=(1-ad/(95*S0+8))*(1-la/5.5)*Math.min(1,(V/(isK?24:62))**1.4)*wt;

@@ -208,7 +208,7 @@ function loadGLBs(first){const ids=CATS.map(c=>c.id),f=CATS[first]?CATS[first].i
  return loadGLB(f).then(()=>{CUE.load().then(CUE.loadP);ids.filter(i=>i!==f).reduce((p,i)=>p.then(()=>loadGLB(i)),Promise.resolve())})}
 const LC=(r,g,b)=>new THREE.Color().setRGB(r,g,b);
 // materiales compartidos (colores lineales tal como están en Blender)
-const GBASE={carbon:[LC(.021,.022,.025),.35,0,.85]/* carbono satinado: con el reflejo del cielo se leen las curvas del alerón y del piso */,black:[LC(.016,.016,.019),.50,0,.82],rubber:[LC(.022,.022,.024),.88,0,.55],metal:[LC(.55,.56,.58),.3,1],dark:[LC(.022,.022,.025),.42,.55],
+const GBASE={carbon:[LC(.017,.0175,.0195),.30,0,1.5]/* carbono satinado: con el reflejo del cielo se leen las curvas del alerón y del piso */,black:[LC(.016,.016,.018),.44,0,1.15],rubber:[LC(.022,.022,.024),.88,0,.55],metal:[LC(.55,.56,.58),.3,1],dark:[LC(.022,.022,.025),.42,.55],
  gold:[LC(.8,.6,.25),.25,1],glass:[LC(.25,.27,.3),.06,1],visor:[LC(.32,.16,.05),.08,1],pad:[LC(.04,.06,.12),.8,0],chrome:[LC(.62,.63,.66),.16,1],alu:[LC(.42,.43,.45),.38,1],rimc:[LC(.55,.5,.42),.3,1],seat:[LC(.015,.015,.018),.25,0],rad:[LC(.12,.12,.13),.55,.6],tank:[LC(.75,.75,.72),.4,0],steel:[LC(.35,.35,.37),.45,1],tail:[LC(.6,.02,.01),.4,0],engC:[LC(.62,.05,.03),.35,.4],hose:[LC(.05,.05,.06),.7,0]};
 const TMARK={tyreR:LC(.9,.1,.06),tyreY:LC(.95,.7,.05),tyreW:LC(.85,.85,.85)};
 const GM={};function gmat(k,mark){const id=k==='tyreMark'?k+mark:k;if(GM[id])return GM[id];let m;
@@ -319,7 +319,7 @@ function liveryTexK(c1,c2,seed){return nfy(ctex(512,256,(g,w,h)=>{const p=seed%3
 function numTexF(n){return nfy(ctex(256,160,(g,w,h)=>{g.clearRect(0,0,w,h);g.font='700 114px '+FD;g.fontStretch='semi-expanded';g.textAlign='center';g.textBaseline='middle';g.setTransform(1,0,-.18,1,14,0);
  g.lineWidth=10;g.strokeStyle='#141418';g.strokeText(n,w/2,h/2+6);g.fillStyle='#fafafa';g.fillText(n,w/2,h/2+6)}))}
 const TPL={};function tpl(ci,lo){const gl=GLB[CATS[ci].id+(lo?'_lo':'')],key=ci+(gl?'g':'')+(gl&&lo?'lo':'');
- return TPL[key]||(TPL[key]=CATS[ci].type==='kart'?(gl?buildGlbKT(ci,lo):buildKartT(ci)):gl?buildGlbT(ci,lo):buildFormT(ci))}
+ return TPL[key]||(TPL[key]=CATS[ci].type==='kart'?(gl?buildGlbKT(ci,lo):buildKartT(ci)):gl?rtvPon(buildGlbT(ci,lo)):buildFormT(ci))}
 // piloto sobre base antropométrica (Blender): hombro, centro del casco (marco del kart, sin ks), largos de brazo y palma (con ds)
 const DRVK={
  sen:{sh:[0.2009,0.6544,-0.4132],hd:[0,0.8546,-0.5288],L1:0.2553,L2:0.2715,HR:0.058},
@@ -378,7 +378,7 @@ function footMat(T){const isK=T.type==='kart',rx=T.rx||T.fx,twF=T.twF||(isK?.13:
   for(const[x,z,tw,r]of[[T.fx,T.fz,twF,T.fr],[-T.fx,T.fz,twF,T.fr],[rx,T.rz,twR,T.rr],[-rx,T.rz,twR,T.rr]]){ell(x,z,tw*.5+(isK?.11:.22),r+(isK?.09:.18),.7,.5);ell(x,z,tw*.5+(isK?.04:.08),r*.6+(isK?.025:.05),1,.85)}
  },false,false);
  // con sombras del sol encendidas (Media o más) la mancha de contacto se suma a la sombra real: va más suave para no apilar negro
- const m=new THREE.MeshBasicMaterial({map:tex,transparent:true,opacity:S.set.q<3?.8:1,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-8});m.userData.sz=[bw,bl];if(SMB.ok){m.opacity=.97;smbFoot(m)}return FOOT[key]=m}
+ const m=new THREE.MeshBasicMaterial({map:tex,transparent:true,opacity:S.set.q<3?.8:1,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-8});m.userData.sz=[bw,bl];if(SMB.ok){m.opacity=.97;smbFoot(m,T)}return FOOT[key]=m}
 // luz de borde: un brillo frío en los contornos de la carrocería que la separa del asfalto en la pantalla chica,
 // sobre todo de noche. Un solo uniforme para todos los autos: el cuadro lo ajusta según la hora y lo apaga en el estudio
 const RIM={value:new THREE.Color(0,0,0)};
@@ -389,7 +389,9 @@ function vehQuality(m){if(!m||!m.g)return;const hi=S.set.q<3,rep=new Map(),P0=TH
   if(!n){n=hi?new THREE.MeshPhysicalMaterial():new THREE.MeshStandardMaterial();THREE.MeshStandardMaterial.prototype.copy.call(n,x);
    if(hi){n.defines={STANDARD:'',PHYSICAL:'',AUTO:''};n.clearcoat=1;n.clearcoatRoughness=cc}n.onBeforeCompile=x.onBeforeCompile;if(x.customProgramCacheKey!==P0)n.customProgramCacheKey=x.customProgramCacheKey;rep.set(x,n)}return n};
  m.g.traverse(o=>{if(o.isMesh&&o.material)o.material=Array.isArray(o.material)?o.material.map(sw):sw(o.material)});
- if(rep.size){if(m.M)for(const k in m.M){const v=m.M[k];if(rep.has(v))m.M[k]=rep.get(v)}rep.forEach((n,x)=>x.dispose())}}
+ if(rep.size){if(m.M)for(const k in m.M){const v=m.M[k];if(rep.has(v))m.M[k]=rep.get(v)}rep.forEach((n,x)=>x.dispose())}
+ // los calcos: en Baja se guardan y vuelve la marca que trae el modelo
+ if(typeof calPone==='function'&&m.c1!==undefined){if(!m.cal&&hi){calPone(m,m.ci,m.c1);if(m.cal)vehIbl(m.cal.material)}if(m.cal){for(const e of[m.cal,m.calA,m.calT])if(e)e.visible=hi;for(const c of m.b.children)if(c.name==='spon1'||c.name==='spon2')c.visible=!hi}}}
 function rimify(m){m.onBeforeCompile=sh=>{sh.uniforms.uRim=RIM;sh.fragmentShader='uniform vec3 uRim;\n'+sh.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n{float rf=1.0-saturate(dot(normalize(normal),normalize(vViewPosition)));totalEmissiveRadiance+=uRim*rf*rf*rf;}')};
  m.customProgramCacheKey=()=>'rim';return m}
 function rimUpd(){const st=window.stuScene&&stuScene()!==scene;let v=0;if(!st&&trk)v=[.05,.04,.1,.1][trk.tod|0]*(S.set.q?1:.25)||0;/* en Ultra los contornos los dibujan los reflejos */RIM.value.setRGB(v*.85,v*.92,v)}
@@ -434,6 +436,7 @@ function makeVehicle(ci,c1,c2,num,seed,lo,pil){
  let flap=null;if(T.flap){flap=new THREE.Group();flap.position.copy(T.flapP);mk(T.flap,flap);flap.rotation.x=T.flapC??.55;b.add(flap)}
  const sh=new THREE.Mesh(G('blob',()=>new THREE.PlaneGeometry(1,1)),footMat(T));sh.rotation.x=-Math.PI/2;sh.scale.set(...sh.material.userData.sz,1);sh.position.y=.006;sh.userData.blob=1;sh.name='foot';g.add(sh);
  const m={g,b,fw,rw,sw:swi,swo:sw,hd,arms,flap,nose,M,T,ci,pil:pk,drvM,drv,tie,fijo:!!dst};if(RU)rueMonta(m,T,ci,mk);if(arms)poseArms(m,0);kTie(m,0,0);
+ if(typeof calPone==='function')calPone(m,ci,c1);
  // todos los materiales del auto con el relleno corregido (los compartidos se marcan una sola vez)
  g.traverse(o=>{if(o.isMesh&&o.material)[].concat(o.material).forEach(vehIbl)});for(const k in M)if(M[k]&&M[k].isMaterial)vehIbl(M[k]);return m}
 // barras de dirección: la punta de la columna queda fija y la de la rótula gira con la mangueta alrededor del perno (vertical)
@@ -690,8 +693,9 @@ function drfRig(T,M,b,hd,ci,c2){const D=drfData(false);if(!D)return null;const P
 // con la rotación mínima desde la postura de manejo; la mitad del giro de la muñeca pasa al antebrazo para que el puño no se retuerza
 const _dm=new THREE.Matrix4(),_dq=new THREE.Quaternion(),_dt=new THREE.Quaternion(),_dv=V(),_ds=V(),_dI=new THREE.Quaternion(),_qr=new THREE.Quaternion(),
  _gG=V(),_gA=V(),_gv=V(),_gw=V(),_gx=V(),_gy=V();
-function poseDrf(m,steer){const T=m.T,K=m.drv,D=K.D,c=m.ck,a0=steer*T.swMax;m.sw.rotation.z=a0;
- _qe.set(m.hd.rotation.x,m.hd.rotation.y,m.hd.rotation.z*.5);_q1.setFromEuler(_qe);
+function poseDrf(m,steer){const T=m.T,K=m.drv,D=K.D,c=m.ck,pi=m.pi,a0=steer*T.swMax;m.sw.rotation.z=a0;
+ _qe.set(m.hd.rotation.x,m.hd.rotation.y,m.hd.rotation.z*(pi?1:.5));_q1.setFromEuler(_qe);
+ /* el cuello nace más abajo: al inclinarse, el casco también se corre */if(pi){const h=K.hp0||(K.hp0=K.head.position.clone());K.head.position.set(-Math.sin(_qe.z)*.075/D.s,0,Math.sin(_qe.x)*.06/D.s).applyQuaternion(_q2.copy(D.hqw).invert().premultiply(D.hq0)).add(h)}
  K.head.quaternion.copy(D.hq0).multiply(_q2.copy(D.hqw).invert()).multiply(_q1).multiply(D.hqw);
  if(!c||!c.nw)return;c.whs.rotation.z=a0;
  // volante real respecto del nominal, en el marco del piloto
@@ -708,7 +712,8 @@ function poseDrf(m,steer){const T=m.T,K=m.drv,D=K.D,c=m.ck,a0=steer*T.swMax;m.sw
     vl=v.dot(A),vp=_gx.copy(v).addScaledVector(A,-vl),pp=vp.dot(w),qq=_gy.crossVectors(A,vp).dot(w),C=v.lengthSq()+w.lengthSq()-2*vl*A.dot(w),R=D.x.rm||d.R0*1.12;
    if(C-2*pp>R*R){const K2=(C-R*R)/2,Mg=Math.hypot(pp,qq),f0=Math.atan2(qq,pp);let f=f0;
     if(K2<Mg){const e=Math.acos(K2/Mg),wr=x=>Math.atan2(Math.sin(x),Math.cos(x)),f1=wr(f0-e),f2=wr(f0+e);f=Math.abs(f1)<Math.abs(f2)?f1:f2}
-    _qr.setFromAxisAngle(A,clamp(f,-1.2,1.2));H.sub(G).applyQuaternion(_qr).add(G);Qh.premultiply(_qr)}}
+    _qr.setFromAxisAngle(A,clamp(f,-1.2,1.2));H.sub(G).applyQuaternion(_qr).add(G);Qh.premultiply(_qr)}
+   /* cada cambio, un tirón de la leva; con el botón del alerón, el pulgar sube */if(pi){const u=(s>0?pi.pL:pi.pR)*.12+(s>0?pi.pB*.06:0);if(u>.002){_qr.setFromAxisAngle(A,-s*u);H.sub(G).applyQuaternion(_qr).add(G);Qh.premultiply(_qr);if(s>0)H.addScaledVector(A,.008/D.s*pi.pB)}}}
   const l1=d.l1,l2=d.l2,dv=_b.subVectors(H,d.S),L=clamp(dv.length(),.02,(l1+l2)*.999);dv.normalize();
   const aa=(l1*l1-l2*l2+L*L)/(2*L),hh=Math.sqrt(Math.max(0,l1*l1-aa*aa));
   // codo: abajo y al costado en la postura; la mano que sube con el giro lo abre hacia afuera, pegado a la pared de la cabina y sin
@@ -869,26 +874,29 @@ function kSeatG(P,b){b.updateMatrixWorld(true);const inv=new THREE.Matrix4().cop
  for(const a of [0,NA]){const i=(NS-1)*nR+a;a?idx.push(i,LIP+a,O+i):idx.push(i,O+i,LIP+a)}
  const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));G.setIndex(idx);G.computeVertexNormals();return G}
 const _q1=new THREE.Quaternion(),_q2=new THREE.Quaternion(),_q3=new THREE.Quaternion(),_qw=new THREE.Quaternion(),_qe=new THREE.Euler(),_ZA=V(0,0,1);
-function poseSk(m,steer){const T=m.T,K=m.pil,P=K.P,sc=P.scale.x,KD=K.D.kf||KF;
+function poseSk(m,steer){const T=m.T,K=m.pil,P=K.P,sc=P.scale.x,KD=K.D.kf||KF,pi=m.pi,tr=pi&&pi.tq?pioTronco(K,pi.R):null;
  // cabeza: el giro y la visibilidad que game.js le da al grupo hd
- _qe.set(m.hd.rotation.x,m.hd.rotation.y,m.hd.rotation.z*.5);   // inclinación lateral a la mitad: el casco no toca los hombros
-_q1.setFromEuler(_qe);
+ _qe.set(m.hd.rotation.x,m.hd.rotation.y,m.hd.rotation.z*(pi?1:.5));   // sin piloto.js, inclinación lateral a la mitad: el casco no toca los hombros
+_q1.setFromEuler(_qe);/* la cabeza se mide desde el auto, no desde el tronco */if(tr)_q1.premultiply(_q2.copy(pi.R).invert());
  K.head.quaternion.copy(K.D.hq0).multiply(_q2.copy(K.D.hqw).invert()).multiply(_q1).multiply(K.D.hqw);
  // manos a las 9 y a las 3 sobre el aro (giran con él); muñeca, codo y hombro por IK de dos huesos con los largos reales
- for(const a of K.A){const d=a.d,s=a.s;
+ for(const a of K.A){const d=a.d,s=a.s,S=tr?_tS.copy(d.S).sub(tr.c).applyQuaternion(pi.R).add(tr.c):d.S,Qc=tr?_tQ.copy(pi.R).multiply(d.Qc):d.Qc;
   kGripPt(KD,s,T.rimR,_kG,_kt);_kG.applyMatrix4(m.sw.matrix).applyMatrix4(m.swo.matrix).sub(P.position).multiplyScalar(1/sc);
   _kt.transformDirection(m.sw.matrix).transformDirection(m.swo.matrix);
-  const H=kGrip(K.D,_kG,_kt,kGripU(KD,s,d.S,_kG,_kU),s,_qh),l1=d.l1*KD.fu,l2=d.l2*KD.ff;_kD.subVectors(H,d.S);const L=clamp(_kD.length(),.02,(l1+l2)*.999);_kD.normalize();
+  const H=kGrip(K.D,_kG,_kt,kGripU(KD,s,S,_kG,_kU),s,_qh),l1=d.l1*KD.fu,l2=d.l2*KD.ff;_kD.subVectors(H,S);const L=clamp(_kD.length(),.02,(l1+l2)*.999);_kD.normalize();
   const aa=(l1*l1-l2*l2+L*L)/(2*L),hh=Math.sqrt(Math.max(0,l1*l1-aa*aa));
-  _kP.set(s,-.75,-.25);_kP.addScaledVector(_kD,-_kP.dot(_kD)).normalize();_kE.copy(d.S).addScaledVector(_kD,aa).addScaledVector(_kP,hh);
+  _kP.set(s,-.75,-.25);_kP.addScaledVector(_kD,-_kP.dot(_kD)).normalize();_kE.copy(S).addScaledVector(_kD,aa).addScaledVector(_kP,hh);
   // brazo y antebrazo: rotación mínima desde la postura de manejo hasta el codo y la muñeca
-  const Qu=_q1.copy(d.Qc).multiply(d.qu);_kA.copy(d.au).applyQuaternion(Qu);_q3.setFromUnitVectors(_kA,_kF.subVectors(_kE,d.S).normalize());Qu.premultiply(_q3);
-  a.u.quaternion.copy(_q2.copy(d.Qc).invert()).multiply(Qu);
+  const Qu=_q1.copy(Qc).multiply(d.qu);_kA.copy(d.au).applyQuaternion(Qu);_q3.setFromUnitVectors(_kA,_kF.subVectors(_kE,S).normalize());Qu.premultiply(_q3);
+  a.u.quaternion.copy(_q2.copy(Qc).invert()).multiply(Qu);
   const Ql=_q3.copy(Qu).multiply(d.ql);_kA.copy(d.al).applyQuaternion(Ql);Ql.premultiply(_q2.setFromUnitVectors(_kA,_kF.subVectors(H,_kE).normalize()));
   a.l.quaternion.copy(_q2.copy(Qu).invert()).multiply(Ql);
   // mano: el puño cerrado alrededor del aro
   a.h.quaternion.copy(_q2.copy(Ql).invert()).multiply(_qh)}}
-const _kG=V(),_kt=V(),_kD=V(),_kE=V(),_kA=V(),_kF=V(),_kP=V(),_kU=V(),_qh=new THREE.Quaternion();
+/* tronco del piloto de kart: gira el pecho (con hombros, cuello y cabeza) sobre la butaca. tr.c: el punto de giro; q: el pecho en la postura de manejo */
+function pioTronco(K,R){let t=K.tr;if(!t){const b=K.P.getObjectByName('spine_03');if(!b)return null;const q=new THREE.Quaternion(),c=new THREE.Vector3().copy(b.position);for(let o=b.parent;o&&o!==K.P;o=o.parent){c.multiply(o.scale).applyQuaternion(o.quaternion).add(o.position);q.premultiply(o.quaternion)}t=K.tr={b,c,w:q,wi:q.clone().invert(),q0:b.quaternion.clone()}}
+ t.b.quaternion.copy(t.wi).multiply(R).multiply(t.w).multiply(t.q0);return t}
+const _tS=V(),_tQ=new THREE.Quaternion(),_kG=V(),_kt=V(),_kD=V(),_kE=V(),_kA=V(),_kF=V(),_kP=V(),_kU=V(),_qh=new THREE.Quaternion();
 // brazos: IK de dos huesos hasta las manos sobre el volante
 const _a=V(),_b=V(),_c=V(),_d=V(),_e=V(),_pole=V(),_Z=V(0,0,1),_hm=new THREE.Matrix4();
 function poseArms(m,steer){const T=m.T;// derecha (steer>0) = horario visto por el piloto

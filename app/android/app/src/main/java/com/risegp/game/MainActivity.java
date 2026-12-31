@@ -20,6 +20,7 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        registerPlugin(RisePlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         // La pantalla no se apaga sola mientras el juego está adelante.

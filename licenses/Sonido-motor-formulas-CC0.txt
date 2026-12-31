@@ -1,7 +1,9 @@
-Motor de los fórmula
-====================
-Los archivos snd/m_f4.mp3, m_freg.mp3, m_f3.mp3, m_f2.mp3 y m_fm.mp3 están hechos con tramos de grabaciones reales
-de autos de carrera, llevados a vueltas constantes, limpiados del ruido de fondo y unidos en bucle.
+Sonido de los motores (fórmulas y kartings)
+===========================================
+Los archivos snd/m_cad.mp3, m_jun.mp3, m_sen.mp3, m_f4.mp3, m_freg.mp3, m_f3.mp3, m_f2.mp3 y m_fm.mp3 combinan dos
+cosas: un simulador propio de motores (tools/motor), que pone el tono y las vueltas de cada categoría, y tramos cortos
+de grabaciones reales de autos de carrera, que ponen la textura. Los tramos se llevaron a vueltas constantes, se
+limpiaron del ruido de fondo y se unieron en bucle.
 
 Ears68     https://freesound.org/people/Ears68/sounds/150337/
 richwise   https://freesound.org/people/richwise/sounds/444877/

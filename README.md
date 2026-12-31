@@ -28,7 +28,7 @@ La sensibilidad va de 1 % a 100 %. El 50 % es el punto de partida recomendado.
 | `models/` | Autos, karts, piloto y tribunas (glTF en formato compacto propio) |
 | `hor/` | Entorno real de cada circuito: desnivel, relieve, bosques, agua, edificios y luces |
 | `tex/`, `img/` | Texturas, logo, fotos del menú y banderas |
-| `snd/` | Música del menú, sonido de motor de las ocho categorías (los fórmula, con grabaciones reales) y pistola neumática de boxes |
+| `snd/` | Música del menú, sonido de motor de las ocho categorías (simulador propio con textura de grabaciones reales) y pistola neumática de boxes |
 | `fonts/` | Tipografías Rise Display y Rise Text (derivadas de Saira) en formato web, con su licencia |
 | `licenses/` | Textos de licencia de componentes de terceros |
 | `tools/` | Herramientas de desarrollo. `tools/paisaje/` explica de dónde sale la carpeta `hor/` y trae los scripts de su primera versión. `tools/motor/` es el simulador que genera los sonidos de motor de los karts |
@@ -45,20 +45,22 @@ El progreso queda en el navegador (localStorage). Desde **Ajustes › Datos** se
 |---|---|---|
 | Three.js r128 | three.js authors | MIT, ver `licenses/three.js-MIT.txt` |
 | Personas (cuerpo, caras, cejas y pestañas): MakeHuman | Data Collection AB, Joel Palmius, Jonas Hauquier | CC0 |
-| Movimientos de las personas: Microsoft Rocketbox (adaptados al esqueleto del juego) | © 2020 Microsoft | MIT, ver `licenses/Microsoft-Rocketbox-MIT.txt` |
+| Movimientos de las personas (adaptados al esqueleto del juego) y siluetas del público de tribunas, balcones y salas: Microsoft Rocketbox | © 2020 Microsoft | MIT, ver `licenses/Microsoft-Rocketbox-MIT.txt` |
 | Movimiento de arrodillarse: Universal Animation Library | Quaternius | CC0 |
 | Piloto de respaldo: «Universal Base Characters» | Quaternius | CC0 |
 | Casco de los mecánicos: «Racing helmet» (visera, franja y colores modificados) | mizucorp4, Sketchfab | CC BY 4.0 |
-| Texturas de superficie, cielos y modelos de árboles | Poly Haven | CC0 |
+| Texturas de superficie, cielos, árboles, matas y objetos de los garajes | Poly Haven | CC0 |
+| Pasto: materiales Grass004 y Grass008 | ambientCG | CC0 |
 | Relieve alrededor de los circuitos: Copernicus DEM | © DLR e.V. 2010-2014 y © Airbus Defence and Space GmbH 2014-2018, provisto en el marco de COPERNICUS por la Unión Europea y la ESA | Licencia Copernicus, ver `licenses/Copernicus-DEM.txt` |
 | Bosques, agua y color del suelo: ESA WorldCover 2021 | © ESA WorldCover project, con datos Copernicus Sentinel modificados (2021) | CC BY 4.0, ver `licenses/ESA-WorldCover-CC-BY-4.0.txt` |
 | Edificios, agua, muelles, calles y árboles alrededor de los circuitos | © colaboradores de OpenStreetMap, Overture Maps Foundation | ODbL, ver `licenses/Edificios-OpenStreetMap-Overture-ODbL.txt` |
 | Relieve, alturas de edificios y suelo de Mónaco; relieve de Le Castellet: RGE ALTI, LiDAR HD y BD ORTHO | IGN (Francia), consultados en diciembre de 2026 y modificados | Licence Ouverte Etalab 2.0, ver `licenses/Relieve-IGN-USGS-Mapzen.txt` |
 | Relieve de Austin, Miami y Las Vegas: 3DEP | U.S. Geological Survey | Dominio público |
+| Relieve de las dunas de Zandvoort: Actueel Hoogtebestand Nederland (AHN), modelo de terreno de 0,5 m | AHN, distribuido por PDOK | CC0, ver `licenses/Relieve-IGN-USGS-Mapzen.txt` |
 | Relieve de Montreal: Mapzen Terrain Tiles | Mapzen, Government of Canada, U.S. Geological Survey | Contiene información con licencia Open Government Licence – Canada, ver `licenses/Relieve-IGN-USGS-Mapzen.txt` |
 | Música de los menús: «Gain» (álbum ESCAPE), «Focus», «What We Do», «EZDNB2» y «EZDNB3» (LOOP BOX #2), cortadas y remasterizadas | Of Far Different Nature, fardifferent.carrd.co | CC BY 4.0, ver `licenses/Musica-Of-Far-Different-Nature-CC-BY-4.0.txt` |
 | Pistola neumática de boxes: «mmm pit crew 1.aif» y «Air Impact Wrench», recortadas y mezcladas | Bobby Beck y sevenbsb (freesound.org) | CC0, ver `licenses/Sonido-pistola-de-boxes-CC0.txt` |
-| Motor de los fórmula: tramos de cuatro grabaciones de autos de carrera reales, llevados a vueltas constantes | Ears68 y richwise (freesound.org) | CC0, ver `licenses/Sonido-motor-formulas-CC0.txt` |
+| Motores de las ocho categorías: simulador propio combinado con tramos de cuatro grabaciones de autos de carrera reales | Ears68 y richwise (freesound.org) | CC0, ver `licenses/Sonido-motor-formulas-CC0.txt` |
 | Medidas de las escapatorias, tomadas sobre fotos aéreas oficiales (las fotos no se distribuyen) | los organismos que figuran en el archivo de licencias | ver `licenses/Escapatorias-fotos-aereas.txt` |
 | Trazados de los circuitos de Fórmula: bacinger/f1-circuits | Tomislav Bacinger | MIT, ver `licenses/f1-circuits-MIT.txt` |
 | Trazados de kartódromos y tribunas | colaboradores de OpenStreetMap | ODbL |

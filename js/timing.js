@@ -32,7 +32,7 @@ function unpackLap(s){try{const o=JSON.parse(s),g=new Int16Array(unb64(o.g).buff
 // la largada (y en tres kartódromos el sentido de giro) pasó a ser la real: un fantasma grabado antes de eso no sirve
 const gSirve=g=>{const d=(i,k)=>Math.hypot(g.x[i]-trk.px[k],g.z[i]-trk.pz[k]);if(d(0,0)>25)return false;for(let i=0;i<g.x.length;i++)if(d(i,0)>45)return(g.x[i]-trk.px[0])*trk.tx[0]+(g.z[i]-trk.pz[0])*trk.tz[0]>0;return false};
 function loadRef(key){if(!trk)return null;try{const s=localStorage.getItem(GKEY(key));if(!s)return null;const L=unpackLap(s);return L&&L.tr.length===trk.N&&gSirve(L.g)?L:null}catch(e){return null}}
-function saveRef(key,L){try{localStorage.setItem(GKEY(key),packLap(L))}catch(e){}}
+function saveRef(key,L){try{SAV.pone(GKEY(key),packLap(L))}catch(e){}}
 
 /* ---------- estado de la sesión ---------- */
 const TM={b1:0,b2:0,ov:[],me:[],at:[],laps:[],best:null,ref:null,cmp:null,rec:null,cv:null,cb:null,offT:0,gm:null,gsrc:null,note:'',noteT:0,cs:null,csK:'',chips:[0,0,0]};
@@ -79,7 +79,7 @@ function tmPlayerLap(lt){const k=player,N=trk.N,solo=tmSolo(),inv=solo&&TM.offT>
 // fantasma: copia translúcida de tu mejor vuelta, del mismo auto
 const ghostMat=new THREE.MeshBasicMaterial({color:0xbfe3ff,transparent:true,opacity:.26,depthWrite:false}),ghostMatS=ghostMat.clone();ghostMatS.skinning=true;
 function tmGhostMake(){tmClear();if(SIM||!tmSolo()||!S.set.ghost)return;const m=makeVehicle(player.ci,0xffffff,0xffffff,'',1,true,null);
- m.g.traverse(o=>{if(o.isMesh){if(o.userData.blob){o.visible=false;return}if(o.geometry.userData.base)o.geometry=o.geometry.userData.base;o.material=o.isSkinnedMesh?ghostMatS:ghostMat;o.castShadow=o.receiveShadow=false;o.renderOrder=2}});m.g.visible=false;scene.add(m.g);TM.gm=m}
+ m.g.traverse(o=>{if(o.isMesh){if(o.userData.blob||o.name==='calco'){o.visible=false;return}if(o.geometry.userData.base)o.geometry=o.geometry.userData.base;o.material=o.isSkinnedMesh?ghostMatS:ghostMat;o.castShadow=o.receiveShadow=false;o.renderOrder=2}});m.g.visible=false;scene.add(m.g);TM.gm=m}
 function tmFrame(){const m=TM.gm;if(!m)return;const G=TM.gsrc,k=player;if(!G||!k||k.lap<1||k.fin||!['race','done','paused'].includes(state)){m.g.visible=false;return}
  const t=raceT-k.ls-(1-clamp(acc*120,0,1))/120,f=t/.05,i=Math.floor(f),n=G.x.length;if(i<0||i>=n-1){m.g.visible=false;return}
  const a=f-i;let dh=G.h[i+1]-G.h[i];while(dh>Math.PI)dh-=2*Math.PI;while(dh<-Math.PI)dh+=2*Math.PI;
@@ -139,7 +139,7 @@ function tmTargetUpd(){const tg=$('#hTarget');if(!tg||!RC)return;if(!tmSolo()){t
    precedidas de un tramo de lanzamiento; los rivales marcan sus tiempos durante la sesión. */
 let QW=null;
 const qFmt=(ci,n)=>CATS[ci].id==='fm'?{ko:true,ses:['Q1','Q2','Q3'],out:(n||fieldN(ci)+1)>=20?[(n||fieldN(ci)+1)-16,6]:(n||fieldN(ci)+1)>=10?[3,3]:[1,1]}:{ko:false,ses:[CATS[ci].type==='kart'?'Cronometrada':'Clasificación']};
-function startWeekend(race){const f=qFmt(race.ci,race.field.length+1);QW={race,f,stage:0,alive:null,grid:[],res:[]};startQuali()}
+function startWeekend(race){const f=qFmt(race.ci,race.field.length+1);QW={race,f,stage:0,alive:null,grid:[],res:[]};const w=race.mode==='career'&&race.ses&&S.car?wkOf(S.car).qk:null;if(w&&f.ko&&w.id===race.ses.id&&w.stage>0&&w.stage<3){QW.stage=w.stage;QW.alive=w.alive.slice();QW.grid=w.grid.slice()}startQuali()}
 function startQuali(){const Q=QW,R=Q.race,ref=refT(TRACKS[R.ti].id,CATS[R.ci].id)||90;
  if(!Q.alive)Q.alive=R.field.map(r=>r.n);
  Q.ai=R.field.filter(r=>Q.alive.includes(r.n)).map(r=>{const s=aiLvl(r,R),base=lapModel(ref,s.sk,s.lv)*(1+(Q.stage*-.002));
@@ -175,7 +175,8 @@ function qSimRest(){const Q=QW,R=Q.race,ref=refT(TRACKS[R.ti].id,CATS[R.ci].id)|
 // saltar lo que queda de la clasificación: si ya marcaste un tiempo vale ese; si no, tu lugar sale de la dificultad, igual que con la clasificación apagada
 const qSkipP=()=>{const Q=QW,t=player&&isFinite(player.best)?player.best:0;return t?Q.ai.filter(a=>a.t<t).length:Math.min(difGrid(Q.race.field.length+1),Q.ai.length)};
 function qSkip(){const Q=QW;if(!Q)return;const p=qSkipP(),v=Q.ai.slice().sort((a,b)=>a.t-b.t).map(a=>a.r.n);v.splice(p,0,'me');Q.grid=v.concat(Q.grid);qToRace()}
-function qToRace(){const Q=QW;if(!Q)return;const g=Q.grid.slice();QW=null;if(Q.race.mode==='career'&&Q.race.ses){wkQDone(g);return}startRace(Object.assign({},Q.race,{grid:g,qres:Q.res}))}
+function qGuarda(cont){const Q=QW,c=S.car;if(!Q||Q.hecha||Q.race.mode!=='career'||!Q.race.ses||!c)return;const w=wkOf(c);if(cont)w.qk={id:Q.race.ses.id,stage:Q.stage+1,alive:Q.alive.slice(),grid:Q.grid.slice()};else{Q.hecha=1;delete w.qk;wkPole(c,wkSes(c),Q.grid.slice());wkAdvance(c)}save()}
+function qToRace(){const Q=QW;if(!Q)return;const g=Q.grid.slice();QW=null;if(Q.race.mode==='career'&&Q.race.ses){if(Q.hecha)careerSession();else{delete wkOf(S.car).qk;wkQDone(g)}return}startRace(Object.assign({},Q.race,{grid:g,qres:Q.res}))}
 
 /* ---------- análisis en la pantalla de resultados ---------- */
 function tmAnaHTML(){const en=LANG==='en',B=TM.best,key=recKey();let h='';

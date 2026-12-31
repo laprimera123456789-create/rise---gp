@@ -20,7 +20,7 @@ function vscStart(){VSC.on=true;VSC.n++;VSC.t=16+rnd()*7;VSC.warn=false;
 const vscConv=k=>VSC.on&&state==='race'&&!!RC.pit&&k.lap<laps&&!k.pitReq&&!k.pitPh&&!k.fin&&!k.dnf&&!!boxSirve(k)&&vscLlega(k)&&(!cliEspera(k)||cliPide(k)>=0);
 function vscTick(dt){if(!VSC.on)return;if(state!=='race'&&state!=='done'){return}VSC.t-=dt;
  if(VSC.t<3.2&&!VSC.warn){VSC.warn=true;if(!SIM)flash(L({es:'El VSC termina',en:'VSC ending',pt:'O VSC termina',it:'La VSC sta per finire',fr:'Fin de la VSC imminente',de:'VSC endet gleich'}),1600,true)}
- if(VSC.t<=0){VSC.on=false;debClear();if(!SIM){flash(L({es:'Bandera verde',en:'Green flag',pt:'Bandeira verde',it:'Bandiera verde',fr:'Drapeau vert',de:'Grüne Flagge'}),1500,true);snd('go')}vscHud()}}
+ if(VSC.t<=0){VSC.on=false;pzaJunta();if(!SIM){flash(L({es:'Bandera verde',en:'Green flag',pt:'Bandeira verde',it:'Bandiera verde',fr:'Drapeau vert',de:'Grüne Flagge'}),1500,true);snd('go')}vscHud()}}
 function vscCap(k,vmax){return VSC.on&&!k.pitPh?Math.min(vmax,k.st.vmax*VSC.f):vmax}
 function vscHud(){const e=document.getElementById('hVsc');if(e)e.classList.toggle('on',VSC.on);const h=document.getElementById('hud');if(h)h.classList.toggle('vsc',VSC.on)}
 

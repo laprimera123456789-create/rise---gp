@@ -73,7 +73,7 @@ function festUpdate(dt){const F=FEST;if(!F.grp)return;F.f++;
  const dc=Math.hypot(F.x-cam.position.x,F.z-cam.position.z);
  // aparece con el primero en la segunda mitad de la última vuelta; si cambia la punta mientras nadie los ve, se trepan los del otro equipo
  if((state==='race'||state==='done')&&(F.f%12===0||!F.k&&state==='done')){const L=ranking()[0];if(L&&!L.dnf&&(L.fin||L.lap>=laps&&(laps+1)*trk.N-L.prog<trk.N*.42)){if(!F.on||!festSame(F.k,L)&&!(F.k&&F.k.fin)&&dc>115){festTeam(L);F.on=true}else if(festSame(F.k,L)&&L.fin&&!F.k.fin)F.k=L;F.ok=festSame(F.k,L)}}
- const pod=typeof POD!=='undefined'&&POD.on;if(!F.on||pod){F.grp.visible=false;return}
+ const pod=typeof POD!=='undefined'&&POD.on||state==='replay'&&!!RCH.c;/* en la repetición de un choque nadie festeja todavía */if(!F.on||pod){F.grp.visible=false;return}
  // cuánto festejan: van calentando mientras se acerca y explotan cuando llega. Si a último momento los pasaron, se quedan quietos
  const k=F.k,rem=((laps+1)*trk.N-k.prog)*trk.ds;F.cut+=k.fin?dt:0;const to=!F.ok?0:k.fin?(F.cut<22?1:.62):lerp(1,.4,sstep(170,420,rem));F.e+=clamp(to-F.e,-dt*1.6,dt*1.5);F.t+=dt;
  const zf=.577/Math.tan((cam.fov||60)*Math.PI/360);cam.getWorldDirection(_cf2);const al=(F.x-cam.position.x)*_cf2.x+(F.z-cam.position.z)*_cf2.z;

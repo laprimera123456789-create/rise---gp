@@ -116,13 +116,35 @@ function lluLinea(){const t=trk;if(t)LSK.uSk.value.set(1/(t.N*t.ds),player?playe
  if(LSK.tSk.value)LSK.tSk.value.dispose();const x=LSK.tSk.value=new THREE.DataTexture(U,W,H,THREE.RGBAFormat);x.wrapS=x.wrapT=THREE.RepeatWrapping;x.magFilter=x.minFilter=THREE.LinearFilter;x.needsUpdate=true}
 /* pista mojada en Alta, Media y Baja: una capa sobre el material de siempre. El asfalto se oscurece y devuelve el cielo y lo que hay alrededor según el
    ángulo; donde se juntan los charcos es un espejo. En seco no suma nada. osc: cuánto queda del color al mojarse; lej: hasta qué distancia */
+const BRSU={value:new THREE.Color(0,0,0)};
 function cliPiso(m,osc=.34,lej=1e5){if(!m||m.userData.cli)return m;m.userData.cli=1;const p=m.onBeforeCompile,k0=m.customProgramCacheKey,ps=p?p.toString():'';
- m.onBeforeCompile=function(s,r){if(p)p.call(this,s,r);Object.assign(s.uniforms,{uAgC:CINE.wet,uCmC:CLI.u.cam,uCsC:CLI.u.sky,uMcC:{value:texMacro},uOsC:{value:new THREE.Vector2(osc,lej)}},LSK);
+ m.onBeforeCompile=function(s,r){if(p)p.call(this,s,r);Object.assign(s.uniforms,{uEsC:CINE.est,uAgC:CINE.wet,uAfC:CLI.u.af,uNoC:CINE.noche,uChC:TOPE.u.ch,uCmC:CLI.u.cam,uCsC:CLI.u.sky,uMcC:{value:texMacro},uOsC:{value:new THREE.Vector2(osc,lej)},uShC:BRSU},LSK);dsgUni(s.uniforms);mateUni(s.uniforms);
   s.vertexShader=s.vertexShader.replace('void main() {','attribute vec3 sm;varying vec3 vCl,vCs,vCn;\nvoid main() {').replace('#include <project_vertex>','#include <project_vertex>\n vCl=(modelMatrix*vec4(transformed,1.)).xyz;vCs=sm;vCn=mat3(modelMatrix)*normal+vec3(0.,1e-3,0.);');
-  s.fragmentShader=s.fragmentShader.replace('void main() {',`uniform float uAgC;uniform vec2 uOsC;uniform vec3 uCmC,uCsC;uniform sampler2D uMcC;varying vec3 vCl,vCs,vCn;\n${LSKF}void main() {`).replace('#include <tonemapping_fragment>',`float uAg=uAgC*somW;if(uAg>.02){
-   vec3 vv=normalize(uCmC-vCl),nn=normalize(vCn);float aa=texture2D(uMcC,vCl.xz*.013).r,bb=texture2D(uMcC,vCl.xz*.0037+.31).r,cc=texture2D(uMcC,vCl.xz*.17).r,fi=smoothstep(0.,.5,uAg),pp=smoothstep(0.,.42,uAg*1.05-.72+(bb-.5)*2.1+(aa-.5)*1.5+(cc-.5)*.5);
+  /* en marcha el árido se lee estirado a lo largo de la pista: es lo que ve el ojo a esa velocidad. Con el grano nítido, a 60 cuadros por segundo salta medio metro
+     por cuadro, titila como estática y el auto parece ir por encima del piso. vCs.z: 1 solo en las cintas de la pista (el resto del suelo queda igual) */
+  s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',`#ifdef USE_MAP
+   vec4 texelColor=texture2D(map,vUv);if(vCs.z>.5&&uEsC>.3){float w=(uEsC-.3)/.7;vec4 q=texture2D(map,vec2(vCs.x*.42,vCs.y*.0173));float g=dot(texture2D(map,vUv,16.).rgb,vec3(.3333));texelColor.rgb=mix(texelColor.rgb,vec3(g)+(q.rgb-g)*.62,w);}
+   texelColor=mapTexelToLinear(texelColor);diffuseColor*=texelColor;
+   {float gm=dot(mapTexelToLinear(texture2D(map,vUv,16.)).rgb,vec3(.3333));vec4 dq=dsgLee(vCs,.0015/gl_FragCoord.w);dq.x*=dsgRaya(uMcC,vCs)*(1.-.78*smoothstep(.08,.55,uAfC.y));diffuseColor.rgb=dsgPinta(diffuseColor.rgb,dq,clamp(.5*dot(texelColor.rgb,vec3(.3333))/gm,0.,1.));}
+   #endif`).replace('#include <color_fragment>',`#include <color_fragment>
+   #ifndef USE_MAP
+   {float gr=texture2D(uMcC,vCl.xz*2.1).r*.6+texture2D(uMcC,vCl.zx*5.3).r*.4,pi=.0015/gl_FragCoord.w;vec4 d=dsgLee(vCs,pi)*vec4(.8*dsgRaya(uMcC,vCs),0.,.7,0.);
+   #ifdef PIANO
+   diffuseColor.rgb=pian(diffuseColor.rgb,vCs,gr,pi,uMcC);
+   #else
+   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.075),smoothstep(.56,.80,gr+(texture2D(uMcC,vCl.xz*.31).r-.5)*.5)*.55);
+   #endif
+   diffuseColor.rgb=dsgPinta(diffuseColor.rgb,d,gr);}
+   #endif`);
+  s.fragmentShader=s.fragmentShader.replace('void main() {',`uniform float uEsC;uniform float uAgC,uNoC;uniform sampler2D uChC;uniform vec2 uAfC;uniform vec3 uShC;uniform vec2 uOsC;uniform vec3 uCmC,uCsC;uniform sampler2D uMcC;varying vec3 vCl,vCs,vCn;\n${LSKF}${DSGF}${PIANF}void main() {`).replace('#include <tonemapping_fragment>',`float nT=texture2D(uMcC,vCl.xz*.0037+.31).r-.5,lt=step(.8,vCs.z)*(1.-smoothstep(.9,2.7,abs(vCs.x-(vCs.z-1.)*1000.)+nT*1.6+(texture2D(uMcC,vCl.xz*.11).r-.5)*.9)),uAg=mix(max(uAfC.x,uAgC),uAgC,lt)*somW,uPz=mix(max(uAfC.y,uAgC),uAgC,lt)*somW;{/* de lejos el asfalto seco se aclara: a ras de la vista devuelve algo de cielo */vec3 vd=uCmC-vCl;float gz=1.-abs(vd.y)/max(length(vd),.01);gz*=gz;gz*=gz;gl_FragColor.rgb+=uShC*(gz*gz*vCs.z*somW*(1.-min(1.,uAg*1.6)));}if(uPz>.02){
+   vec3 vv=normalize(uCmC-vCl),nn=normalize(vCn);float aa=texture2D(uMcC,vCl.xz*.013).r,bb=texture2D(uMcC,vCl.xz*.0037+.31).r,cc=texture2D(uMcC,vCl.xz*.17).r,fi=smoothstep(.14,.62,uAg),
+   /* los mismos charcos de Ultra: de borde irregular */lv=uPz-.86+(texture2D(uChC,vCl.xz*.0417).r-.5)*1.15+(texture2D(uChC,mat2(.7986,-.6018,.6018,.7986)*vCl.xz*.0149+.3).r-.5)*.95+(bb-.5)*.8,pp=smoothstep(0.,.11,lv)*smoothstep(0.,.35,uPz);
+   #ifdef PIANO
+   pp=0.;
+   #endif
+   fi=max(fi,pp);
    // mojado: rugoso, el reflejo se estira y se apaga un poco; charco: espejo
-   float ru=mix(.55,.12,pp),q=1.-pp,br;vec3 rf=reflect(-vv,normalize(nn+vec3((cc-.5)*.10*q,0.,(aa-.5)*.08*q)));rf.y=abs(rf.y);float ff=(.02+.98*pow(1.-clamp(dot(vv,nn),0.,1.),5.))*mix(.62,.96,pp),cl=lskM(rf,atan(rf.z,rf.x)*.1591549,vCs,ru,br);
-   vec3 re=uCsC*mix(br,.92+.35*min(1.,rf.y*2.),cl);gl_FragColor.rgb=mix(gl_FragColor.rgb*mix(1.,uOsC.x,fi),re,ff*fi*smoothstep(1.,.3,distance(uCmC,vCl)/uOsC.y));}
+   float ru=mix(.42,.05,pp),q=1.-pp,br;vec3 rf=reflect(-vv,normalize(nn+vec3((cc-.5)*.10*q,0.,(aa-.5)*.08*q)));rf.y=abs(rf.y);float ff=(.02+.98*pow(1.-clamp(dot(vv,nn),0.,1.),5.))*mix(.76,1.,pp)+mix(.045,.13,pp)*(1.-smoothstep(.20,.66,dot(vv,nn))),cl=lskM(rf,atan(rf.z,rf.x)*.1591549,vCs,ru,br);
+   /* de noche lo que se refleja no es solo el cielo: también la bruma, los muros y las tribunas, bañados por los focos */vec3 re=uCsC*mix(br,.92+.35*min(1.,rf.y*2.),cl)+uNoC*vec3(.088,.088,.092)*(1.-.5*pp);gl_FragColor.rgb=mix(gl_FragColor.rgb*mix(1.,.66,pp)*mix(1.,mix(uOsC.x,.66,uNoC),max(pp,smoothstep(.02,.34,uAg))),re,ff*fi*smoothstep(1.,.3,distance(uCmC,vCl)/uOsC.y));}
    #include <tonemapping_fragment>`)};
  m.customProgramCacheKey=function(){return(k0===THREE.Material.prototype.customProgramCacheKey?ps:k0.call(this))+'|cli'};return m}

@@ -46,6 +46,7 @@ Los árboles van aparte: `arbol_baja.py` baja los modelos, `arbol_foto.py` les s
 | Relieve | Copernicus DEM GLO-30 (GLO-90 en Bakú) | Licencia Copernicus, ver `licenses/Copernicus-DEM.txt` |
 | Relieve de Mónaco y Le Castellet, alturas y suelo de Mónaco | IGN (Francia): RGE ALTI, LiDAR HD y BD ORTHO | Licence Ouverte Etalab 2.0, ver `licenses/Relieve-IGN-USGS-Mapzen.txt` |
 | Relieve de Austin, Miami y Las Vegas | USGS 3DEP | Dominio público |
+| Relieve cercano de Zandvoort (dunas) | Actueel Hoogtebestand Nederland (AHN), modelo de terreno de 0,5 m, servicio WCS de PDOK | CC0, ver `licenses/Relieve-IGN-USGS-Mapzen.txt` |
 | Relieve de Montreal | Mapzen Terrain Tiles | Ver `licenses/Relieve-IGN-USGS-Mapzen.txt` |
 | Tipo de suelo y color | ESA WorldCover 2021 | CC BY 4.0, ver `licenses/ESA-WorldCover-CC-BY-4.0.txt` |
 | Edificios, agua, muelles, calles y árboles | Overture Maps, con datos de OpenStreetMap | ODbL, ver `licenses/Edificios-OpenStreetMap-Overture-ODbL.txt` |
