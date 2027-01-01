@@ -69,9 +69,10 @@ function entPasa(go,s){const e=$('#'+cur);if(sinMov.matches||!e||!e.animate||thr
   for(const[q,x,y]of P)q.animate([{opacity:0,translate:32*s+'px 0',offset:0}],{duration:430,delay:Math.max(0,entT(x,s)-15+y*50-u),easing:'cubic-bezier(.16,.84,.32,1)',fill:'backwards'})};
  requestAnimationFrame(()=>requestAnimationFrame(arma));return true}
 const entra=(e,go)=>{if(!entPasa(go,1))go()},entVuelve=go=>['qmode','play','pilot','settings','career','garage'].includes(cur)&&entPasa(go,-1);
+const thrEsp=f=>{f.dataset.t=L({es:'Preparando la pista',en:'Preparing the track',pt:'Preparando a pista',it:'Prepariamo la pista',fr:'Préparation de la piste',de:'Strecke wird vorbereitet'});f.classList.add('esp')};
 const through=(fn,a=220,b=340)=>{const f=$('#fade');thrN++;thrTapa();
  return fadeTo(1,a).then(()=>{errStep('transición desde '+cur);try{fn();thrCam()}catch(e){thrMal(e)}errStepEnd();const w=carP;
-  if(!w)return;f.dataset.t=L({es:'Preparando la pista',en:'Preparing the track',pt:'Preparando a pista',it:'Prepariamo la pista',fr:'Préparation de la piste',de:'Strecke wird vorbereitet'});f.classList.add('esp');return Promise.race([w.then(thrCam).catch(thrMal),new Promise(r=>setTimeout(r,15000))])}).catch(()=>{}).then(()=>state==='countdown'&&TXP.n>0?texLlega():0)
+  if(!w)return;thrEsp(f);return Promise.race([w.then(thrCam).catch(thrMal),new Promise(r=>setTimeout(r,15000))])}).catch(()=>{}).then(()=>{if(state==='countdown'&&TXP.n>0)return texLlega();if(state==='menu'&&griPropia()){const e=setTimeout(()=>thrEsp(f),350);return griTapa(5000).then(()=>clearTimeout(e))}})
  .then(()=>{f.classList.remove('esp');thrN=Math.max(0,thrN-1);thrTapa();return fadeTo(0,b)})};
 // tocar una opción la muestra (su información, el auto con esa pintura); lo que tiene consecuencias (firmar con un equipo,
 // instalar una mejora, largar la fecha) va en su botón. Tocar otra vez la opción ya elegida la ejecuta solo donde no cuesta nada;
@@ -178,7 +179,7 @@ function openQMode(fade){audioInit();backTo='menu';const go=()=>{if(fade)preview
  if(fade)through(go);else go()}
 function toMenu(fade=true){audioInit();calm();backTo='menu';carTk++;carP=null;
  const go=()=>{preview(homeCat(),homeTrack(),homeTod());state='menu';renderMenu();show('menu')};
- if(fade){if(!entVuelve(go))through(go)}else{go();updCam(.016);snapCam()}}
+ if(fade){/* si cambió la fecha hay que armar otra pista: con el telón, y la luz sigue pasando hasta que esté */const t=()=>through(go);if(!entVuelve(trkMal(homeTrack(),homeTod())?t:go))t()}else{go();updCam(.016);snapCam()}}
 
 /* ================= modo historia ================= */
 const ELENA=['Elena Ruiz','Jefa de equipo'];

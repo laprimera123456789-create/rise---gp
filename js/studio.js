@@ -104,13 +104,14 @@ function msSync(){const w=STU.on&&!HG.on;stuNitido(w||GRI.on);if(!MS.z)MS.z=pars
 /* ---------- Modo historia: la foto del auto en la grilla ----------
    La tarjeta lleva una foto fija: el auto de la categoría en el circuito de la próxima fecha. La de fábrica viene hecha (img/h_*.webp). Si el
    jugador cambió la pintura o el piloto, la foto se saca acá, una sola vez, con los suyos: varias tomas con la lente apenas corrida,
-   promediadas, y después no se dibuja más en 3D. Atrás queda solamente el fondo */
-const GRI={on:false,li:false,q:false,ok:'',n:0,pl:null,tr:null,ta:null,sc:null,a0:.5,e:1,c:0,cal:null,cm:0,cn:0},GRIN=32;
+   promediadas, y después no se dibuja más en 3D. Atrás queda solamente el fondo. Si falta, se saca con la pantalla de carga o el telón puestos:
+   cuando se abre el menú, ya está. Solo si cambió la pintura o el piloto se saca con el menú a la vista, una toma cada dos cuadros */
+const GRI={on:false,li:false,q:false,ok:'',n:0,pl:null,tr:null,ta:null,sc:null,a0:.5,e:1,c:0,cal:null,cm:0,cn:0,p:null,tapa:false,sk:0,N:32};
 const griQuiere=()=>state==='menu'&&!!(player&&player.m&&trk&&RC&&RC.mode==='preview');
 const griLista=()=>trk.ti===RC.ti&&!horFalta(TRACKS[trk.ti].id)&&!glbWait(CATS[player.ci].id)&&!carP&&TXP.n<=0&&(!arbP||!!arbT&&!!arbT.image);
 const griPropia=()=>{const p=S.pilot;return!!(S.color||S.det||p.hp||p.h1!==1||p.h2!==6||p.h3!==2||p.vis||p.suit!==1)};
 const griMed=()=>{const e=$('#menu .tjH .tjf'),q=e&&lrect(e);return q&&q.width?Math.round(q.width)+'x'+Math.round(q.height):''};
-const griClave=()=>[1,player.ci,trk.ti,trk.tod,S.color,S.det,pilClave(),griMed()].join('.');
+const griClave=()=>[2,player.ci,trk.ti,trk.tod,S.color,S.det,pilClave(),griMed()].join('.');
 /* la foto propia queda guardada: al abrir el juego aparece de una, sin sacarla otra vez */
 function griTrae(k){let s=null;try{s=JSON.parse(localStorage.getItem('risegp.foto')||'null')}catch(e){}if(!s||s.k!==k||!s.u)return false;
  const i=new Image(),p=GRI.pl;i.onload=()=>{const c=$('#mHf');if(!c||GRI.pl!==p||!GRI.on)return;c.width=i.width;c.height=i.height;c.style.left=s.l;c.style.width=s.w;c.getContext('2d').drawImage(i,0,0);GRI.ok=k;$('#menu .tjH').classList.add('vivo')};i.onerror=()=>{if(GRI.pl===p)GRI.q=true};i.src=s.u;return true}
@@ -120,19 +121,28 @@ function griSync(){const w=griQuiere();if(w!==GRI.on){GRI.on=w;GRI.pl=null;GRI.l
   const g=gridPos(0);k.x=g.x;k.z=g.z;k.h=g.h;k.idx=g.i;k.d=trk.T.gx;syncKart(k,0);
   /* tres cuartos de frente, del lado del sol; si igual queda a contraluz, se expone para el auto, como haría un fotógrafo */
   const l=a=>{const o=Math.PI/2-a-k.h;return Math.cos(o)*SUNV.x+Math.sin(o)*SUNV.z},no=trk.tod===3,d=l(.5),i=l(-.5);GRI.a0=!no&&i>d?-.5:.5;GRI.c=no?.25:clamp(.25-Math.max(d,i),0,1);GRI.e=1+.22*GRI.c}
- if(!GRI.q)return;orbit=Math.PI/2-GRI.a0-k.h;ORB.v=0;if(!GRI.li&&performance.now()-MS.tc>900&&griLista()){GRI.li=true;GRI.n=-2;GRI.cal=null;updCam(.016);snapCam()}}
+ if(!GRI.q)return;orbit=Math.PI/2-GRI.a0-k.h;ORB.v=0;if(!GRI.li&&(GRI.tapa||performance.now()-MS.tc>900)&&griLista()){GRI.li=true;GRI.n=-2;GRI.N=GRI.tapa?32:20;GRI.cal=null;griPosa()}}
+/* la cámara de la foto: se acomoda de una y queda clavada, con el lugar de la tarjeta, para todas las tomas. Si se iba acomodando, la foto salía movida */
+function griPosa(){MF.t=0;updCam(0);viewOff=viewOffT;viewOffY=viewOffYT;camCut=true;updCam(0);const q=lrect($('#menu .tjH .tjf')),x=Math.max(0,q.left),y=Math.max(0,q.top);
+ GRI.p={p:cam.position.clone(),q:cam.quaternion.clone(),f:cam.fov,V:cam.view&&cam.view.enabled?[cam.view.offsetX,cam.view.offsetY]:null,x,y,w:Math.min(vpW,q.right)-x,h:Math.min(vpH,q.bottom)-y,l:x-q.left-q.height*.06139}}
+addEventListener('resize',()=>{GRI.pl=null});
+/* espera, con el menú tapado, a que la foto propia esté puesta; si tarda de más, abre igual y se termina después */
+function griTapa(ms){const f=$('#menu'),c=$('#menu .tjH'),t0=performance.now();GRI.tapa=true;f.classList.remove('enter','onda');c.classList.add('ya');
+ return new Promise(r=>{const m=()=>{if(state==='menu'&&griPropia()&&!(GRI.on&&GRI.pl===player&&GRI.tr===trk&&GRI.ok===griClave())&&performance.now()-t0<(GRI.li?ms+12000:ms)){setTimeout(m,30);return}
+  GRI.tapa=false;if(cur==='menu'){f.classList.add('enter');clearTimeout(f._t);f._t=setTimeout(()=>f.classList.remove('enter','onda'),1100)}r();setTimeout(()=>c.classList.remove('ya'),60)};m()})}
 /* los sombreados se arman de a poco, tres materiales por cuadro: así el menú no se frena */
 function griCala(){const M=new Map(),L=[];scene.traverseVisible(o=>{if(!o.material)return;const m=Array.isArray(o.material)?o.material[0]:o.material;if(!M.has(m))M.set(m,M.size);L.push([o,M.get(m)])});GRI.cal=L;GRI.cm=M.size;GRI.cn=0}
-function griToma(){const c=$('#menu .tjH'),f=c&&c.querySelector('.tjf'),cv=$('#mHf'),q=f&&lrect(f);if(!cv||!q||!q.width)return;if(!GRI.cal)griCala();
- const v=GRI.cn+=3,oc=v<GRI.cm+3?GRI.cal.filter(a=>a[1]>=v&&a[0].visible).map(a=>a[0]):[],va=!oc.length,n=GRI.n,pr=R.getPixelRatio(),x=Math.max(0,q.left),y=Math.max(0,q.top),w=Math.min(vpW,q.right)-x,h=Math.min(vpH,q.bottom)-y,ex=R.toneMappingExposure,he=hemi.intensity,P=cam.position.clone(),V=cam.view&&cam.view.enabled?Object.assign({},cam.view):null;
- for(const o of oc)o.visible=false;
- if(va&&n>=0){const g=n*2.39996,r=Math.sqrt((n+.5)/GRIN)*.02,a=Math.cos(g)*r,b=Math.sin(g)*r,E=cam.matrixWorld.elements,D=Math.max(2,cam.position.distanceTo(player.m.g.position)-.8),fp=vpH/2/Math.tan(cam.fov*Math.PI/360)/D;
-  cam.position.x+=E[0]*a+E[4]*b;cam.position.y+=E[1]*a+E[5]*b;cam.position.z+=E[2]*a+E[6]*b;cam.setViewOffset(vpW,vpH,(V?V.offsetX:0)+(n*.7548777%1-.5)/pr-a*fp,(V?V.offsetY:0)+(n*.5698403%1-.5)/pr+b*fp,vpW,vpH);cam.updateMatrixWorld()}
+function griToma(){const c=$('#menu .tjH'),cv=$('#mHf'),p=GRI.p;if(!cv||!p||p.w<9)return;if(!GRI.cal)griCala();
+ const v=GRI.cn+=3,oc=!GRI.tapa&&v<GRI.cm+3?GRI.cal.filter(a=>a[1]>=v&&a[0].visible).map(a=>a[0]):[],va=!oc.length,n=GRI.n,pr=R.getPixelRatio(),{x,y,w,h}=p,ex=R.toneMappingExposure,he=hemi.intensity,V=p.V,pon=()=>{cam.position.copy(p.p);cam.quaternion.copy(p.q);cam.fov=p.f;if(V)cam.setViewOffset(vpW,vpH,V[0],V[1],vpW,vpH);else{if(cam.view)cam.view.enabled=false;cam.updateProjectionMatrix()}cam.updateMatrixWorld()};
+ for(const o of oc)o.visible=false;pon();
+ if(va&&n>=0){const g=n*2.39996,r=Math.sqrt((n+.5)/GRI.N)*.02,a=Math.cos(g)*r,b=Math.sin(g)*r,E=cam.matrixWorld.elements,D=Math.max(2,cam.position.distanceTo(player.m.g.position)-.8),fp=vpH/2/Math.tan(cam.fov*Math.PI/360)/D;
+  cam.position.x+=E[0]*a+E[4]*b;cam.position.y+=E[1]*a+E[5]*b;cam.position.z+=E[2]*a+E[6]*b;cam.setViewOffset(vpW,vpH,(V?V[0]:0)+(n*.7548777%1-.5)/pr-a*fp,(V?V[1]:0)+(n*.5698403%1-.5)/pr+b*fp,vpW,vpH);cam.updateMatrixWorld()}
  R.setScissor(x,vpH-y-h,w,h);R.setScissorTest(true);R.toneMappingExposure=ex*GRI.e;hemi.intensity=he*(1+.4*GRI.c);
- try{drawScene()}finally{for(const o of oc)o.visible=true;R.setScissorTest(false);R.toneMappingExposure=ex;hemi.intensity=he;cam.position.copy(P);if(V)cam.setViewOffset(V.fullWidth,V.fullHeight,V.offsetX,V.offsetY,V.width,V.height);else if(cam.view)cam.clearViewOffset();cam.updateMatrixWorld()}
- if(!va)return;if(n>=0){const W=Math.round(w*pr),H=Math.round(h*pr);if(!n){cv.width=W*2;cv.height=H*2;cv.style.left=x-q.left-q.height*.06139+'px';cv.style.width=w+'px'}const g=cv.getContext('2d');g.globalAlpha=1/(n+1);g.imageSmoothingQuality='high';g.drawImage(R.domElement,Math.round(x*pr),Math.round(y*pr),W,H,2*(n*.7548777%1-.5),2*(n*.5698403%1-.5),cv.width,cv.height)}
- if(++GRI.n>=GRIN){GRI.li=GRI.q=false;GRI.ok=griClave();c.classList.add('vivo');setTimeout(()=>{try{localStorage.setItem('risegp.foto',JSON.stringify({k:GRI.ok,l:cv.style.left,w:cv.style.width,u:cv.toDataURL('image/webp',.86)}))}catch(e){}},400)}}
-function griCuadro(){if(!GRI.on)return false;if(!GRI.ta){GRI.ta=msLin(1);GRI.sc=new THREE.Scene();GRI.sc.add(GRI.ta)}if(GRI.li&&!ENT.p)griToma();
+ try{drawScene()}finally{for(const o of oc)o.visible=true;R.setScissorTest(false);R.toneMappingExposure=ex;hemi.intensity=he;pon()}
+ if(!va)return;if(n>=0){const W=Math.round(w*pr),H=Math.round(h*pr);if(!n){cv.width=W*2;cv.height=H*2;cv.style.left=p.l+'px';cv.style.width=w+'px'}const g=cv.getContext('2d');g.globalAlpha=1/(n+1);g.imageSmoothingQuality='high';g.drawImage(R.domElement,Math.round(x*pr),Math.round(y*pr),W,H,2*(n*.7548777%1-.5),2*(n*.5698403%1-.5),cv.width,cv.height)}
+ if(++GRI.n>=GRI.N){GRI.li=GRI.q=false;GRI.ok=griClave();c.classList.add('vivo');const k=GRI.ok,l=cv.style.left,a=cv.style.width;/* se guarda sin frenar el juego: la comprime otro hilo */
+  setTimeout(()=>{if(GRI.ok===k)cv.toBlob(b=>{if(!b)return;const d=new FileReader();d.onload=()=>{try{localStorage.setItem('risegp.foto',JSON.stringify({k,l,w:a,u:d.result}))}catch(e){}};d.readAsDataURL(b)},'image/webp',.86)},700)}}
+function griCuadro(){if(!GRI.on)return false;if(!GRI.ta){GRI.ta=msLin(1);GRI.sc=new THREE.Scene();GRI.sc.add(GRI.ta)}if(GRI.li&&GRI.tapa){const t=performance.now();do griToma();while(GRI.li&&performance.now()-t<45)}else if(GRI.li&&!ENT.p&&(GRI.sk^=1))griToma();
  msHora(GRI.ta.material.uniforms);const a=R.autoClear;R.autoClear=false;R.setRenderTarget(null);R.render(GRI.sc,cam);R.autoClear=a;return true}
 
 /* ---------- retrato para la tarjeta Piloto: el casco, el buzo y los guantes que eligió, recortados ----------

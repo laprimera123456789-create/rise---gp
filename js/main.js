@@ -106,7 +106,8 @@ function boot(){$('#ldp').style.width='55%';$('#ldt').textContent='Armando la pi
  setTimeout(()=>{if(!glbWait(CATS[2].id))stuCalienta();preview(homeCat(),homeTrack(),homeTod());state='menu';updCam(.016);snapCam();warmGPU();stuFija();state='load';$('#ldp').style.width='100%';
   setTimeout(()=>{state='menu';renderMenu();requestAnimationFrame(t=>{lastT=t;frame(t);
    // el menú (y la salida de la pantalla de carga, que es opaca) recién cuando su fondo ya está dibujado: sin pantallazo de la pista que precalienta la GPU
-   requestAnimationFrame(()=>requestAnimationFrame(()=>{if(state==='menu'&&(cur==='load'||!cur)){show('menu');retAsk()}}))})},220)},40)}
+   requestAnimationFrame(()=>requestAnimationFrame(()=>{if(state==='menu'&&(cur==='load'||!cur)){const l=$('#load');show('menu');if(!griPropia()){retAsk();return}
+    /* la foto del auto con sus colores se saca antes de mostrar el menú */thrN++;l.classList.remove('leave');l.classList.add('tapa');griTapa(7000).then(()=>{thrN=Math.max(0,thrN-1);l.classList.replace('tapa','leave');setTimeout(()=>l.classList.remove('leave'),170);retAsk()})}}))})},220)},40)}
 (document.fonts&&document.fonts.ready?Promise.race([Promise.all([document.fonts.ready,...['700 40px','600 40px','500 20px','italic 700 40px','italic 600 20px'].map(f=>document.fonts.load(f+' '+FD).catch(()=>0))]),new Promise(r=>setTimeout(r,2500))]):Promise.resolve()).then(()=>{$('#ldp').style.width='30%';$('#ldt').textContent='Cargando autos';return Promise.race([Promise.all([loadGLBs(homeCat()),loadGLB(CATS[2].id).catch(()=>0),horPide(TRACKS[homeTrack()].id)]),new Promise(r=>setTimeout(r,15000))])}).then(()=>setTimeout(boot,30));
 
 /* ================= ganchos de prueba ================= */
