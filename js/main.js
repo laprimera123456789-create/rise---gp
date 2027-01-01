@@ -81,7 +81,7 @@ function frame(now){requestAnimationFrame(frame);ritQ=false;
  if(racing){raceTick(dw);interpOn()}else if(state==='paused'||state==='settings'&&backTo==='pause')interpOn();
  const live=state!=='paused';
  for(const k of karts)syncKart(k,live?dw:0);
- if(live&&['countdown','race','done'].includes(state))for(const k of karts){vfxKart(k,dw);chqFx(k)}else if(state==='replay'&&dw>0)for(const k of karts)vfxKart(k,dw);
+ if(live&&['countdown','race','done'].includes(state))for(const k of karts){vfxKart(k,dw);hulPaso(k);chqFx(k)}else if(state==='replay'&&dw>0)for(const k of karts){vfxKart(k,dw);hulPaso(k)}
  updPuffs(live?dw:0);updVfx(live?dw:0);if(state==='podium')podUpdate(dt);updCam(dt);crewUpdate(live?dw:0);festUpdate(live?dt*Math.min(1,gs+.5):0);ganUpdate(live?dt:0);if(player)cockKitTick(player.m,player,dt);
  // los cuadros por segundo se miden con el tiempo real (sin el tope de física) todo el tiempo que la HUD está a la vista
  if(['countdown','race','done'].includes(state)&&cur==='hud'){updHUD(dt);updTouchWidgets(dt);if(window.tutTick)tutTick(dt);if(!document.hidden)fpsTick(Math.min(.5,rdt))}
@@ -91,7 +91,7 @@ function frame(now){requestAnimationFrame(frame);ritQ=false;
   else if(rp&&!REP.pause){const k=karts[REP.ki]||player;cam.getWorldDirection(_cf);_cr.crossVectors(_cf,UP).normalize();audioFrame(dt,k,karts.filter(o=>o!==k),cam.position,_cr,_cf,0);audState='race'}
   else if(state==='garage'){if(audState!=='garage'){audioQuiet();audioVehicle(player.ci);audState='garage'}blip=Math.max(0,blip-dt*1.8);audioIdle(player,blip*blip)}
   else if(audState!=='quiet'){audioQuiet();audState='quiet'}}
- if(window.stuSync)stuSync();rimUpd();shadFreeze(dt);resAp();smbPlanas(dt);drawScene();cockMirror();renderMirror();
+ if(window.stuSync)stuSync();rimUpd();shadFreeze(dt);resAp();smbPlanas(dt);hulCuadro();drawScene();cockMirror();renderMirror();
  // calidad adaptativa: si el teléfono no llega a 40 cuadros sostenidos, baja un escalón una sola vez
  if(racing&&(state==='race'||state==='countdown')&&!document.hidden){if(ritOn())ritMira(rdt);else dynRes(dt)}else{dynW=0;RIT.esp=1.2}shadCull(dt,racing&&(state==='race'||state==='countdown'));/* también en la largada, que es lo más pesado */
  RIT.cp+=(performance.now()-cp0-RIT.cp)*.05;

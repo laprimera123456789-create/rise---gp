@@ -167,8 +167,8 @@ function envBase(T,tod){const E0=ENV[T.env],b=todOf(T);if(tod===b)return Object.
  if(b===3){D.grass=E0.dg??mulH(E0.grass,2.6)}
  if(tod===1)return D;
  if(tod===0)return Object.assign(D,{top:mixH(D.top,0x7fa8d6,.3),hor:mixH(D.hor,0xf3dcc4,.45),bot:mixH(D.bot,0xc9b49a,.2),sun:[-.75,.42,.5],sunC:0xffdcb4,morn:1,oc:0});
- // en las pistas con torres de luz, el atardecer es con el sol recién puesto: cielo violeta, luz pareja y todo encendido
- if(tod===2&&T.night)return Object.assign(D,{top:0x565e86,hor:0x82777f,bot:0x4a4450,grass:mulH(D.grass,.8),sun:[.75,.55,.36],sunC:0xffd8c4,dusk:1,crep:1,oc:0});
+ // en las pistas con torres de luz, el atardecer es con el sol recién puesto: cielo azul arriba y naranja donde se fue el sol, luz pareja y todo encendido
+ if(tod===2&&T.night)return Object.assign(D,{top:0x4a5c8e,hor:0x8b8791,bot:0x47484d,grass:mulH(D.grass,.8),sun:[.75,.55,.36],sunC:0xffdcc6,dusk:1,crep:1,oc:0});
  if(tod===2)return Object.assign(D,{top:0x27427a,hor:0xf0a560,bot:mixH(D.bot,0x8a6a4a,.6),sun:[.92,.2,.32],sunC:0xffb26a,dusk:1,oc:0});
  return Object.assign(D,{top:0x04070e,hor:0x181e2a,bot:0x0b0d11,/* noche de pista iluminada: el cielo sale casi negro, con el resplandor de la ciudad abajo */grass:mulH(D.grass,.62),sun:[.3,1,.4],sunC:0xa8bce8,night:true,oc:0})}
 const PAINT=[[0xd41c1c,'Rojo'],[0x1f4fd6,'Azul'],[0xf2c230,'Amarillo'],[0x16935a,'Verde'],[0xf07a1a,'Naranja'],[0x0d7f8c,'Petróleo'],[0xf1f2f4,'Blanco'],[0x2b2e34,'Grafito'],[0x5bb6e8,'Celeste'],[0x8c1c3a,'Bordó']];
@@ -549,7 +549,7 @@ function pbrApply(m){const D=PBRDEF[m.userData.pk],tc=PBR.t[D.c];if(!tc)return;m
  if(!m.userData.lam){m.normalMap=PBR.t[D.n]||null;m.normalScale.set(D.ns,-D.ns);if(D.r&&PBR.t[D.r])m.roughnessMap=PBR.t[D.r]}m.needsUpdate=true}
 function wsPatch(m,D){if(D.uv)return;const pas=D===PBRDEF.grass;/* aL: metros al costado del eje de la pista; el terreno de lejos no lo trae y vale 0 */m.onBeforeCompile=sh=>{sh.uniforms.uWS={value:D.s};sh.uniforms.uMac={value:texMacro};if(pas)sh.uniforms.uMvP=MATU.pa;
   sh.vertexShader=sh.vertexShader.replace('void main() {','uniform float uWS;varying vec2 vWXZ;'+(pas?'attribute vec2 aL;varying vec2 vAL;':'')+'\nvoid main() {').replace('#include <uv_vertex>','#include <uv_vertex>\n vWXZ=(modelMatrix*vec4(position,1.)).xz;'+(pas?'vAL=aL;':'')+'\n #ifdef USE_UV\n vUv=vWXZ*uWS;\n #endif');
-  sh.fragmentShader=sh.fragmentShader.replace('void main() {','uniform sampler2D uMac;varying vec2 vWXZ;\n'+(pas?PASTF+'varying vec2 vAL;':'')+'void main() {').replace('#include <map_fragment>',pas?'#include <map_fragment>\n #ifdef USE_MAP\n {vec3 u3=vec3(.3333);float pm=.4916,p2=dot(mapTexelToLinear(texture2D(map,mat2(.7986,-.6018,.6018,.7986)*vUv*.31+.37)).rgb,u3)/pm;diffuseColor.rgb=pasto(diffuse*pm,dot(texelColor.rgb,u3)/pm,p2,vWXZ,1./gl_FragCoord.w)*corte(vAL.x,1./gl_FragCoord.w);}\n #endif':'#include <map_fragment>\n {float mv=texture2D(uMac,vWXZ*.013).r*.6+texture2D(uMac,vWXZ*.0037+.31).r*.4;diffuseColor.rgb*=clamp(1.+(mv-.5)*1.5,.62,1.35);}')}}
+  sh.fragmentShader=sh.fragmentShader.replace('void main() {','uniform sampler2D uMac;varying vec2 vWXZ;\n'+(pas?PASTF+'varying vec2 vAL;':'')+'void main() {').replace('#include <map_fragment>',pas?'#include <map_fragment>\n #ifdef USE_MAP\n {vec3 u3=vec3(.3333);float pm=.4916,p2=dot(mapTexelToLinear(texture2D(map,mat2(.7986,-.6018,.6018,.7986)*vUv*.31+.37)).rgb,u3)/pm;diffuseColor.rgb=pasto(diffuse*pm,dot(texelColor.rgb,u3)/pm,p2,vWXZ,1./gl_FragCoord.w)*corte(vAL.x,1./gl_FragCoord.w);}\n #endif':'#include <map_fragment>\n {float mv=texture2D(uMac,vWXZ*.013).r*.6+texture2D(uMac,vWXZ*.0037+.31).r*.4;diffuseColor.rgb*=clamp(1.+(mv-.5)*1.5,.62,1.35);}');if(pas)hulPon(sh,'vWXZ','huPas')}}
 // Ultra: foto de color, relieve y rugosidad sobre material físico
 function pbrMat(k,col,o={}){const D=PBRDEF[k],m=new THREE.MeshStandardMaterial(Object.assign({color:C(col),roughness:.9,metalness:0},o));m.userData.pk=k;wsPatch(m,D);
  PBR.mats.push(m);pbrNeed([D.c,D.n,D.r].filter(Boolean),()=>pbrApply(m));return m}
@@ -654,7 +654,7 @@ let ENVA=null;
 // xt: lo que se suma alrededor (el box, edificio.js); en ese caso devuelve el entorno sin ponerlo en la escena
 function buildEnvPhoto(E,tex,xt){const es=new THREE.Scene(),gs=[],ms=[],L=h=>new THREE.Color(h).convertSRGBToLinear();
  const add=(g,m,f)=>{const o=new THREE.Mesh(g,m);gs.push(g);ms.push(m);if(f)f(o);es.add(o);return o};
- add(skyUV(new THREE.SphereGeometry(50,48,24),50),new THREE.MeshBasicMaterial({map:tex,side:THREE.BackSide,/* anochecer: la cámara equilibra el blanco con la luz de la pista; sin esto el asfalto sale azul */color:E.crep?new THREE.Color(1.439,1.198,1.117):0xffffff}),o=>o.rotation.y=SKY.a);
+ add(skyUV(new THREE.SphereGeometry(50,48,24),50),new THREE.MeshBasicMaterial({map:tex,side:THREE.BackSide,/* anochecer: la cámara equilibra el blanco con la luz de la pista; sin esto el asfalto sale azul */color:E.crep?new THREE.Color(1.82,1.71,.99):0xffffff}),o=>o.rotation.y=SKY.a);
  // piso: asfalto cerca, pasto más lejos (opacos: el generador guarda el brillo en el canal alfa y la transparencia lo rompe).
  // Pasto con poca saturación y franja de horizonte neutra: con el verde pleno, las partes negras de los autos se veían verdosas
  const g0=L(E.grass).multiplyScalar(.42),gl=g0.r*.2126+g0.g*.7152+g0.b*.0722,gr=new THREE.Color(gl,gl,gl).lerp(g0,.35).multiplyScalar(.85),as=L(0x47484b).multiplyScalar(.85);
@@ -670,7 +670,8 @@ function buildEnvPhoto(E,tex,xt){const es=new THREE.Scene(),gs=[],ms=[],L=h=>new
    el rojo pasaba de 1 y la curva de tono lo corría a salmón; y el reflejo del cielo a ras (lo que se ve de la trompa desde la cabina)
    lo terminaba de lavar. En pista: albedo al 58 % y reflejo del entorno al 60 % (la laca sigue reflejando nubes y árboles).
    En el estudio se ajusta aparte (drawScene) */
-const IBLD={value:.35},PAINTK={value:.58},PAINTE={value:.6},PAINTS={k:.72,e:1};
+const IBLD={value:.35},PAINTK={value:.58},PAINTE={value:.6},/* 1 en pista, 0 en el hangar: laca de una sola capa. Un auto pintado refleja solo en la cara de la laca; el pigmento de abajo no tiene brillo propio.
+   Con dos capas brillantes, la de abajo (rugosidad .3) devolvía el cielo borroso y parejo sobre todo el panel: una película lechosa, como un glaseado */PAINTL={value:1},PAINTS={k:.72,e:1};
 const IBLC=THREE.ShaderChunk.lights_fragment_maps.replace('iblIrradiance += getLightProbeIndirectIrradiance( geometry, maxMipLevel );','iblIrradiance += getLightProbeIndirectIrradiance( geometry, maxMipLevel ) * uIblD;');
 const TUNU={a:{value:new THREE.Vector4()},b:{value:new THREE.Vector4(6,4,4.5,0)}};// túnel: origen y dirección; alto del techo, medio ancho entre filas de luces, paso, centro
 const TUNG=`uniform vec4 uTuA,uTuB;float tunLuz(vec3 p,vec3 r){if(r.y<.04)return 0.;float k=(uTuB.x-p.y)/r.y;vec2 q=p.xz+r.xz*k-uTuA.xy;float s=dot(q,uTuA.zw),l=abs(dot(q,vec2(-uTuA.w,uTuA.z))-uTuB.w)-uTuB.y,w=.26+.02*k;return smoothstep(w,w*.3,abs(l))*smoothstep(.33,.19,abs(fract(s/uTuB.z+.5)-.5))*exp(-k*.05);}
@@ -687,16 +688,17 @@ clearcoatRadiance *= uPe;
 #ifdef SOMF
 if(somU>.01)clearcoatRadiance=mix(clearcoatRadiance,vec3(.110,.074,.036),somU*.85)+vec3(1.18,.86,.46)*tuL*4.5;
 #endif
+radiance*=1.-.9*uLq*material.clearcoat;
 #endif
 #endif
 `;
 const CARBN={value:0};/* 1 de noche: el reflejo directo del foco cubría entera la cara plana del alerón, del mismo gris que el asfalto, y parecía transparente */
 function vehIbl(m){if(!m||!m.isMeshStandardMaterial||m.userData.ibl)return m;m.userData.ibl=1;const prev=m.onBeforeCompile,P0=THREE.Material.prototype.onBeforeCompile,pk=m.customProgramCacheKey,pt=!!m.userData.paint;m.defines=Object.assign({},m.defines,{AUTO:''});/* de noche la sombra propia la reciben solo los autos (sombra.js) */
- m.onBeforeCompile=function(sh,r){if(prev&&prev!==P0)prev.call(this,sh,r);sh.uniforms.uIblD=IBLD;let fs=sh.fragmentShader.replace('#include <lights_fragment_maps>',pt?IBLCP:IBLC);
-  if(pt){sh.uniforms.uPk=PAINTK;sh.uniforms.uPe=PAINTE;sh.uniforms.uTuA=TUNU.a;sh.uniforms.uTuB=TUNU.b;fs='uniform float uPk,uPe;\n'+fs.replace('void main() {',TUNG+'void main() {').replace('#include <map_fragment>','#include <map_fragment>\ndiffuseColor.rgb *= uPk;')}
+ m.onBeforeCompile=function(sh,r){if(prev&&prev!==P0)prev.call(this,sh,r);sh.uniforms.uIblD=IBLD;let fs=sh.fragmentShader.replace('#include <lights_fragment_maps>',(pt?IBLCP:IBLC).replace(IBLC,IBLC+RFLC));
+  if(pt){sh.uniforms.uPk=PAINTK;sh.uniforms.uPe=PAINTE;sh.uniforms.uLq=PAINTL;sh.uniforms.uTuA=TUNU.a;sh.uniforms.uTuB=TUNU.b;fs='uniform float uPk,uPe,uLq;\n'+fs.replace('void main() {',TUNG+'void main() {').replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\n#ifdef CLEARCOAT\nmaterial.specularColor*=1.-.88*uLq*material.clearcoat;\n#endif').replace('#include <map_fragment>','#include <map_fragment>\ndiffuseColor.rgb *= uPk;')}
   if(m.userData.carb){sh.uniforms.uCbn=CARBN;fs='uniform float uCbn;\n'+fs.replace('#include <lights_fragment_end>','#include <lights_fragment_end>\nreflectedLight.directSpecular*=1.-uCbn*.92*smoothstep(.6,.92,inverseTransformDirection(normal,viewMatrix).y);')}
-  sh.fragmentShader='uniform float uIblD;\n'+fs;if(m.userData.su&&S.set.q<3)chpMat(sh,m);foPon(sh)};
- m.customProgramCacheKey=function(){return pk.call(this)+(pt?'|iblp':'|ibl')+(m.userData.carb?'|cb':'')+(S.set.q<2?'t':'')+(m.userData.su&&S.set.q<3?m.userData.su.jun?'|suj':'|su':'')};m.needsUpdate=true;return m}
+  sh.fragmentShader='uniform float uIblD;\n'+fs;rflPon(sh,this);if(m.userData.su&&S.set.q<3)chpMat(sh,m);foPon(sh)};
+ m.customProgramCacheKey=function(){return pk.call(this)+(pt?'|iblp':'|ibl')+(m.userData.carb?'|cb':'')+(rflM(this)?'|rf':'')+(rflV(this)?'v':'')+(S.set.q<2?'t':'')+(m.userData.su&&S.set.q<3?m.userData.su.jun?'|suj':'|su':'')};m.needsUpdate=true;return m}
 
 /* paleta de materiales (atlas: color, rugosidad, metal y emisión por casillero) */
 const SWL=[['chrome',0xdadde2,.14,1],['alu',0xb8bcc3,.34,.9],['steel',0x2c2f35,.45,.7],['black',0x16171a,.62,0],['gloss',0x0d0e11,.16,0],['seat',0x141518,.26,0],

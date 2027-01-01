@@ -15,11 +15,11 @@ const dmOn=()=>!!(RC&&RC.dmg&&state==='race');
    de su eje. Control: perder sólo una deriva costó 2 a 3 décimas por vuelta en Shanghái 2025, y es lo que da acá.
    dmF, dmR: parte de la carga que pierde cada eje · dmM, dmN: agarre que dejan las suspensiones torcidas · dmV: velocidad final · dmP: tirón de las ruedas torcidas ·
    dmQ: tirón que crece con la velocidad · std: las prestaciones del auto como quedó, para los que calculan a qué velocidad se dobla y dónde se frena */
-const DMA=[0,.03,.33];
+const DMA=[0,.04,.46];
 function dmFx(k){const d=dmOf(k),st=k.st,isF=k.T.type!=='kart',fs=Math.max(d.fl,d.fr),rs=Math.max(d.rl,d.rr),e=isF?k.ala|0:0,l=DMA[pzL(e)],r=DMA[pzD(e)];
- k.dmF=e>9?.74:e>8?.7:Math.min(.6,l+r);k.dmR=!isF||d.rw<.3?0:d.rw<.6?.14:.34;k.dmM=1-.08*fs;k.dmN=1-.08*rs;
+ k.dmF=e>9?.84:e>8?.8:Math.min(.74,l+r);k.dmR=!isF||d.rw<.3?0:d.rw<.6?.14:.34;k.dmM=1-.08*fs;k.dmN=1-.08*rs;
  k.dmV=(isF?d.rw>=.6?1.04:1:fs>=.45?.985:1)*(1-.035*Math.max(fs,rs));
- k.dmP=clamp((d.fr+d.rr-d.fl-d.rl)*.05,-.09,.09);k.dmQ=e<9?(l-r)*.09:0;k.dmg=e>8?2:e%3>1||e>5?1:0;
+ k.dmP=clamp((d.fr+d.rr-d.fl-d.rl)*.05,-.09,.09);k.dmQ=e<9?(l-r)*.12:0;k.dmg=e>8?2:e%3>1||e>5?1:0;
  const M=Math.round(Math.min(k.dmM,k.dmN)*50)/50,V=Math.round(k.dmV*200)/200,a=Math.max(k.dmF,k.dmR),o=k.std;if(!o&&!a&&M===1&&V===1)return;
  const n=a||M<1||V!==1?Object.assign({},st,{lat:st.lat*M,df:st.df*(1-a)*M,dfb:st.df*(1-.45*k.dmF)*(1-.35*k.dmR)*M,brk:st.brk*M,vmax:st.vmax*V}):null;
  if(o&&n&&o.lat===n.lat&&o.df===n.df&&o.dfb===n.dfb&&o.vmax===n.vmax)return;k.std=n;k.dmL=undefined;

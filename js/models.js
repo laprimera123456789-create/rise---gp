@@ -394,7 +394,7 @@ function vehQuality(m){if(!m||!m.g)return;const hi=S.set.q<3,rep=new Map(),P0=TH
  if(typeof calPone==='function'&&m.c1!==undefined){if(!m.cal&&hi){calPone(m,m.ci,m.c1);if(m.cal)vehIbl(m.cal.material)}if(m.cal){for(const e of[m.cal,m.calA,m.calT])if(e)e.visible=hi;for(const c of m.b.children)if(c.name==='spon1'||c.name==='spon2')c.visible=!hi}}}
 function rimify(m){m.onBeforeCompile=sh=>{sh.uniforms.uRim=RIM;sh.fragmentShader='uniform vec3 uRim;\n'+sh.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n{float rf=1.0-saturate(dot(normalize(normal),normalize(vViewPosition)));totalEmissiveRadiance+=uRim*rf*rf*rf;}')};
  m.customProgramCacheKey=()=>'rim';return m}
-function rimUpd(){const st=window.stuScene&&stuScene()!==scene;let v=0;if(!st&&trk)v=[.05,.04,.1,.1][trk.tod|0]*(S.set.q?1:.25)||0;/* en Ultra los contornos los dibujan los reflejos */RIM.value.setRGB(v*.85,v*.92,v)}
+function rimUpd(){const st=window.stuScene&&stuScene()!==scene;let v=0;if(!st&&trk)v=[.05,.04,.1,.1][trk.tod|0]*(S.set.q===3?1:.25)||0;/* en Ultra los contornos los dibujan los reflejos */RIM.value.setRGB(v*.85,v*.92,v)}
 function vehMats(c1,c2,num,seed){const hi=S.set.q<3,Ph=function(o){const m=new(hi?THREE.MeshPhysicalMaterial:THREE.MeshStandardMaterial)(o);m.userData.cc=.04;m.userData.paint=1;return m},cc=hi?{clearcoat:1,clearcoatRoughness:.04}:{};
  const liv=liveryTex(c1,c2,seed),hel=helmetTex(c2,c1,seed>>3),nt=numTex(num);
  const sc=C(c1);if(sc.r+sc.g+sc.b>2.2)sc.multiplyScalar(.75);

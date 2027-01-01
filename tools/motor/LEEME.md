@@ -1,18 +1,6 @@
 # Motores simulados
 
-Los sonidos de motor del juego (`snd/m_CAT.mp3`) desde la versión 1.10.0 salen de la carpeta `v21`: un simulador propio pone el tono y las vueltas, y tramos cortos de grabaciones reales con licencia CC0 (`licenses/Sonido-motor-formulas-CC0.txt`) ponen la textura.
-
-| Archivo de `v21` | Qué hace |
-| --- | --- |
-| `sinte.py`, `voz.py` | Motor simulado: pulsos de cada cilindro, caños, turbo |
-| `real5.py CAT TRAMOS N` | Busca en las grabaciones el tramo que mejor sirve para cada régimen y lo deja en bucle |
-| `arma5.py`, `mez5.py`, `elige.py` | Mezclan las dos fuentes y prueban recetas |
-| `busca.py` | Nota de cada receta, con YAMNet (clasificador de sonidos de Google, Apache 2.0) como oyente. Solo mide: no va en el juego |
-| `final5.py CAT COLOR`, `freg5.py COLOR` | Color y nivel final; `empaca.py` escribe el mp3 y la fila de `MOTD` |
-
-`trabajo/` en las rutas es la carpeta de trabajo, con las grabaciones y YAMNet, que no se guardan acá.
-
-Lo que sigue es el simulador anterior (hasta la 1.9.6), que se conserva como referencia.
+Los sonidos de motor del juego (`snd/m_CAT.mp3`) son propios: salen de este simulador, sin grabaciones de terceros. En las fórmulas, `js/audio.js` baja el volumen al soltar el acelerador y no agrega silbidos de turbo ni explosiones en cada cambio.
 
 Orden de uso (Python con numpy, scipy, numba y Pillow; ffmpeg para el mp3):
 

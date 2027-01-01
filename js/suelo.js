@@ -18,14 +18,14 @@ function gravPatch(m){const p=m.onBeforeCompile,k0=m.customProgramCacheKey,ps=p?
    if(de<(n-.30)*.95+(g-1.)*.16||di<(n-.46)*.26+(g-1.)*.05)discard;
    float ra=abs(fract(vGs.x*8.7+(n-.5)*.5)-.5)*2.;diffuseColor.rgb*=1.+(ra-.5)*.20*(1.-smoothstep(.014,.05,.0015*z));
    diffuseColor.rgb*=mix(vec3(1.),vec3(.66,.63,.54),(1.-smoothstep(0.,.8,de-(n-.30)*.9))*.6);}
-  #endif`)};m.customProgramCacheKey=function(){return(k0===THREE.Material.prototype.customProgramCacheKey?ps:k0.call(this))+'|gr'};return m}
+  #endif`);hulPon(s,'vWXZ','huLec')};m.customProgramCacheKey=function(){return(k0===THREE.Material.prototype.customProgramCacheKey?ps:k0.call(this))+'|gr'};return m}
 /* matas: rectángulos cruzados con briznas de verdad, cortas al borde del asfalto (ahí se corta el pasto) y largas al pie de las barreras, donde no llega la máquina.
    L = [x, y, z, giro, ancho, alto, dibujo 0 a 7, tono (negativo: mata seca)]; van en tramos de 64 m, y el que no se ve no se dibuja */
 function mataArma(L,col,cua){if(!L.length)return[];const T=new Map(),o=[];for(const a of L){const k=a[8];let t=T.get(k);if(!t)T.set(k,t=[]);t.push(a)}
  const P=[],U=[],N=[],I=[];for(let q=0;q<cua;q++){const g=q?Math.PI*.42:0,c=Math.cos(g),s=Math.sin(g),b=q*4;P.push(-.5*c,0,.5*s,.5*c,0,-.5*s,.5*c,1,-.5*s,-.5*c,1,.5*s);U.push(0,0,1,0,1,1,0,1);for(let i=0;i<4;i++)N.push(0,1,0);I.push(b,b+1,b+2,b,b+2,b+3,b,b+2,b+1,b,b+3,b+2)/* de los dos lados con la misma luz de arriba: con DoubleSide la cara de atrás salía negra */}
- const m=new THREE.MeshLambertMaterial({color:0xffffff,alphaTest:.4});m.userData.moj=.35;
- m.onBeforeCompile=s=>{Object.assign(s.uniforms,{uMac:{value:texMacro},uOt:{value:col},uMvP:MATU.pa,tMa:{value:sueTex('mata.webp')}});
-  s.vertexShader=s.vertexShader.replace('void main() {','attribute vec4 iP,iS;varying vec3 vMa;varying vec2 vOw;\nvoid main() {').replace('#include <begin_vertex>',`vec3 mC=-(viewMatrix[3].xyz*mat3(viewMatrix));/* la cámara sale de la matriz: a los materiales simples no les llega cameraPosition */float mD=distance(mC.xz,iP.xz),mE=1.-smoothstep(48.,82.,mD);vec3 mP=vec3(position.x*iS.x,position.y*iS.y*mE-.012,position.z*iS.x);{float c=cos(iP.w),s=sin(iP.w);mP=vec3(c*mP.x+s*mP.z,mP.y,c*mP.z-s*mP.x)+iP.xyz;}
+ const m=new THREE.MeshLambertMaterial({color:0xffffff,alphaTest:.4});m.userData.moj=HOR.m&&HOR.m.piso?0:.35;
+ m.onBeforeCompile=s=>{Object.assign(s.uniforms,{uMac:{value:texMacro},uOt:{value:col},uMvP:MATU.pa,tMa:{value:sueTex('mata.webp')},tHuM:HUL.u.tHuM,uHuV:HUL.u.uHuV});
+  s.vertexShader=s.vertexShader.replace('void main() {','attribute vec4 iP,iS;varying vec3 vMa;varying vec2 vOw;\n'+HULV+'void main() {').replace('#include <begin_vertex>',`vec3 mC=-(viewMatrix[3].xyz*mat3(viewMatrix));/* la cámara sale de la matriz: a los materiales simples no les llega cameraPosition */float mD=distance(mC.xz,iP.xz),mE=(1.-smoothstep(48.,82.,mD))*huAl(iP.xz);vec3 mP=vec3(position.x*iS.x,position.y*iS.y*mE-.012,position.z*iS.x);{float c=cos(iP.w),s=sin(iP.w);mP=vec3(c*mP.x+s*mP.z,mP.y,c*mP.z-s*mP.x)+iP.xyz;}
    vMa=vec3((uv.x+iS.z)*.125,uv.y,iS.w);vOw=iP.xz;if(mE<.02)mP=vec3(0.,-1e4,0.);
 #define position mP
 #include <begin_vertex>
@@ -46,14 +46,14 @@ function cespArma(o){const{N,ds,px,pz,nx,nz,H,ok,bd,an,su,col}=o,q=S.set.q;CES.m
  if(!hay)return null;const t=new THREE.DataTexture(D,AW,AH,THREE.RGBAFormat,THREE.FloatType);t.magFilter=t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;t.needsUpdate=true;
  const g=new THREE.InstancedBufferGeometry(),A=new Float32Array(n*4),r=rng(4177);for(let j=0;j<n;j++)A.set([(j+r())/n*L,r(),j&1,r()],j*4);
  g.setAttribute('position',new THREE.Float32BufferAttribute([-.5,0,0,.5,0,0,.5,1,0,-.5,1,0],3));g.setAttribute('normal',new THREE.Float32BufferAttribute([0,1,0,0,1,0,0,1,0,0,1,0],3));g.setAttribute('uv',new THREE.Float32BufferAttribute([0,0,1,0,1,1,0,1],2));g.setIndex([0,1,2,0,2,3,0,2,1,0,3,2]);g.setAttribute('iA',new THREE.InstancedBufferAttribute(A,4));g.instanceCount=n;
- const u={uMac:{value:texMacro},uOt:{value:col},uMvP:MATU.pa,tCs:{value:sueTex('cesped.webp')},tCe:{value:t},uCe:{value:new THREE.Vector4(0,L,N,ds)},uCt:{value:0},uCl:{value:q?7:8}},m=new THREE.MeshLambertMaterial({color:0xffffff,alphaTest:.42});m.userData.moj=.35;m.userData.u=u;
- m.onBeforeCompile=s=>{Object.assign(s.uniforms,u);
+ const u={uMac:{value:texMacro},uOt:{value:col},uMvP:MATU.pa,tCs:{value:sueTex('cesped.webp')},tCe:{value:t},uCe:{value:new THREE.Vector4(0,L,N,ds)},uCt:{value:0},uCl:{value:q?7:8}},m=new THREE.MeshLambertMaterial({color:0xffffff,alphaTest:.42});m.userData.moj=HOR.m&&HOR.m.piso?0:.35;m.userData.u=u;
+ m.onBeforeCompile=s=>{Object.assign(s.uniforms,u,{tHuM:HUL.u.tHuM,uHuV:HUL.u.uHuV});
   s.vertexShader=s.vertexShader.replace('void main() {',`attribute vec4 iA;uniform highp sampler2D tCe;uniform highp vec4 uCe;uniform float uCt,uCl;varying vec4 vCe;varying vec2 vOw;
 vec4 ceL(float i,float k){float n=mod(i,uCe.z)*4.+k;return texelFetch(tCe,ivec2(int(mod(n,1024.)),int(floor(n/1024.))),0);}
-void main() {`).replace('#include <begin_vertex>',`vec3 mP;{float s=uCe.x+mod(iA.x-uCe.x,uCe.y),e=(s-uCe.x)/uCe.y,f=s/uCe.w,i0=floor(f),k=iA.z*2.,la=.24+pow(iA.y,1.75)*10.3;f-=i0;
+${HULV}void main() {`).replace('#include <begin_vertex>',`vec3 mP;{float s=uCe.x+mod(iA.x-uCe.x,uCe.y),e=(s-uCe.x)/uCe.y,f=s/uCe.w,i0=floor(f),k=iA.z*2.,la=.24+pow(iA.y,1.75)*10.3;f-=i0;
    vec4 a0=ceL(i0,k),a1=ceL(i0+1.,k),A=mix(a0,a1,f),B=mix(ceL(i0,k+1.),ceL(i0+1.,k+1.),f);vec3 mC=-(viewMatrix[3].xyz*mat3(viewMatrix));float lb=length(B.xy);B.xy/=max(lb,.01);/* el largo de esa flecha guarda a cuántos metros del eje empieza el pasto */
    vec3 Q=vec3(A.x+B.x*la,A.z-.078*min(la/1.55,1.)+(la<3.?B.z*la/3.:mix(B.z,B.w,(la-3.)/6.))-.012,A.y+B.y*la),D=mC-Q;float dz=length(D),r1=fract(iA.w*7.31+floor(s/uCe.y)*.37),r2=fract(iA.w*3.77+.21),an=(r2-.5)*2.4;
-   float al=(1.-smoothstep(uCl*.55,uCl,dz))*smoothstep(0.,.07,min(e,1.-e))*step(la+.1,min(a0.w,a1.w))*(1.-smoothstep(.50,.80,D.y/dz)),h=(.055+.060*r1)*mix(.8,1.25,smoothstep(0.,2.5,la))*al,w=.34+.24*r2;
+   float al=(1.-smoothstep(uCl*.55,uCl,dz))*smoothstep(0.,.07,min(e,1.-e))*step(la+.1,min(a0.w,a1.w))*(1.-smoothstep(.50,.80,D.y/dz))*huAl(Q.xz),h=(.055+.060*r1)*mix(.8,1.25,smoothstep(0.,2.5,la))*al,w=.34+.24*r2;
    vec2 d=normalize(vec2(D.z,-D.x));d=vec2(d.x*cos(an)-d.y*sin(an),d.x*sin(an)+d.y*cos(an));float vi=sin(uCt*2.1+Q.x*.55+Q.z*.41)*.6+sin(uCt*5.3+Q.x*1.7)*.4;
    mP=al<.02?vec3(0.,-1e4,0.):vec3(Q.x+d.x*position.x*w+vi*.10*h*position.y,Q.y+position.y*h,Q.z+d.y*position.x*w+vi*.06*h*position.y);
    vCe=vec4(uv.x*w/1.28+iA.w*9.7,uv.y,r2*r2,la+lb*10.);vOw=Q.xz;}

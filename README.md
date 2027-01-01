@@ -28,10 +28,10 @@ La sensibilidad va de 1 % a 100 %. El 50 % es el punto de partida recomendado.
 | `models/` | Autos, karts, piloto y tribunas (glTF en formato compacto propio) |
 | `hor/` | Entorno real de cada circuito: desnivel, relieve, bosques, agua, edificios y luces |
 | `tex/`, `img/` | Texturas, logo, fotos del menú y banderas |
-| `snd/` | Música del menú, sonido de motor de las ocho categorías (simulador propio con textura de grabaciones reales) y pistola neumática de boxes |
+| `snd/` | Música del menú, sonido de motor de las ocho categorías (simulador propio) y pistola neumática de boxes |
 | `fonts/` | Tipografías Rise Display y Rise Text (derivadas de Saira) en formato web, con su licencia |
 | `licenses/` | Textos de licencia de componentes de terceros |
-| `tools/` | Herramientas de desarrollo. `tools/paisaje/` explica de dónde sale la carpeta `hor/` y trae los scripts de su primera versión. `tools/motor/` es el simulador que genera los sonidos de motor de los karts |
+| `tools/` | Herramientas de desarrollo. `tools/paisaje/` explica de dónde sale la carpeta `hor/` y trae los scripts de su primera versión. `tools/motor/` es el simulador que genera los sonidos de motor |
 
 No hace falta compilar nada. Para probarlo en tu compu servís la carpeta con cualquier servidor estático, por ejemplo `python3 -m http.server`, y abrís `http://localhost:8000`.
 
@@ -60,7 +60,7 @@ El progreso queda en el navegador (localStorage). Desde **Ajustes › Datos** se
 | Relieve de Montreal: Mapzen Terrain Tiles | Mapzen, Government of Canada, U.S. Geological Survey | Contiene información con licencia Open Government Licence – Canada, ver `licenses/Relieve-IGN-USGS-Mapzen.txt` |
 | Música de los menús: «Gain» (álbum ESCAPE), «Focus», «What We Do», «EZDNB2» y «EZDNB3» (LOOP BOX #2), cortadas y remasterizadas | Of Far Different Nature, fardifferent.carrd.co | CC BY 4.0, ver `licenses/Musica-Of-Far-Different-Nature-CC-BY-4.0.txt` |
 | Pistola neumática de boxes: «mmm pit crew 1.aif» y «Air Impact Wrench», recortadas y mezcladas | Bobby Beck y sevenbsb (freesound.org) | CC0, ver `licenses/Sonido-pistola-de-boxes-CC0.txt` |
-| Motores de las ocho categorías: simulador propio combinado con tramos de cuatro grabaciones de autos de carrera reales | Ears68 y richwise (freesound.org) | CC0, ver `licenses/Sonido-motor-formulas-CC0.txt` |
+| Motores de las ocho categorías: simulador propio (`tools/motor/`), sin grabaciones de terceros | Rise GP | Propio, ver `licenses/Sonido-motores-propio.txt` |
 | Medidas de las escapatorias, tomadas sobre fotos aéreas oficiales (las fotos no se distribuyen) | los organismos que figuran en el archivo de licencias | ver `licenses/Escapatorias-fotos-aereas.txt` |
 | Trazados de los circuitos de Fórmula: bacinger/f1-circuits | Tomislav Bacinger | MIT, ver `licenses/f1-circuits-MIT.txt` |
 | Trazados de kartódromos y tribunas | colaboradores de OpenStreetMap | ODbL |

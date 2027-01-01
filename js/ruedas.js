@@ -9,7 +9,7 @@
    Entonces: rueVer da cuánto se la ve avanzar en un cuadro (hasta .18 de vuelta: más, el ojo ya no sabe para qué lado va) y rueBar cuánto queda barrido
    (hasta 40°). La escala del eje de cada rueda (de 1 a 1,001) lleva ese barrido y los materiales lo leen de la matriz del objeto. Así todos los autos
    comparten materiales, sin uniformes por rueda. */
-const RUE={K:.001,NT:512,NR:64,vc:null,go:null,tx:null,ta:null};
+const RUE={ag:{value:0}/* cuánta agua hay */,K:.001,NT:512,NR:64,vc:null,go:null,tx:null,ta:null};
 const RUEV='clamp((length(modelMatrix[0].xyz)-1.)*1000.,0.,1.)',/* rueVer: lo que avanza la rueda en pantalla por cuadro. Es lo real hasta .16 de vuelta (50 a 80 km/h según los cuadros por segundo) y de ahí sube cada vez menos,
    sin pasar de .28: más allá, los dos arcos del flanco parecerían ir para atrás. rueBar: lo que se corre durante la exposición, como en una cámara: crece con la velocidad
    hasta media vuelta, y ahí todo lo que se repite queda hecho un anillo parejo */rueVer=q=>q<.16?q:.16+.12*(1-Math.exp((.16-q)/.16)),rueBar=q=>{const x=Math.min(1,q/.3);return Math.min(.5,q*(.6+.4*x*x*(3-2*x)))};
@@ -128,15 +128,17 @@ function rueVcM(){if(RUE.vc)return RUE.vc;const m=RUE.vc=vcMat.clone();m.name='v
 // goma fuera de Ultra (auto del jugador): sin textura, con manchas suaves que giran y se funden
 /* ins: ruedas sueltas de los mecánicos, que se dibujan de a muchas; quietas, y el desgaste viene en la escala de cada una */
 const rueIns=(s,ins)=>ins?s.split(RUEV).join('0.').split('modelMatrix').join('instanceMatrix'):s;
-function rueGomaM(ins){const q=ins?'goI':'go';if(RUE[q])return RUE[q];const b=GBASE.rubber,m=RUE[q]=new THREE.MeshStandardMaterial({color:b[0],roughness:b[1],metalness:0,vertexColors:true,envMapIntensity:b[3]??1});m.name='gomaRueda';m.onBeforeCompile=sh=>{
-  sh.vertexShader=sh.vertexShader.replace('void main() {',RUEH+'varying vec3 vOp;varying vec4 vArm;varying float vUs,vGir;\nvoid main() {vOp=position;'+rueIns('vUs=clamp((length(modelMatrix[1].xyz)-1.)*1300.,0.,1.3);{float g='+RUEV+';vGir=g;vArm=vec4(rH(g),rH(2.*g),rH(3.*g),rH(5.*g));}',ins));
-  sh.fragmentShader=sh.fragmentShader.replace('void main() {',RUEM+RUES+'varying vec3 vOp;varying vec4 vArm;varying float vUs,vGir;\nvoid main() {').replace('#include <roughnessmap_fragment>','float roughnessFactor=roughness*mix(.72,1.,smoothstep(0.,.26,vUs));').replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=mix(.80,1.,smoothstep(0.,.26,vUs))*(1.+.10*smoothstep(.34,1.05,vUs));\n{float a=atan(vOp.z,vOp.y)*.15915494,w=vOp.x*9.;diffuseColor.rgb*=1.12+.11*rM(a,w,vArm)+.022*sin(w*23.)*sin(w*7.3+1.)+smoothstep(.012,.04,vGir)*.20*(rS(fract(a),vOp.x*5.)-.5);}');rueLuz(sh)};
- m.customProgramCacheKey=()=>'gomarueda'+(ins?'I':'');return m}
+/* ty: radio, medio ancho, centro y sentido de esa rueda; con eso cede donde apoya y se deforma si se pincha, como en Ultra (GOMV, cine.js) */
+function rueGomaM(ins,ty){const q=ins?'goI':ty?'go'+ty.map(v=>v.toFixed(3)).join():'go';if(RUE[q])return RUE[q];const b=GBASE.rubber,m=RUE[q]=new THREE.MeshStandardMaterial({color:b[0],roughness:b[1],metalness:0,vertexColors:true,envMapIntensity:b[3]??1});m.name='gomaRueda';m.onBeforeCompile=sh=>{
+  sh.vertexShader=sh.vertexShader.replace('void main() {',RUEH+'varying vec3 vOp;varying vec4 vArm;varying float vUs,vGir;\nvoid main() {vOp=position;'+rueIns('vUs=clamp((length(modelMatrix[1].xyz)-1.)*1300.,0.,1.3);{float g='+RUEV+';vGir=g;vArm=vec4(rH(g),rH(2.*g),rH(3.*g),rH(5.*g));}',ins));if(ty)rueCede(sh,ty);
+  sh.fragmentShader=sh.fragmentShader.replace('void main() {',RUEM+RUES+'varying vec3 vOp;varying vec4 vArm;varying float vUs,vGir;uniform float uRgA;float rgW=0.;\nvoid main() {').replace('#include <roughnessmap_fragment>','float roughnessFactor=roughness*mix(.72,1.,smoothstep(0.,.26,vUs))*clamp(1.-1.25*rgW,.35,1.5);').replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=mix(.80,1.,smoothstep(0.,.26,vUs))*(1.+.10*smoothstep(.34,1.05,vUs));\n{float a=atan(vOp.z,vOp.y)*.15915494,w=vOp.x*9.;float rs=smoothstep(.012,.04,vGir)*(rS(fract(a),vOp.x*5.)-.5);rgW=uRgA*(rs*.85+.20*rM(a,w,vArm));diffuseColor.rgb*=1.12+(.11+.12*uRgA)*rM(a,w,vArm)+.022*sin(w*23.)*sin(w*7.3+1.)+(.20+.45*uRgA)*rs;}');sh.uniforms.uRgA=RUE.ag;rueLuz(sh)};
+ m.customProgramCacheKey=()=>'gomarueda'+(ins?'I':ty?'C':'');return m}
 // texto del flanco de afuera
-function rueTxtM(){if(RUE.tx)return RUE.tx;const m=RUE.tx=gmat('tyreTxt').clone();m.name='textoRueda';m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('void main() {','varying float vGir;\nvoid main() {vGir='+RUEV+';');
+const rueCede=(sh,ty)=>{sh.uniforms.uTy={value:new THREE.Vector4(ty[0],ty[1],ty[2],1)};sh.vertexShader=sh.vertexShader.replace('void main() {','uniform vec4 uTy;\nvoid main() {').replace('#include <begin_vertex>','#include <begin_vertex>'+GOMV)};
+function rueTxtM(ty){const q=ty?'tx'+ty.map(v=>v.toFixed(3)).join():'tx';if(RUE[q])return RUE[q];const m=RUE[q]=gmat('tyreTxt').clone();m.name='textoRueda';m.onBeforeCompile=sh=>{if(ty)rueCede(sh,ty);sh.vertexShader=sh.vertexShader.replace('void main() {','varying float vGir;\nvoid main() {vGir='+RUEV+';');
   sh.fragmentShader=sh.fragmentShader.replace('void main() {','varying float vGir;\nvoid main() {').replace('#include <map_fragment>',`{vec2 dx=dFdx(vUv),dy=dFdy(vUv);float du=max(abs(dx.x),abs(dy.x)),dv=max(abs(dx.y),abs(dy.y)),V=vUv.y;vec4 t=mapTexelToLinear(textureGrad(map,vUv,vec2(max(du,vGir),0.),vec2(0.,dv)));
    float k=smoothstep(.2,.4,vGir);diffuseColor.rgb*=mix(t.rgb/max(t.a,.02),vec3(.88),k);diffuseColor.a*=mix(t.a,${RUET},k);}`)};
- m.customProgramCacheKey=()=>'textorueda';return m}
+ m.customProgramCacheKey=()=>'textorueda'+(ty?'C':'');return m}
 /* tapa de la llanta del Mundial. Reglamento técnico F1 2026, art. C10.7.5: disco anular exterior obligatorio, cerrado salvo fijaciones y acceso a la válvula.
    Por la abertura del centro se ve la maza con sus brazos y la tuerca. Todo dibujado por fórmula (nítido de cerca) y con su barrido exacto */
 function rueTapaM(){if(RUE.ta)return RUE.ta;const b=GBASE.dark,m=RUE.ta=new THREE.MeshStandardMaterial({color:b[0],roughness:b[1],metalness:b[2],vertexColors:true,envMapIntensity:b[3]??1});m.name='tapaRueda';m.onBeforeCompile=sh=>{
@@ -155,7 +157,7 @@ function rueTapaM(){if(RUE.ta)return RUE.ta;const b=GBASE.dark,m=RUE.ta=new THRE
 
 /* ---- montaje en el auto ---- */
 // w: grupo que gira (ángulo y barrido); L: piezas nítidas; F: piezas barridas; u: desde qué parte de vuelta por cuadro se cambia
-function rueMonta(m,T,ci,mk){const A=rueArma(T,ci);if(!A)return false;const una=(W,w)=>{const n0=w.children.length;mk(W.fijo,w);for(const o of w.children.slice(n0)){if(o.name==='rubber')o.material=rueGomaM();else if(o.name==='tyreTxt')o.material=rueTxtM();else if(W.tapa&&o.name==='dark')o.material=rueTapaM();else if(o.name==='tyreMark')o.material=rueAro(o.material,.64);else if(W.tapa&&o.name==='paint2')o.material=rueAro(o.material,.74)}
+function rueMonta(m,T,ci,mk){const A=rueArma(T,ci);if(!A)return false;const una=(W,w)=>{const n0=w.children.length,dl=W===A.F,ty=T.type==='kart'||!GL2?null:[dl?T.fr:T.rr,(dl?T.twF:T.twR)/2,!dl&&w===m.rw?T.rx:0];mk(W.fijo,w);for(const o of w.children.slice(n0)){if(o.name==='rubber')o.material=rueGomaM(0,ty);else if(o.name==='tyreTxt')o.material=rueTxtM(ty);else if(W.tapa&&o.name==='dark')o.material=rueTapaM();else if(o.name==='tyreMark')o.material=rueAro(o.material,.64);else if(W.tapa&&o.name==='paint2')o.material=rueAro(o.material,.74)}
    const a=w.children.length;mk(W.lento,w);const L=w.children.slice(a),b=w.children.length;mk(W.rapido,w);const F=w.children.slice(b);if(W.g&&W.m){const o=new THREE.Mesh(W.g,W.m);o.name='llanta';o.receiveShadow=o.castShadow=true;w.add(o);F.push(o)}for(const o of F)o.visible=false;return{w,L,F,u:(L.length?.13:.25)/W.n,f:false}};
  m.ru=[];if(T.lo){for(const f of m.fw){mk(A.F.lo,f.w);m.ru.push({w:f.w})}mk(A.B.lo,m.rw);m.ru.push({w:m.rw});for(const u of m.ru)for(const o of u.w.children)if(o.name==='vc'){o.geometry.userData.base=o.geometry.userData.base||(u.w===m.rw?T.wr:T.wf).vc;o.material=rueVcM()}}
  else{for(const f of m.fw)m.ru.push(una(A.F,f.w));for(const s of[1,-1]){const w=new THREE.Group();w.position.x=s*T.rx;if(s<0)w.rotation.y=Math.PI;m.rw.add(w);m.ru.push(una(A.B,w))}}

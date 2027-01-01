@@ -30,11 +30,11 @@ function repLoc(k){const N=trk.N;let bi=0,bd=1e18;for(let i=0;i<N;i++){const dx=
 function repStart(){if(!repHas())return;RCH.c=null;repEntra();marLimpia();RCH.tp=REP.t=REP.ts[0];REP.pause=false;REP.sp=1;REP.ki=karts.indexOf(player);REP.cm=0;REP.st=-1;REP.cut=0;REP.heli=0;REP.need=true;repTV();
  repApply(0,true);rchPanel();show('rp');repUi();audioInit();audioVehicle(RC.ci)}
 // se guarda todo lo que la repetición va a pisar: los autos siguen dando vueltas detrás del resultado
-function repEntra(){const F=['x','z','h','vx','vz','vf','steer','thr','dmg','prog','idx','lap','rpm','gear','load','off','kerb','gv','d','pitPh','slip','lock','cut','dm','tro','tv','slT','yO','yOI','wz','wy','qY','qR','qP','qYI','qRI','qPI','bR','bP','bY','sR','sP','sY','asf','brkIn','dmgS','ala','aX','aY','ga','ga0','gaI','drsOn','pch','gNu'];
+function repEntra(){hulAparta();const F=['x','z','h','vx','vz','vf','steer','thr','dmg','prog','idx','lap','rpm','gear','load','off','kerb','gv','d','pitPh','slip','lock','cut','dm','tro','tv','slT','yO','yOI','wz','wy','qY','qR','qP','qYI','qRI','qPI','bR','bP','bY','sR','sP','sY','asf','brkIn','dmgS','ala','aX','aY','ga','ga0','gaI','drsOn','pch','gNu'];
  REP.snap={st:state,k:karts.map(k=>{const o={};for(const f of F)o[f]=k[f];return o}),crew:CREW.grp?CREW.grp.visible:null,deb:debG?debG.visible:null};
  if(CREW.grp)CREW.grp.visible=false;pzaGuarda();
  state='replay'}
-function repExit(){if(state!=='replay')return;const s=REP.snap;karts.forEach((k,i)=>Object.assign(k,s.k[i]));if(RCH.c){RCH.c=null;rchPanel()}marLimpia();if(CREW.grp&&s.crew!==null)CREW.grp.visible=s.crew;pzaVuelve();
+function repExit(){if(state!=='replay')return;hulVuelve();const s=REP.snap;karts.forEach((k,i)=>Object.assign(k,s.k[i]));if(RCH.c){RCH.c=null;rchPanel()}marLimpia();if(CREW.grp&&s.crew!==null)CREW.grp.visible=s.crew;pzaVuelve();
  state='results';camH=player.h;raceCamT=5;audioQuiet();show('results');for(let i=0;i<20;i++)updCam(.1);snapCam()}
 function repSeek(t){REP.t=RCH.tp=clamp(t,repIni(),repFin());marLimpia();pzaLimpia();REP.need=true;REP.st=-1;repApply(0,true);REP.need=false;repInfo()}
 // interpolación entre las muestras a y b (Hermite con la velocidad grabada como tangente)
@@ -78,9 +78,9 @@ function repCam(dt){const k=karts[REP.ki]||player,T=k.T,F=T.type==='f',N=trk.N,c
  if(mode===1){REP.ch=instant?k.h:REP.ch+(()=>{let d=k.h-REP.ch;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;return d})()*Math.min(1,dt*6);
   const P=CAMP[F?'f':'kart'][0],fx=Math.sin(REP.ch),fz=Math.cos(REP.ch);const sl=pendCam(k,REP.ch,instant?0:dt);_rq.set(k.x-fx*P[0],by+P[1]-P[0]*sl,k.z-fz*P[0]);_rl.set(k.x+fx*P[2],by+(F?.95:.62)+P[2]*sl,k.z+fz*P[2]);fov=60}
  // a bordo: en fórmula, la misma vista de cabina que en carrera (ojos detrás del volante, halo arriba)
- else if(mode===2){const c=F?_rc.set(0,T.swP.y+OBC.ck[1],T.swP.z+OBC.ck[2]):_rc.copy(T.cam.cock).add(_tcO.set(...OBC.kk)),sh=Math.sin(k.h),ch=Math.cos(k.h);_rq.set(k.x+sh*c.z+ch*c.x,c.y,k.z+ch*c.z-sh*c.x);_rl.set(k.x+sh*24,c.y-(F?OBC.ckPd:OBC.kkPd),k.z+ch*24);fov=F?59:72;instant=true;
+ else if(mode===2){const c=F?_rc.set(0,T.swP.y+OBC.ck[1],T.swP.z+OBC.ck[2]):_rc.copy(T.cam.cock).add(_tcO.set(...OBC.kk)),hh=k.m.g.rotation.y/* el rumbo del auto que se ve: en un trompo no es el de la marcha */,sh=Math.sin(hh),ch=Math.cos(hh);_rq.set(k.x+sh*c.z+ch*c.x,c.y,k.z+ch*c.z-sh*c.x);_rl.set(k.x+sh*24,c.y-(F?OBC.ckPd:OBC.kkPd),k.z+ch*24);fov=F?59:72;instant=true;
   // abulonada al auto: sube, cabecea y se inclina con él
-  const gy=k.gy??by;_gE.set(k.gp||0,k.h,k.gr||0,'YXZ');_gQ.setFromEuler(_gE);_gV.set(0,k.m.b.position.y,0).applyQuaternion(_gQ);_gQ.multiply(k.m.b.quaternion).multiply(_gQ2.setFromAxisAngle(_gUp,-k.h));_gO.set(k.x,0,k.z);for(const v of[_rq,_rl]){v.sub(_gO).applyQuaternion(_gQ).add(_gO).add(_gV);v.y+=gy}}
+  const gy=k.m.g.position.y;_gE.set(k.m.g.rotation.x,hh,k.m.g.rotation.z,'YXZ');_gQ.setFromEuler(_gE);_gV.set(0,k.m.b.position.y,0).applyQuaternion(_gQ);_gQ.multiply(k.m.b.quaternion).multiply(_gQ2.setFromAxisAngle(_gUp,-hh));_gO.set(k.x,0,k.z);for(const v of[_rq,_rl]){v.sub(_gO).applyQuaternion(_gQ).add(_gO).add(_gV);v.y+=gy}}
  else if(mode===3){const a=REP.t*.07+REP.ki;_rq.set(k.x+Math.cos(a)*38-Math.sin(k.h)*18,by+32,k.z+Math.sin(a)*38-Math.cos(k.h)*18);if(trk.rel)_rq.y=Math.max(_rq.y,trk.E(_rq.x,_rq.z)+14);_rl.set(k.x,by,k.z);fov=34;size=60}
  else if(mode===4){fov=rchCam();size=F?26:16;instant=true}
  if(trk.tun)tunCam(k,_rq,_rl);

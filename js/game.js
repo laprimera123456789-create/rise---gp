@@ -29,8 +29,10 @@ function stepKart(k,dt,inp){if(chqPaso(k,dt,inp))return;
  {const up=Math.abs(inp.steer)>Math.abs(k.steer)||inp.steer*k.steer<0;const isteer=clamp(inp.steer+tir*Math.min(1,sp0/8),-1,1);k.steer+=(isteer-k.steer)*Math.min(1,dt*(up?(isK?15:12):(isK?11:9)))}
  let fx=Math.sin(k.h),fz=Math.cos(k.h),vf=k.vx*fx+k.vz*fz;const sp=Math.abs(vf);
  // frenar con el volante girado (trail braking) carga el tren delantero y el auto rota un poco más: premia frenar tarde y soltar progresivo
- const yaw=Math.min(st.yawMax,lat*(isK?1.34:1.5)/Math.max(sp,1))*Math.min(1,sp/3)*(1+.14*inp.brk*Math.min(1,sp/10));
- k.wy=-k.steer*yaw*(vf<0?-1:1);k.h+=k.wy*dt;golpeStep(k,dt);
+ /* sin apoyo adelante el auto obedece igual al empezar a girar el volante, pero enseguida la trompa deja de cerrar, por más que se lo gire */
+ const qd=k.dmF>.05&&!k.pch?clamp(Math.min(qf,qr),.3,1):1,sx=Math.abs(k.steer)/qd,se=qd<1?k.steer/Math.sqrt(Math.sqrt(1+sx*sx*sx*sx)):k.steer;
+ const yaw=Math.min(st.yawMax,lat/qd*(isK?1.34:1.5)/Math.max(sp,1))*Math.min(1,sp/3)*(1+.14*inp.brk*Math.min(1,sp/10));
+ k.wy=-se*yaw*(vf<0?-1:1);k.h+=k.wy*dt;golpeStep(k,dt);
  // asistencia de dirección: solo en recta, y solo si soltaste la dirección hace un rato. Antes actuaba apenas el giro bajaba de 4 %,
  // también en plena curva: al aflojar un instante para abrir la trazada, el auto se enderezaba solo y arruinaba la curva.
  if(k===player){if(Math.abs(inp.steer)>=.04)k.relT=0;else k.relT=(k.relT||0)+dt}
@@ -63,7 +65,7 @@ function updEngine(k,dt){const en=CATS[k.ci].en,v=Math.max(0,k.vf),vm=k.st.vmax;
   const vc=top(1)*.45;k.gear=g;rpm=Math.max(en.idle,en.red*v/top(g)+(g===1&&k.thr>.05&&v<vc?k.thr*en.lz*en.red*Math.pow(1-v/vc,1.5):0))}
  k.rpO=Math.min(rpm,en.red*1.01);k.rpm+=(k.rpO-k.rpm)*Math.min(1,dt*(en.gears?24:14));
  k.load+=((k.cut>0?0:k.thr)-k.load)*Math.min(1,dt*12);
- if(k===player){if(k.pthr>.7&&k.thr<.1&&k.rpm>en.red*.62){if(rnd()<.7)snd('pop');if(VOICE[en.v].turbo)snd('bov')}k.pthr=k.thr}}
+ if(k===player){if(k.pthr>.7&&k.thr<.1&&k.rpm>en.red*.62&&!k.pitPh){if(rnd()<.7)snd('pop');if(VOICE[en.v].turbo)snd('bov')}k.pthr=k.thr}}
 /* rivales. Cada uno mira tres cosas: el que tiene adelante (para frenar a tiempo o buscarle el costado), el lugar que le queda a los lados y, si anda lento
    o vuelve a la pista, quién viene de atrás. Antes veían solo al de adelante, dentro de un cono, y al que iba a la par se le tiraban encima en cada curva.
    Al que va al lado se le deja el carril, como pide la guía de conducta de la FIA: el que llega adelante a la curva elige la línea y el que no llegó levanta.
@@ -73,6 +75,11 @@ function updEngine(k,dt){const en=CATS[k.ci].en,v=Math.max(0,k.vf),vm=k.st.vmax;
    que ya no cuida al de atrás · cu: desde qué curvatura es curva · dl: respuesta de la dirección (la de «steer», más abajo, por el tope de guiñada)
    gp: aire con el jugador al lado · zy: ventaja del jugador, en distancias entre ejes, desde la que le ceden la curva · cy: cuánto aflojan para cedérsela · at: cuánto más tarde frena el que ataca · d0 y dp: metros que deja con el de adelante (dp si es el jugador) · fb y fp: parte de sus frenos con la que cuenta para no alcanzarlo */
 const AIR={f:{g:.65,c:1.2,pi:.8,zt:.42,zc:.08,kc:.03,mi:.9,cu:.004,dl:4.2,gp:.7,zy:.25,cy:2.6,d0:1.5,dp:2.2,fb:.72,fp:.55},k:{g:.2,c:1,pi:.85,zt:.42,zc:.4,kc:.072,mi:.6,cu:.012,dl:3.2,gp:.4,zy:.2,cy:3.4,at:1.035,d0:.35,dp:.9,fb:.7,fp:.5}};
+/* autos parados o muy lentos que hay adelante de un rival: a cuántos metros, a qué costado, cuánto ancho tapan, cuánto hueco queda y a qué velocidad van */
+const OBS=[0,1,2,3,4].map(()=>new Float32Array(24));
+/* parado de verdad: abandonado, en trompo o casi quieto hace un rato sin que lo frene uno de adelante. En la fila de una chicana van todos a paso de hombre y ninguno está
+   parado: esquivados como si estuvieran chocados se trababan entre todos (largada en Monza: seis segundos a 10 km/h). Una vez parado, lo sigue estando hasta que arranca */
+const quieto=o=>{if(o.pqT!==raceT){o.pqT=raceT;const s=o.vf<3||o.vf<.3*o.vt[o.idx];if(!s)o.pqF=0;if(!s||!(o.pqS<=raceT)||!o.pqF&&!o.dnf&&!o.tro&&o.ai&&raceT-(o.ai.esp??-9)<.5)o.pqS=raceT;else if(o.dnf||o.tro||raceT-o.pqS>.8)o.pqF=1}return o.pqF};
 function aiInput(k){
  if(k.pitPh){k.ai.vu=raceT;return pitInput(k)}
  /* cr0: cuánto más ancho es por venir cruzado · pv: en la primera vuelta, más lugar · kv: a qué velocidad se corre de costado. Con autos al lado, el margen crece con
@@ -84,8 +91,8 @@ function aiInput(k){
   kv=k.vx*trk.nx[k.idx]+k.vz*trk.nz[k.idx],cr0=isF?chqCruz(k)*.7:0,pv=isF&&raceT<40?1+.8*(1-raceT/40):1,cM=Math.max(Math.abs(kl[j]),Math.abs(kl[(k.idx+Math.round(v*.9/ds))%N])),cur=cM>Q.cu,/* doblando o a punto de doblar: antes de eso, en la frenada, se pelea la posición y nadie cede */dob=isF?cur:Math.max(Math.abs(kl[k.idx]),Math.abs(kl[(k.idx+Math.round(v*.4/ds))%N]))>Q.cu*2,zt=(cM>Q.kc?Q.zc:Q.zt)*k.eje,mi=-Math.max(zt,Q.mi*k.eje);
  if(k.off)a.vu=raceT;// vu: cuándo estuvo afuera o en boxes por última vez
  // len: anda lento o recién vuelve a la pista, así que mira quién viene de atrás · vie: viene alguien
- const len=raceT>6&&(k.off||v<k.vt[k.idx]*(raceT-(a.vu??-99)<6?.88:.62));let nal=isF?Math.max(look,v*1.6):look,nb=null,nsd=0,ncr=0,block=0,vie=false,oA=-99,oB=99,ced=Infinity,cap=Infinity,atk=false,ade=true;/* ade: ya va adelante de todos los que tiene al costado */const bk=brkOf(k.std||k.st,v)*(k.vq??1);
- for(const o of karts){if(o===k||k.ghost>0&&Math.abs(o.vf)<2)continue;/* recién acomodado por los comisarios pasa entre los parados sin tocarlos */const dx=o.x-k.x,dz=o.z-k.z,r2=dx*dx+dz*dz;if(r2>nal*nal*1.1&&r2>220&&!(len&&r2<14400))continue;const al=dx*fx+dz*fz;
+ const len=raceT>6&&(k.off||v<k.vt[k.idx]*(raceT-(a.vu??-99)<6?.88:.62));let nal=isF?Math.max(look,v*1.6):look,nb=null,nsd=0,ncr=0,block=0,vie=false,oA=-99,oB=99,ced=Infinity,cap=Infinity,atk=false,ade=true;/* ade: ya va adelante de todos los que tiene al costado */const bk=brkOf(k.std||k.st,v)*(k.vq??1),lej=v*3.4+15;let nO=0;
+ for(const o of karts){if(o===k||k.ghost>0&&Math.abs(o.vf)<2)continue;/* recién acomodado por los comisarios pasa entre los parados sin tocarlos */const dx=o.x-k.x,dz=o.z-k.z,r2=dx*dx+dz*dz,/* chocado, en trompo o volviendo a la pista */qto=!o.pitPh&&(raceT>12?quieto(o)&&(o.vf<3||o.vf<v-5):v>7&&o.vf<2);if(r2>nal*nal*1.1&&r2>220&&!(len&&r2<14400)&&!(qto&&r2<lej*lej))continue;const al=dx*fx+dz*fz;
   /* por: cuánto falta hasta él siguiendo la pista. En una horquilla, el que ya va por el otro lado parece estar a 5 m y en el mismo carril, pero le falta toda la vuelta:
      sin esto cada uno esperaba al otro y se quedaban todos parados (Mónaco) */
   const pr=(o.idx-k.idx)*ds,por=pr>trk.L/2?pr-trk.L:pr<-trk.L/2?pr+trk.L:pr,otro=Math.abs(por)>Math.abs(al)+9||por*al<0&&Math.abs(por)>8,cr=chqCruz(o)+cr0;
@@ -95,9 +102,11 @@ function aiInput(k){
     const yo=o===player,ov2=o.vx*trk.nx[o.idx]+o.vz*trk.nz[o.idx],m=an+(yo?Q.gp:Q.g)*pv+(isF?clamp(-Math.sign(q)*(ov2-kv)*.35,0,1.8):0),e=o.d+(isF&&!yo?0:clamp(ov2,-4,4)*(yo?.45:.25));if(q>0)oB=Math.min(oB,e-m);else oA=Math.max(oA,e+m);
     if(al>-.35*k.eje)ade=false;
     /* el jugador le cierra la puerta y todavía no lo pasó: afloja lo justo para salir de al lado antes de que se toquen */
-    if(yo&&al>-.3*k.eje){const cl=-Math.sign(q)*((o.vx-k.vx)*trk.nx[k.idx]+(o.vz-k.vz)*trk.nz[k.idx]);if(cl>.4){const tt=Math.max(.12,(Math.abs(q)-an-.08)/cl);if(tt<1.3)ced=Math.min(ced,Math.max(3,o.vf-clamp((ov-.2-al)/tt,Q.c,7)))}}
-    if(dob&&al>(yo?Math.min(zt,Q.zy*k.eje):zt)&&o.pitPh!==1)ced=Math.min(ced,Math.max(3,o.vf-(yo?Q.cy:Q.c)*(1-clamp((al-zt)/ov,0,1)*.5)))}}
+    if(yo&&!qto&&al>-.3*k.eje){const cl=-Math.sign(q)*((o.vx-k.vx)*trk.nx[k.idx]+(o.vz-k.vz)*trk.nz[k.idx]);if(cl>.4){const tt=Math.max(.12,(Math.abs(q)-an-.08)/cl);if(tt<1.3)ced=Math.min(ced,Math.max(3,o.vf-clamp((ov-.2-al)/tt,Q.c,7)))}}
+    if(dob&&!qto/* a uno parado no se le cede el paso: se sigue */&&al>(yo?Math.min(zt,Q.zy*k.eje):zt)&&o.pitPh!==1)ced=Math.min(ced,Math.max(3,o.vf-(yo?Q.cy:Q.c)*(1-clamp((al-zt)/ov,0,1)*.5)))}}
   if(len&&al<0&&al>-120&&por<0&&!o.pitPh&&o.vf>v+6&&-al<(o.vf-v)*2.4&&Math.abs(o.d)<trk.W/2+1.5)vie=true;
+  /* el parado se ve de lejos y se esquiva (más abajo): no se lo sigue ni se frena detrás */
+  if(qto&&por>.5&&por<lej&&Math.abs((o.y||0)-(k.y||0))<3+por*.15){if(nO<24){const g=(por<25?Math.max(por,al):por)-(k.T.len+o.T.len)/2,ld=o.vx*trk.nx[o.idx]+o.vz*trk.nz[o.idx];OBS[0][nO]=por;OBS[1][nO]=o.d+clamp(ld,-6,6)*clamp(g/Math.max(6,v),0,.6);OBS[2][nO]=(k.anc+o.anc)/2+cr+.3+.004*v;OBS[3][nO]=g;OBS[4][nO]=Math.max(0,o.vf);nO++}continue}
   /* el que va adelante y en el mismo carril: no se le acerca más rápido de lo que puede frenar. El carril se mide sobre la pista (en una curva, el de adelante
      queda corrido a un costado de la trompa y no parecía estar en el camino) y se mira dónde van a estar los dos cuando se alcancen. Con el jugador, más margen
      y contando con que está frenando: es el único que no avisa */
@@ -114,11 +123,18 @@ function aiInput(k){
  a.off+=(a.tOff-a.off)*(atk?.034:.02);
  // en curva, menos margen lateral: la línea manda
  const lm=lim*(1-clamp(Math.abs(kl[j])*(isF?45:16),0,.55)),cta=oA>-90||oB<90;let o=clamp(trk.lo[j]+clamp(a.off,-lm-trk.lo[j],lm-trk.lo[j]),-lim,lim);
+ /* parado adelante: se busca con tiempo el lugar libre más cómodo del ancho de la pista (hasta el piano) y se pasa. Solo se frena lo que hace falta para llegar a correrse */
+ if(nO){const[OS,OD,OM,OG,OV]=OBS;let s0=1e9,i0=0;for(let i=0;i<nO;i++)if(OS[i]<s0){s0=OS[i];i0=i}const ven=s0+(isF?30:16),L=trk.W/2-k.anc/2-.2,Lx=L+(isF?.9:.6),i1=(k.idx+Math.round(s0/ds))%N,nat=clamp(trk.lo[i1],-L,L),/* de lejos cuenta por dónde iba a pasar; de cerca, dónde está. En curva, cerrar más cuesta (ya va al límite) y abrirse sale solo */w=clamp(s0/(v*1.1+1)-.3,0,1),ad=Math.abs(kl[i1])>Q.cu?Math.sign(kl[i1]):0;let mj=1e9,x=null;
+  for(let c=-2;c<nO*4;c++){const i=c>>2;if(c>=0&&OS[i]>ven)continue;const t=c===-2?nat:c===-1?k.d:OD[i]+(c&1?1:-1)*(OM[i]+(c&2?.6:.05));if(Math.abs(t)>Lx)continue;let ok=true;for(let q=0;q<nO&&ok;q++)ok=OS[q]>ven||Math.abs(t-OD[q])>=OM[q];if(!ok)continue;
+   const co=(c===-2?.5:1)*(w*Math.abs(t-nat)+(1-w)*Math.abs(t-k.d))+.3*(1-w)*Math.abs(t-nat)+1.6*w*Math.max(0,(t-nat)*ad)+(Math.abs(t)>L?2:0)+(t<oA||t>oB?4:0)+(c>=0&&!(c&2)?.5:0)-(a.oS===(t>OD[i0]?1:-1)?1.8:0);/* elegido el lado, no anda cambiando */if(co<mj){mj=co;x=t}}
+  if(x===null)x=clamp(OD[i0]+(k.d>OD[i0]?1:-1)*OM[i0],-Lx-1.2,Lx+1.2);a.oS=x>OD[i0]?1:-1;if(Math.abs(x-nat)>.05||Math.abs(k.d-OD[i0])<OM[i0]){o=x;a.off=clamp(x-trk.lo[j],-2*lim,2*lim)}
+  /* en una curva va al límite de la goma y no le queda con qué correrse: llega un poco más despacio, como con bandera amarilla */const vX=k.vt[(k.idx+Math.round(s0/ds))%N]*a.skill;if(vX<k.st.vmax*.9)cap=Math.min(cap,Math.sqrt(vX*vX*.67+1.1*bk*Math.max(0,s0-5)));
+  const vl=Math.min(4.2,1.2+.06*v);for(let i=0;i<nO;i++){if(OS[i]>ven||Math.abs(k.d-OD[i])>=OM[i])continue;const t=(x>=OD[i]?OD[i]+OM[i]-k.d:k.d-OD[i]+OM[i])/vl+.3,g=OG[i];if(g<t*v)cap=Math.min(cap,Math.max(OV[i],g>6?isF?7:4.5:2.6,g/t))}}else a.oS=0;
  // con autos al costado: adentro del lugar que queda; si no hay lugar para los tres, al medio y levantando
  if(cta){const A=Math.max(-lim,oA),B=Math.min(lim,oB);if(A<=B)o=clamp(o,A,B);else{o=oA<-90?-lim:oB>90?lim:clamp((oA+oB)/2,-lim,lim);if(!ade)ced=Math.min(ced,Math.max(3,v-2))}a.off=clamp(o-trk.lo[j],-2*lim,2*lim)}
  // la dirección es proporcional al desvío y en curva larga se queda corta: el auto se abre e metros. La trazada usa todo el ancho, así que se compensa entero
  {const q=(kl[k.idx]+kl[(k.idx+(nA>>1))%N]+kl[j])/3,e=clamp(dA*q*(v*v/(Q.dl*latOf(k.std||k.st,v)*(k.vq??1))-dA/2),-5,5);o=e*q<0?clamp(o+e,-lim,lim):o+e}
- if(vie)o=Math.abs(k.d)>trk.W/2-.4?Math.sign(k.d)*(trk.W/2-.4):k.d;// se queda en su lugar, o en el borde, hasta que pasen
+ if(vie&&(!nO||Math.abs(k.d)>trk.W/2-.4))o=Math.abs(k.d)>trk.W/2-.4?Math.sign(k.d)*(trk.W/2-.4):k.d;// se queda en su lugar, o en el borde, hasta que pasen
  const tx=trk.px[j]+trk.nx[j]*o,tz=trk.pz[j]+trk.nz[j]*o;
  let da=Math.atan2(tx-k.x,tz-k.z)-k.h;while(da>Math.PI)da-=2*Math.PI;while(da<-Math.PI)da+=2*Math.PI;
  const li=Math.round((isF?7:3)/ds),mt=a.mT>0?(raceT-a.mT)/a.mD:2,vb=k.vt[(k.idx+li)%N],vt0=(mt>=1&&vb>=k.st.vmax*(VTOP-.001)?1e3:vb*(atk?Math.min(Math.max(1,a.skill),a.skill*Q.at):a.skill))*(mt<1?1-(1-a.mK)*Math.sin(Math.PI*mt):1);
@@ -126,6 +142,7 @@ function aiInput(k){
  // al de adelante (racimos de choques en la primera curva). Detrás y en línea no frena después que él ni se le acerca más rápido de lo que
  // sus frenos pueden parar; para pasarlo tiene que ponerse al lado, como en la realidad
  if(isF&&nb&&Math.abs(nsd)<side*.8){const gap=nal-(k.T.len+nb.T.len)/2;cap=Math.min(cap,Math.max(nb.dnf?2.6:0,Math.sqrt(Math.max(0,nb.vf)**2+Math.min(36,1.44*bk)*Math.max(0,gap-1.5))));if(nb.ai&&!nb.pitPh)cap=Math.min(cap,nb.vt[(nb.idx+li)%N]*nb.ai.skill+Math.max(0,gap-3)*.6)}
+ if(Math.min(cap,ced)<v+1.5)a.esp=raceT;/* lo frena otro: está en la fila */
  cap=Math.min(cap,Math.max(ced,Q.pi*vb*a.skill));
  const vt=Math.min(vt0,cap);
  /* con una rueda desinflada: baja de a poco, sin clavar los frenos delante de los demás */if(k.pch&&k.pch.f>.05){const q=Math.min(vt0*pchVt(k),k.st.vmax*pchTope(k),cap);if(v>q-.3)return{steer:clamp(-da*(isF?2.8:2.4),-1,1),thr:0,brk:v>vt0+2||block>2||v>cap+.6?1:clamp((v-q)/12,0,.5)}}
@@ -247,7 +264,7 @@ function pitInput(k){const p=trk.pit,N=trk.N,ds=trk.ds,i=k.idx,v=Math.max(0,k.vf
  let da=Math.atan2(tx-k.x,tz-k.z)-k.h;while(da>Math.PI)da-=2*Math.PI;while(da<-Math.PI)da+=2*Math.PI;
  // a paso de hombre la tolerancia se achica: si no, el que espera se le iba de a poco encima al de adelante
  if(vt<.2&&v<.7){k.vx=k.vz=k.vf=0;return{steer:0,thr:0,brk:1}}
- const e=clamp(vt*.12,.02,1.2);return{steer:clamp(-da*2.8,-1,1),thr:v<vt-e/3?1:v<vt?.4:0,brk:v>vt+e?clamp((v-vt)/4,.2,1):0}}
+ const e=clamp(vt*.12,.02,1.2);return{steer:clamp(-da*2.8,-1,1),thr:vt>6?clamp(.34+(vt-v)*.9,0,1)/* el limitador sostiene, no da golpecitos */:v<vt-e/3?1:v<vt?.4:0,brk:v>vt+e?clamp((v-vt)/4,.2,1):0}}
 /* ---------- daños: nariz y alerón delantero ----------
    Un toque de frente fuerte (contra otro auto o el muro) dobla el alerón: menos apoyo adelante, el auto subvira.
    Uno muy fuerte lo arranca y queda en la pista. En monoplazas se cambia la nariz en boxes; los rivales también paran. */
@@ -454,11 +471,11 @@ function updCam(dt){raceCam=false;viewOffYT=0;
   raceCamT+=dt;camRate=raceCamT<1.8?1.6+raceCamT*4:onb?40:cm===4?6:10;viewOffT=0;{const P=CAMP[F?'f':'kart'][cm===1?1:cm===4?2:0];fovT=(onb?(F?(cm===2?59:OBC.tcF):cm===2?OBC.kkF:66):P[4])+Math.max(0,k.vf)/k.st.vmax*(onb?(F?6:10):P[6])}{const sb=(F?(cm===4?55:40):(cm===4?36:28)),fo=onb?.45:.38;if(SMB.ok)sunAt(k.x,k.z,sb,pisoEje(k),k,fx,fz);else sunAt(k.x+fx*sb*fo,k.z+fz*sb*fo,sb,pisoEje(k))}
   // base del auto: a bordo va abulonada (altura del apoyo y el mismo cabeceo/inclinación del piso que el auto: la cabina queda fija en cuadro);
   // afuera, altura del trazado + asfalto, sin seguir los saltos de los pianos
-  if(onb){const by=(k.gy??k.y??0)+(k.bY||0),kh=k.m.g.rotation.y,mb=k.m.b;tPos.y+=by;tLook.y+=by;
+  if(onb){const by=k.m.g.position.y/* con salto y todo */,kh=k.m.g.rotation.y,mb=k.m.b;tPos.y+=by;tLook.y+=by;
    /* la cámara va abulonada al auto: la cabina queda quieta en cuadro. De la vibración fina queda un resto de décimas de milímetro
       (antes 3 mm: con el volante a medio metro de la lente eran 4 px a 11 Hz, un temblor) */
    if(S.set.q<=1&&raceCam!==null){const sp=Math.min(1,Math.abs(k.vf||0)/((k.st&&k.st.vmax)||1)),a=sp*sp*.0003,tt=performance.now()*.001;tPos.y+=a*(Math.sin(tt*31)*.6+Math.sin(tt*19.7)*.4)}
-   _gE.set(k.gp||0,kh,k.gr||0,'YXZ');_gQ.setFromEuler(_gE);_gV.set(0,mb.position.y,0).applyQuaternion(_gQ);_gQ.multiply(mb.quaternion).multiply(_gQ2.setFromAxisAngle(_gUp,-kh));_gO.set(k.x,by,k.z);
+   _gE.set(k.m.g.rotation.x,kh,k.m.g.rotation.z,'YXZ');_gQ.setFromEuler(_gE);_gV.set(0,mb.position.y,0).applyQuaternion(_gQ);_gQ.multiply(mb.quaternion).multiply(_gQ2.setFromAxisAngle(_gUp,-kh));_gO.set(k.x,by,k.z);
    tPos.sub(_gO).applyQuaternion(_gQ).add(_gO).add(_gV);tLook.sub(_gO).applyQuaternion(_gQ).add(_gO).add(_gV);camUpT.set(0,1,0).applyQuaternion(_gQ)}
   else{const by=pisoEje(k)+.03;tPos.y+=by;tLook.y+=by;camUpT.set(0,1,0)}
   /* en la largada la cámara llega desde afuera: hasta que entra en la cabina, el auto se ve completo, con su piloto */
@@ -470,7 +487,7 @@ function updCam(dt){raceCam=false;viewOffYT=0;
  const f=camCut||(camOnb||raceCam)&&raceCamT>=1.8?1:1-Math.exp(-dt*camRate);camPos.lerp(tPos,f);camLook.lerp(tLook,f);
  cam.position.copy(camPos);if(shake>0){if(!camOnb){const t=performance.now()*.001;cam.position.x+=shake*.4*pesoOnda(t,7.3,.4);cam.position.y+=shake*.4*pesoOnda(t,8.9,2.6)}shake=Math.max(0,shake-dt*1.6)}
  if(camOnb){cam.up.copy(camUpT);cam.lookAt(camLook);cam.up.set(0,1,0)}else cam.lookAt(camLook);
- const asp=vpW/vpH,ft=fovT*(asp<1?1.3:1);if(camCut){cam.fov=ft;cam.updateProjectionMatrix();camCut=false}else if(Math.abs(cam.fov-ft)>.02){cam.fov+=(ft-cam.fov)*Math.min(1,dt*3);cam.updateProjectionMatrix()}
+ const asp=vpW/vpH,ft=fovT*(asp<1?1.3:1);{const nr=camOnb||!trk||!['countdown','race','done','replay'].includes(state)||state==='replay'&&REP.cm===2||GAN.on>1?.15:.5;/* desde afuera no hay nada a menos de medio metro, y así las paredes lejanas no se pelean entre ellas */if(cam.near!==nr){cam.near=nr;cam.updateProjectionMatrix()}}if(camCut){cam.fov=ft;cam.updateProjectionMatrix();camCut=false}else if(Math.abs(cam.fov-ft)>.02){cam.fov+=(ft-cam.fov)*Math.min(1,dt*3);cam.updateProjectionMatrix()}
  viewOff+=(viewOffT-viewOff)*Math.min(1,dt*3);viewOffY+=(viewOffYT-viewOffY)*Math.min(1,dt*3);if(Math.abs(viewOff)>.002||Math.abs(viewOffY)>.002){const w=vpW,h=vpH;cam.setViewOffset(w,h,-viewOff*w,-viewOffY*h,w,h)}else if(cam.view&&cam.view.enabled)cam.clearViewOffset();
  sky.position.copy(cam.position);sunSpr.position.copy(cam.position).addScaledVector(SUNV,900)}
 // cambio de cámara: corte seco (posición, mirada, rumbo y FOV en el mismo cuadro), sin viajar desde la cámara anterior
@@ -592,7 +609,7 @@ function startRace(cfg){
  cockKit(player.m);ordenAutos();smbPone(player.m);smbCarrera();paintLine(player.st);trk.lineMesh.visible=!!S.set.line;
   fastLap={t:Infinity,k:null};const solo=['tt','quali','prac','preview'].includes(cfg.mode);RC.pit=!!(CATS[ci].pit&&trk.pit&&!solo);RC.dmg=!solo;RC.box=RC.pit||!!(RC.dmg&&trk.pit);
  if(RC.box)pitBoxes();if(RC.pit){for(const k of karts)tyStrat(k,laps);pitSpread()}cliPlan(cfg);
- vscReset();comReset();if(!SIM){repClear();if(RC.box)crewBuild();else crewClear();festBuild();debClear();marLimpia();dmHudInit();updDmg()}
+ vscReset();comReset();if(!SIM){repClear();if(RC.box)crewBuild();else crewClear();festBuild();debClear();marLimpia();hulLimpia();dmHudInit();updDmg()}
  curTrace=null;bestTrace=null;raceT=0;cdT=cfg.mode==='quali'||cfg.mode==='prac'?1.1:4.4;state='countdown';tmStart(cfg);if(cfg.mode==='quali')qPlace();else if(cfg.mode==='prac')pracPlace();
  {const solo1=cfg.mode==='quali'||cfg.mode==='prac';camH=player.h;raceCamT=solo1?5:0;const fx=Math.sin(player.h),fz=Math.cos(player.h),F=player.T.type==='f';camPos.set(player.x-fx*(F?26:16)+fz*6,F?12:9,player.z-fz*(F?26:16)-fx*6);camLook.set(player.x+fx*6,0,player.z+fz*6);if(solo1&&!SIM){for(let i=0;i<20;i++)updCam(.1);snapCam()}}
  if(SIM)return;

@@ -29,9 +29,7 @@ const _cw=(c,a,b,o)=>o.set(c.B.x+c.L.x*a+c.F.x*b,cwEy(c,b),c.B.y+c.L.y*a+c.F.y*b
 function crewTool(k){return G('cw_'+k,()=>{const p=[],Z=(r1,r2,z0,z1,c,x=0,y=0,n=10)=>{const g=new THREE.CylinderGeometry(r2,r1,z1-z0,n);g.rotateX(Math.PI/2);g.translate(x,y,(z0+z1)/2);p.push([g,c])},
   X=(r,l,c,x,y,z,n=8)=>{const g=new THREE.CylinderGeometry(r,r,l,n);g.rotateZ(Math.PI/2);g.translate(x,y,z);p.push([g,c])},B=(w,h,d,c,x,y,z,rx=0)=>{const g=new THREE.BoxGeometry(w,h,d);if(rx)g.rotateX(rx);g.translate(x,y,z);p.push([g,c])};
   const AC=0xaeb3ba,NE=0x1b1d21,OS=0x3a3e45;
-  if(k==='gun'){// pistola neumática: dado de acero contra la tuerca (z=0), carcasa, cuerpo rojo con protector, empuñadura y conexión de aire
-   Z(.054,.054,0,.045,AC,0,0,14);Z(.046,.037,.045,.105,AC,0,0,12);Z(.027,.027,.105,.155,OS);Z(.051,.051,.155,.27,OS,0,0,12);B(.1,.105,.115,0xc81e1a,0,0,.325);B(.078,.05,.075,AC,0,.074,.31);B(.034,.135,.05,NE,0,-.105,.345,-.18);B(.022,.03,.022,0xc81e1a,.056,.03,.355);Z(.016,.016,.38,.47,AC,0,0,8)}
-  else if(k==='key'){Z(.008,.008,0,.3,AC,0,0,6);Z(.014,.014,-.005,.03,OS,0,0,6);Z(.02,.022,.29,.42,0xc81e1a);Z(.024,.024,.41,.44,NE)}// llave larga para el flap: punta en el origen
+  if(k==='key'){Z(.008,.008,0,.3,AC,0,0,6);Z(.014,.014,-.005,.03,OS,0,0,6);Z(.02,.022,.29,.42,0xc81e1a);Z(.024,.024,.41,.44,NE)}// llave larga para el flap: punta en el origen
   else{// gato: eje con dos ruedas, placa que entra debajo del auto, arco, mango largo y manubrio en T doble. Origen en el eje, +z hacia el auto.
    // jackR es el trasero: lleva una torre que apoya bajo la estructura de la cola, a 38 cm del piso
    const s=Math.sin(CJ.f0),c=Math.cos(CJ.f0),R=(r,l,t,col,n=8)=>{const g=new THREE.CylinderGeometry(r,r,l,n);g.translate(0,t+l/2,0);g.rotateX(-CJ.f0);p.push([g,col])};
@@ -43,7 +41,7 @@ function crewTool(k){return G('cw_'+k,()=>{const p=[],Z=(r1,r2,z0,z1,c,x=0,y=0,n
 const _cW=new THREE.Color(1,1,1),_c0=new THREE.Matrix4().makeScale(0,0,0);
 // rueda suelta: la misma malla que la del auto. En el auto del jugador la marca del flanco toma el color del compuesto
 function crewWheel(T,M,ci,max,grp){const o=[],U=S.set.q===0&&typeof cineRub==='function';for(const k in T.wf){if(k==='rubber'||k==='vc'&&U&&T.lo){for(const tp of U?(RC.pit?['lisa0','lisa1','lisa2','inter','lluvia']:['lisa','inter','lluvia']):['']){/* las lisas del Mundial, una por compuesto: las letras del flanco llevan su color */const nc=tp.slice(4),im=new THREE.InstancedMesh(T.wf[k],U?cineRub(nc.length===1&&tp[0]==='l'&&nc<'3'?'lisa':tp,T.fr,T.twF,0,1,0,nc.length===1&&nc<'3'?parseInt(TYRES[nc].c.slice(1),16):0,T.lo?1:0,1):rueGomaM(1),max);im.name='goma';im.userData.tp=tp;if(U)im.material.userData.gp=CREW.gp;im.frustumCulled=false;im.castShadow=im.receiveShadow=true;im.count=0;im.userData.keep=1;grp.add(im);o.push(im)}continue}const s=M[k]||gmat(k,['tyreY','tyreR','tyreW'][ci%3]),u=s.userData;s.userData={};const m=new s.constructor().copy(s);s.userData=u;m.userData={};if(k==='tyreMark'||k==='paint2')m.color.set(0xffffff);vehIbl(m).userData.gp=CREW.gp;
-  const im=new THREE.InstancedMesh(T.wf[k],m,max);im.name=k;im.frustumCulled=false;im.castShadow=k!=='tyreTxt';im.receiveShadow=true;im.count=0;if(k==='tyreTxt')im.renderOrder=1;if(k==='tyreMark'||k==='paint2')im.setColorAt(0,_cW);im.userData.keep=1;grp.add(im);o.push(im)}return o}
+  const im=new THREE.InstancedMesh(T.wf[k],m,max);im.name=k;im.frustumCulled=false;im.castShadow=k!=='tyreTxt';im.receiveShadow=true;if(k==='tyreMark'||k==='paint2')im.setColorAt(0,_cW);/* antes de poner count en 0: el tamaño del color sale de ahí */im.count=0;if(k==='tyreTxt')im.renderOrder=1;im.userData.keep=1;grp.add(im);o.push(im)}return o}
 function cwInst(k,max,rough,metal,grp){const im=new THREE.InstancedMesh(crewTool(k),vehIbl(new THREE.MeshStandardMaterial({vertexColors:true,roughness:rough,metalness:metal})),max);im.material.userData.gp=CREW.gp;im.frustumCulled=false;im.castShadow=true;im.receiveShadow=true;im.count=0;im.userData.keep=1;grp.add(im);return im}
 
 /* ---------- maza: lo que queda a la vista cuando la rueda está afuera ----------
@@ -96,7 +94,7 @@ function cwHubMat(){const mp=G('cwhub_c',()=>ctex(256,128,(g,w)=>{g.fillStyle='#
 
 /* ---------- armado ---------- */
 function crewClear(){pckOff();CREW.tv=false;if(CREW.grp){for(const c of CREW.list){cwNose(c,true);if(c.k.m)cwFoot(c,0)}scene.remove(CREW.grp);CREW.grp.traverse(o=>{if(o.isMesh){if(o.userData.tx)o.userData.tx.dispose();if(o.isInstancedMesh)o.dispose();[].concat(o.material).forEach(m=>m.dispose());if(o.customDepthMaterial)o.customDepthMaterial.dispose();if(!o.geometry.userData.keep&&!o.userData.keep)o.geometry.dispose()}});if(CREW.tx)CREW.tx.dispose()}
- crewHide(false);CREW.grp=null;CREW.tx=CREW.ap=CREW.hA=null;CREW.on=false;CREW.list=[];CREW.slot=[]}
+ crewHide(false);CREW.grp=null;CREW.gunN=null;CREW.tx=CREW.ap=CREW.hA=null;CREW.on=false;CREW.list=[];CREW.slot=[]}
 // puntas del auto (nariz y cola) medidas sobre su malla
 function cwEnds(T){if(T._ends)return T._ends;let t=-9,q=9;for(const s of[T.stat,T.nose])for(const k in s||{}){const g=s[k];g.computeBoundingBox();t=Math.max(t,g.boundingBox.max.z);q=Math.min(q,g.boundingBox.min.z)}return T._ends=[t,q]}
 function crewBuild(){crewClear();if(!RC||!RC.box||!trk.pit)return;const p=trk.pit,WH=!!RC.pit,RL=WH?CW_FM:CW_F,grp=new THREE.Group();if(!p.tm)pitBoxes();
@@ -120,7 +118,7 @@ function crewPeople(grp,WH){const n=CREW.list.length,tx=CUE.huesos(CW_I+CW_A*CW_
  // sombra de contacto: qué toca el piso en cada pose y un solo lote para gente, ruedas sueltas, gatos y narices
  CREW.hA=new Float32Array((CW_I+CW_A*CW_P)*32);grp.add(CREW.ap=APY.lote(n*CW_P*4+CW_A*16));
  CREW.jk=cwInst('jack',40,.38,.55,grp);CREW.jr=cwInst('jackR',60,.38,.55,grp);
- {CREW.gun=cwInst('gun',WH?n*4:CW_A,.36,.5,grp);{const h=CREW.hb=new THREE.InstancedMesh(cwHubGeo((player||karts[0]).m.T),cwHubMat(),CW_A);h.material.userData.gp=CREW.gp;h.frustumCulled=false;h.receiveShadow=true;h.count=0;h.userData.keep=1;grp.add(h)}CREW.ky=WH?cwInst('key',CW_A,.36,.5,grp):null;const P=player||karts[0],R=karts.find(k=>k.m.T.lo);CREW.W1=crewWheel(P.m.T,P.m.M,P.ci,8,grp);CREW.W2=R?crewWheel(R.m.T,R.m.M,R.ci,(CW_A+1)*8,grp):null;if(WH)crewHoses(grp);else CREW.hs=null}}
+ {{const m=PNM.mat(),mk=(d,x)=>{const o=new THREE.InstancedMesh(PNM.geo(d),m,x);o.frustumCulled=false;o.castShadow=o.receiveShadow=true;o.setColorAt(0,_cW);o.count=0;o.userData.keep=1;grp.add(o);return o};m.userData.gp=CREW.gp;CREW.gun=mk(0,WH?n*4:CW_A);CREW.gunN=mk(1,8)}{const h=CREW.hb=new THREE.InstancedMesh(cwHubGeo((player||karts[0]).m.T),cwHubMat(),CW_A);h.material.userData.gp=CREW.gp;h.frustumCulled=false;h.receiveShadow=true;h.count=0;h.userData.keep=1;grp.add(h)}CREW.ky=WH?cwInst('key',CW_A,.36,.5,grp):null;const P=player||karts[0],R=karts.find(k=>k.m.T.lo);CREW.W1=crewWheel(P.m.T,P.m.M,P.ci,8,grp);CREW.W2=R?crewWheel(R.m.T,R.m.M,R.ci,(CW_A+1)*8,grp):null;if(WH)crewHoses(grp);else CREW.hs=null}}
 
 /* ---------- lo fijo de cada box: marcas en el piso, columna con los dos brazos de las mangueras, cartel, equipo y fondo del garage ---------- */
 function crewStatic(grp,WH){const fl=[],up=[],gi=[],PQ=[],AP=[],p=trk.pit,v=new THREE.Vector3(),fa=PBX.fa-PBX.bx,Y=0xf2c230,W=0xe8e9eb,NG=0x14161a,GR=0x23262c,n=CREW.list.length;
@@ -157,14 +155,18 @@ function crewStatic(grp,WH){const fl=[],up=[],gi=[],PQ=[],AP=[],p=trk.pit,v=new 
   const g=new THREE.CircleGeometry(.062,14);g.rotateY(Math.PI);const im=new THREE.InstancedMesh(g,new THREE.MeshBasicMaterial({color:0xffffff}),n*2);im.frustumCulled=false;CREW.list.forEach((c,i)=>{for(const s of[0,1]){_cw(c,s?.15:-.15,c.hub[0][1]-.025,_cp);_cp.y+=2.65;_cE.set(0,c.yw,0);im.setMatrixAt(i*2+s,_cm.compose(_cp,_cq.setFromEuler(_cE),_cs.set(1,1,1)));im.setColorAt(i*2+s,cwLC[s?0:1])}});CREW.lt=im;grp.add(im)}else CREW.lt=null}
 const cwLC=[new THREE.Color(.05,.012,.012),new THREE.Color(.012,.05,.02),new THREE.Color(2.4,.1,.06),new THREE.Color(.1,2.2,.45)];// semáforo: rojo y verde, apagados y encendidos
 // mangueras: del brazo a la pistola, un tubo por pistola que se rearma cuando se mueve. En espera la pistola cuelga de la suya, a mano
-const HS={n:9,r:4};function crewHoses(grp){const m=CREW.list.length*4,V=HS.n*HS.r,g=new THREE.BufferGeometry(),ix=[];for(let h=0;h<m;h++)for(let i=0;i<HS.n-1;i++)for(let j=0;j<HS.r;j++){const a=h*V+i*HS.r+j,b=h*V+i*HS.r+(j+1)%HS.r;ix.push(a,b,a+HS.r,b,b+HS.r,a+HS.r)}
+const HS={n:25,r:5};function crewHoses(grp){const m=CREW.list.length*4,V=HS.n*HS.r,g=new THREE.BufferGeometry(),ix=[];for(let h=0;h<m;h++)for(let i=0;i<HS.n-1;i++)for(let j=0;j<HS.r;j++){const a=h*V+i*HS.r+j,b=h*V+i*HS.r+(j+1)%HS.r;ix.push(a,b,a+HS.r,b,b+HS.r,a+HS.r)}
  g.setIndex(ix);for(const k of['position','normal']){const A=new THREE.BufferAttribute(new Float32Array(m*V*3),3);A.setUsage(THREE.DynamicDrawUsage);g.setAttribute(k,A)}const o=new THREE.Mesh(g,new THREE.MeshLambertMaterial({color:C(0x15171b)}));o.frustumCulled=false;o.castShadow=true;grp.add(o);CREW.hs=o}
-function cwHose(c,h,x,y,z,dx,dy,dz){const g=CREW.hs.geometry,P=g.attributes.position.array,N=g.attributes.normal.array;let o=(CREW.list.indexOf(c)*4+h)*HS.n*HS.r*3;const s=h%2?-1:1,q=_cw(c,s*1.72,c.hub[h][1],_cn),e=c.W[h].g.e,k=-c.sg*s*e,g0=q.y,sl=cwG(c,c.hub[h][1])*k,W=(a,b)=>[q.x+c.L.x*s*a+c.F.x*b*k,q.z+c.L.y*s*a+c.F.y*b*k],A=W(.62*e,.5),D=W(.2*e,.78),m=1-e,
-  B=.36*m,X=[q.x,A[0]*e+(q.x+c.F.x*B)*m,D[0]*e+(x+c.F.x*B)*m,x],Y=[g0+2.66,g0+lerp(2.16,1.25,e)+sl*.5*e,g0+lerp(y+.3,.06,e)+sl*.78*e,g0+y],Z=[q.z,A[1]*e+(q.z+c.F.y*B)*m,D[1]*e+(z+c.F.y*B)*m,z];
- for(let i=0;i<HS.n;i++){const t=i/(HS.n-1),u=1-t,k=[u*u*u,3*u*u*t,3*u*t*t,t*t*t],d=[-u*u,u*u-2*u*t,2*u*t-t*t,t*t];let a=0,b=0,e=0,tx=0,ty=0,tz=0;for(let j=0;j<4;j++){a+=X[j]*k[j];b+=Y[j]*k[j];e+=Z[j]*k[j];tx+=X[j]*d[j];ty+=Y[j]*d[j];tz+=Z[j]*d[j]}
+// la manguera se acuesta en el piso con una curva, sin quebrarse
+const cwPisoM=y=>y>.3?y:Math.max(.013,.02+.05*(Math.log(1+Math.exp((y-.02)/.05))-.693));
+function cwHose(c,h,x,y,z,da,dy){const g=CREW.hs.geometry,P=g.attributes.position.array,N=g.attributes.normal.array;let o=(CREW.list.indexOf(c)*4+h)*HS.n*HS.r*3;const s=h%2?-1:1,q=_cw(c,s*1.72,c.hub[h][1],_cn),e=cwS(.25,1,c.W[h].g.e),k=-c.sg*s,g0=q.y,sl=cwG(c,c.hub[h][1])*k,
+  // tres apoyos (brazo, piso y pistola) con su dirección; colgada, los tres quedan en la misma vertical
+  A=[q.x,g0+2.66,q.z],E=[x,g0+y,z],M=[lerp((A[0]+x)/2,q.x+c.L.x*s*.16+c.F.x*.60*k,e),lerp(g0+(2.66+y)/2,g0+.03+sl*.60,e),lerp((A[2]+z)/2,q.z+c.L.y*s*.16+c.F.y*.60*k,e)],
+  D0=[0,-(1.35+1.1*e),0],D1=[lerp((x-A[0])*.5,(x-M[0])*2.3,e),lerp((y-2.66)*.5,-.02,e),lerp((z-A[2])*.5,(z-M[2])*2.3,e)],D3=[0,1,2].map(i=>D1[i]*lerp(1,.42,e)),lv=lerp(.6,.34,e),D2=[-c.L.x*da*lv,-dy*lv,-c.L.y*da*lv];
+ for(let i=0;i<HS.n;i++){const sg=i/(HS.n-1)*2,j=sg<1?0:1,t=j?Math.pow(sg-1,1.3):1-Math.pow(1-sg,1.9),t2=t*t,t3=t2*t,h0=2*t3-3*t2+1,h1=t3-2*t2+t,h2=3*t2-2*t3,h3=t3-t2,d0=6*t2-6*t,d1=3*t2-4*t+1,d3=3*t2-2*t,p=j?M:A,r=j?D3:D0,v=j?E:M,f=j?D2:D1,H=n=>p[n]*h0+r[n]*h1+v[n]*h2+f[n]*h3,T=n=>(p[n]-v[n])*d0+r[n]*d1+f[n]*d3,a=H(0),b=cwPisoM(H(1)-g0)+g0,e=H(2);let tx=T(0),ty=T(1),tz=T(2);
   // dos direcciones perpendiculares a la manguera
   let l=Math.hypot(tx,ty,tz)||1;tx/=l;ty/=l;tz/=l;let ux=c.F.x,uz=c.F.y,uy=0,w=ux*tx+uz*tz;ux-=tx*w;uy-=ty*w;uz-=tz*w;l=Math.hypot(ux,uy,uz)||1;ux/=l;uy/=l;uz/=l;const vx=ty*uz-tz*uy,vy=tz*ux-tx*uz,vz=tx*uy-ty*ux;
-  for(let j=0;j<HS.r;j++){const q=j/HS.r*6.2832,cs=Math.cos(q),sn=Math.sin(q),nx=ux*cs+vx*sn,ny=uy*cs+vy*sn,nz=uz*cs+vz*sn;P[o]=a+nx*.013;P[o+1]=b+ny*.013;P[o+2]=e+nz*.013;N[o]=nx;N[o+1]=ny;N[o+2]=nz;o+=3}}CREW.hsD=1}
+  for(let j=0;j<HS.r;j++){const q=j/HS.r*6.2832,cs=Math.cos(q),sn=Math.sin(q),nx=ux*cs+vx*sn,ny=uy*cs+vy*sn,nz=uz*cs+vz*sn;P[o]=a+nx*.0145;P[o+1]=b+ny*.0145;P[o+2]=e+nz*.0145;N[o]=nx;N[o+1]=ny;N[o+2]=nz;o+=3}}CREW.hsD=1}
 
 /* ---------- movimiento de cada persona ---------- */
 const cwGo=(P,a,b,t,vm=4.3)=>{P.ga=a;P.gb=b;P.gt=t;P.vm=vm},cwAt=(P,r=.3)=>Math.abs(P.ga-P.a)<r&&Math.abs(P.gb-P.b)<r;
@@ -185,10 +187,10 @@ const cwD=(P,da,db,y,o)=>{const s=Math.sin(P.th),c=Math.cos(P.th);o[0]=P.c.sg*(d
 // con la rueda en el auto, la mano que queda lejos pasa por encima
 const _wc=[0,0,0];function cwWheelH(P,w,e,wt){cwL(P,w.a,w.b,w.y,_wc);const q=w.al-P.th,ax=P.c.sg*Math.sin(q),az=Math.cos(q),hx=az,hz=-ax,far=hz>0?1:-1,R=P.c.fr+.018,gs=.05*(1-e),sg=az<0?1:-1,g=(o,f,n,ph)=>{const c=Math.cos(ph),s=Math.sin(ph),X=c*hx,Z=c*hz;o[0]=_wc[0]+X*R+ax*gs;o[1]=_wc[1]+s*R;o[2]=_wc[2]+Z*R+az*gs;cwV(n,-X,-s,-Z);cwV(f,-ax*sg*.95,-.1,-az*sg*.95)};
  // el lado de cada mano sale de qué lado queda a la izquierda de la persona
- const L0=hx>=0;const a0=lerp(.82,-.22,cwS(.45,.85,w.y)),b0=Math.PI-a0,fz=Math.abs(hz)*(1-e)>.12,af=lerp(far>0?2:.45,a0,e),bf=Math.PI-lerp(far<0?2:.45,a0,e);const p0=fz?af:a0,p1=fz?bf:b0;
+ const L0=hx>=0;const a0=lerp(.82,-.22,cwS(.45,.85,w.y)),fz=(1-e)*cwS(.02,.3,Math.abs(hz)),p0=lerp(a0,far>0?2:.45,fz),p1=Math.PI-lerp(a0,far<0?2:.45,fz);/* sin escalones: antes la mano saltaba 5 cm al girar la rueda */
  g(L0?P.gl:P.gr,L0?P.fl:P.fr,L0?P.nl:P.nr,p0);g(L0?P.gr:P.gl,L0?P.fr:P.fl,L0?P.nr:P.nl,p1);cwV(P.el,1,-.35,-.35);cwV(P.er,-1,-.35,-.35);P.hl=P.hr=wt}
 // rueda en brazos (o apoyada en el piso mientras espera)
-function cwCarry(P,w,on=1,h=.9){const c=P.c,z=.33+c.hub[P.wi][2]/2+.09*clamp(P.v,0,1),k=clamp(P.cr/.2,0,1)*(P.v<.6?1:0);w.cy=w.cy===undefined?.92:w.cy+((k>.6?c.fr+.012:h)-w.cy)*.18;w.a=P.a+Math.sin(P.th)*z;w.b=P.b+Math.cos(P.th)*z;w.y=w.cy;w.al=P.th+Math.PI;w.on=on}
+function cwCarry(P,w,on=1,h=.9){const c=P.c,z=.33+c.hub[P.wi][2]/2+.09*clamp(P.v,0,1),k=P.v<.6&&P.cr>.08&&P.ln>.3?1:0;w.cy=w.cy===undefined?.92:w.cy+((k?c.fr+.012:h)-w.cy)*.18;w.a=P.a+Math.sin(P.th)*z;w.b=P.b+Math.cos(P.th)*z;w.y=w.cy;w.al=P.th+Math.PI;w.on=on}
 // manos en el manubrio del gato
 function cwJackH(P,l,wt=1){const f=CJ.f0+CJ.df*l,y=.06+CJ.h*Math.cos(f)+cwEy(P.c,P.b+Math.cos(P.th)*CJ.D)-cwEy(P.c,P.b),z=CJ.D-CJ.h*Math.sin(f);for(const[g,F,n,e,s]of[[P.gl,P.fl,P.nl,P.el,1],[P.gr,P.fr,P.nr,P.er,-1]]){cwV(g,s*.24,(y+.03)/P.sc,z/P.sc);cwV(F,0,-.25,1);cwV(n,0,-1,-.15);cwV(e,s,-.3,-.5)}P.hl=P.hr=wt}
 const _T=CUE.pose(),_K=CUE.pose(),_cf2=new THREE.Vector3();
@@ -201,30 +203,31 @@ function cwVida(P,dt){const Z=cwZ(P),X=Z.x,R=(i,a,w,z=1)=>pioRes(Z,i,a,w,z,dt),s
  if(dt>0){const d=w-(P.w0||0);P.w0=w;Z.v[9]+=clamp(d,-.6,.6)*(g?-1.5:P.jk>=0?1.4:1.1)}
  R(0,P.v,P.v>X[0]?20:13);R(1,clamp((P.qa*sn+P.qb*cs)*.026,-.13,.24),13,.8);R(2,clamp((P.qa*cs-P.qb*sn)*q*.02,-.11,.11),13,.8);
  R(3,P.hl,P.hl>X[3]?30:15);R(4,P.hr,P.hr>X[4]?30:15);if(P.hl>.98&&X[3]>.97)X[3]=1;if(P.hr>.98&&X[4]>.97)X[4]=1;
- for(let i=0;i<3;i++)R(5+i,P.lk[i],15);R(8,P.rz||0,13,.9);R(9,0,21,.3)}
+ for(let i=0;i<3;i++)R(5+i,P.lk[i],15);R(8,P.rz||0,13,.9);R(16,P.bE||0,9,.9);R(9,0,21,.3)}
 /* pasos: el pie apoyado queda clavado en el piso, en su lugar y con su dirección, hasta que le toca moverse; entonces se levanta, viaja y se vuelve a apoyar.
    Corriendo, el momento lo marca la captura real; parado o acomodándose, un paso corto cuando el cuerpo ya se corrió (primero el pie que quedó más lejos).
    El peso va a la pierna que sostiene y la cadera baja lo que haga falta para que la pierna llegue. Antes el cuerpo se corría entero y los pies patinaban */
-const _pm=[{a:0,b:0,h:0,y:0},{a:0,b:0,h:0,y:0}],_pt=[0,0,0,0,0,0];
+const _pm=[{a:0,b:0,h:0,y:0,c:0,d:0,g:0},{a:0,b:0,h:0,y:0,c:0,d:0,g:0}],_pt=[0,0,0,0,0,0];
 function cwPasos(P,dt){const U=CUE,p=U.p,q=P.c.sg,sc=P.sc,sn=Math.sin(P.th),cs=Math.cos(P.th),v=P.v,kn=P.kn;let F=P.pz;const nw=!F||dt>.3||P.pr!==P.row;if(!F)F=P.pz=[0,1].map(()=>({a:0,b:0,h:0,y:0,s:1,T:.2,m:0,a0:0,b0:0,h0:0,pa:0,pb:0,ua:0,ub:0}));P.pr=P.row;
- for(let i=0;i<2;i++){const A=(i?20:16)*3,B=A+3,m=_pm[i],f=F[i],x=q*p[B]*sc,z=p[B+2]*sc;m.a=P.a+x*cs+z*sn;m.b=P.b-x*sn+z*cs;m.h=P.th+q*Math.atan2(p[B]-p[A],p[B+2]-p[A+2]);m.y=U.alto(i?20:16);
-  if(nw){f.a=f.pa=m.a;f.b=f.pb=m.b;f.h=m.h;f.s=1;f.y=0;f.ua=f.ub=0}else if(dt>0){const k=Math.min(1,dt*14);f.ua+=((m.a-f.pa)/dt-f.ua)*k;f.ub+=((m.b-f.pb)/dt-f.ub)*k;f.pa=m.a;f.pb=m.b}}
- const er=i=>Math.hypot(_pm[i].a-F[i].a,_pm[i].b-F[i].b)+.12*Math.abs(cwW(_pm[i].h-F[i].h)),i0=er(1)>er(0)?1:0,lim=kn>.4?.045:.055+.13*Math.min(v,2.2);
+ /* pose: dónde pondría cada pie la captura (a, b, h); c, d y g suman lo que se separan y se abren para hacer fuerza */{const w=(1-kn)*(1-Math.min(1,v/.7)),r=nw?1:Math.min(1,dt*7);P.sW=(P.sW||0)+((P.sw||0)*w-(P.sW||0))*r;P.sF=(P.sF||0)+((P.sf||0)*w-(P.sF||0))*r}
+ for(let i=0;i<2;i++){const A=(i?20:16)*3,B=A+3,m=_pm[i],f=F[i],x=q*p[B]*sc,z=p[B+2]*sc;m.a=P.a+x*cs+z*sn;m.b=P.b-x*sn+z*cs;m.h=P.th+q*Math.atan2(p[B]-p[A],p[B+2]-p[A+2]);m.y=U.alto(i?20:16);{const l=i?-1:1,X=q*l*P.sW,Z=l*P.sF;m.c=m.a+X*cs+Z*sn;m.d=m.b-X*sn+Z*cs;m.g=m.h+q*l*(P.sW*1.5+Math.max(0,-l*P.sF)*.9)}
+  if(nw){f.a=f.pa=m.c;f.b=f.pb=m.d;f.h=m.g;f.s=1;f.y=0;f.ua=f.ub=0}else if(dt>0){const k=Math.min(1,dt*14);f.ua+=((m.c-f.pa)/dt-f.ua)*k;f.ub+=((m.d-f.pb)/dt-f.ub)*k;f.pa=m.c;f.pb=m.d}}
+ const er=i=>Math.hypot(_pm[i].c-F[i].a,_pm[i].d-F[i].b)+.12*Math.abs(cwW(_pm[i].g-F[i].h)),i0=er(1)>er(0)?1:0,lim=kn>.4?.045:.055+.13*Math.min(v,2.2);
  if(dt>0)for(const i of[i0,1-i0]){const f=F[i],o=F[1-i],m=_pm[i],e=er(i);
-  if(f.s>=1){if(e>.85){f.a=m.a;f.b=m.b;f.h=m.h}else if((o.s>=1||v>.8&&o.s>.7||v>2.2)&&(v>.9&&m.y>.03||e>lim||Math.abs(cwW(m.h-f.h))>.5)){f.s=0;f.a0=f.a;f.b0=f.b;f.h0=f.h;f.m=v>.9?1:0;f.T=f.m?.17:clamp(.17+.3*e,.19,.31);f.d=e}}
-  if(f.s<1){f.s+=dt/f.T;const s=Math.min(1,f.s),k=s*s*(3-2*s),l=f.m?0:(1-s)*f.T*.9+.05,x=clamp(f.ua*l,-.24,.24),z=clamp(f.ub*l,-.24,.24);f.a=lerp(f.a0,m.a+x,k);f.b=lerp(f.b0,m.b+z,k);f.h=f.h0+cwW(m.h-f.h0)*k;f.y=Math.min(.085,.022+.16*f.d)*Math.sin(Math.PI*Math.min(1,s*1.04))*(kn>.4?.5:1);if(f.m){f.y=Math.max(f.y*(1-k),m.y);if(s>=1&&m.y>.022)f.s=.999}else if(s>=1)f.y=0}else f.y=0}
+  if(f.s>=1){if(e>1.6){f.a=m.c;f.b=m.d;f.h=m.g}else if((o.s>=1||v>.8&&o.s>.7||v>2.2||e>.5&&o.s>.4)&&(v>.9&&m.y>.03||e>lim||Math.abs(cwW(m.g-f.h))>.5)){f.s=0;f.a0=f.a;f.b0=f.b;f.h0=f.h;f.m=v>.9?1:0;f.T=f.m?.17:clamp(.17+.3*e,.19,.31);f.d=e}}
+  if(f.s<1){f.s+=dt/f.T;const s=Math.min(1,f.s),k=s*s*(3-2*s),l=f.m?0:(1-s)*f.T*.9+.05,x=clamp(f.ua*l,-.24,.24),z=clamp(f.ub*l,-.24,.24);f.a=lerp(f.a0,m.c+x,k);f.b=lerp(f.b0,m.d+z,k);f.h=f.h0+cwW(m.g-f.h0)*k;f.y=Math.min(.085,.022+.16*f.d)*Math.sin(Math.PI*Math.min(1,s*1.04))*(kn>.4?.5:1);if(f.m){f.y=Math.max(f.y*(1-k),m.y);if(s>=1&&m.y>.022)f.s=.999}else if(s>=1)f.y=0}else f.y=0}
  // adónde va cada tobillo, y cuánto baja y se corre la cadera
  let ba=0,sx=0,sz=0,ai=0;for(let i=0;i<2;i++){const f=F[i],m=_pm[i],A=(i?20:16)*3,H=(i?18:14)*3,da=f.a-m.a,db=f.b-m.b,j=i*3;_pt[j]=p[A]+q*(da*cs-db*sn)/sc;_pt[j+1]=p[A+1]+f.y-m.y;_pt[j+2]=p[A+2]+(da*sn+db*cs)/sc;
   const L=.985*(Math.hypot(p[H+3]-p[H],p[H+4]-p[H+1],p[H+5]-p[H+2])+Math.hypot(p[A]-p[H+3],p[A+1]-p[H+4],p[A+2]-p[H+5])),h=Math.hypot(_pt[j]-p[H],_pt[j+2]-p[H+2]),y=p[H+1]-_pt[j+1];if(h*h+y*y>L*L)ba=Math.max(ba,y-Math.sqrt(Math.max(0,L*L-h*h)));
   if(f.s<1&&!f.m){const o=1-i,s=Math.sin(Math.PI*f.s);ai=Math.max(ai,s);sx+=s*clamp((p[(o?20:16)*3]-p[0])*.22,-.035,.035);sz+=s*clamp((p[(o?20:16)*3+2]-p[2])*.12,-.025,.025)}}
- const Z=P.z,t=CREW.t+P.o,qu=(1-Math.min(1,v*2))*(1-kn);ba=pioRes(Z,12,Math.min(ba,.13)+.012*ai,28,1,dt);sx=pioRes(Z,10,sx+qu*.011*Math.sin(t*.83+P.jt*3),13,1,dt);sz=pioRes(Z,11,sz+qu*.007*Math.sin(t*.61+P.jt),13,1,dt);if(ba>.003||Math.abs(sx)+Math.abs(sz)>.002)U.drop(Math.max(0,ba),sx,sz);
+ const Z=P.z,t=CREW.t+P.o,qu=(1-Math.min(1,v*2))*(1-kn);ba=pioRes(Z,12,Math.min(ba,.20)+.012*ai,34,1,dt);sx=pioRes(Z,10,sx+qu*.011*Math.sin(t*.83+P.jt*3),13,1,dt);sz=pioRes(Z,11,sz+qu*.007*Math.sin(t*.61+P.jt),13,1,dt);if(ba>.003||Math.abs(sx)+Math.abs(sz)>.002)U.drop(Math.max(0,ba),sx,sz);
  for(let i=0;i<2;i++){const f=F[i],j=i*3,A=i?20:16;U.planta(i?'r':'l',_pt[j],_pt[j+1],_pt[j+2]);const h=clamp(q*cwW(f.h-_pm[i].h),-1,1);if(Math.abs(h)>.01)U.turn(A,U.ax(0,1,0,h))}}
 function cwPose(P){const t=CREW.t+P.o,U=CUE,kn=cwS(0,1,P.kn),dt=P.pt===undefined?9:Math.max(0,CREW.t-P.pt),X=cwZ(P).x;P.pt=CREW.t;cwVida(P,dt);const wl=clamp(X[3],0,1),wr=clamp(X[4],0,1),re=.5+.5*Math.sin(t*1.75+P.jt);U.loco(_T,X[0],P.ph,t);
  // de rodillas, la inclinación elige el momento del clip: de erguido a volcado sobre la rueda
- if(kn>.01){U.samp(_K,'kneel',.04+1.15*clamp(P.ln+.5*X[9],0,1)+.05*Math.sin(t*1.6)+.03*Math.sin(t*.7+P.jt*4));U.mix(_T,_T,_K,kn)}U.fk(_T);if(P.r==='G'&&P.s*P.c.sg>0)U.espejo();
+ if(kn>.01){if(P.ck)U.samp(_K,'cuclillas',.6+.35*Math.sin(t*.8));else U.samp(_K,'kneel',Math.max(.02,.04+1.15*clamp(P.ln+.5*X[9],0,1)+.02*Math.sin(t*1.6)+.015*Math.sin(t*.7+P.jt*4)));U.mix(_T,_T,_K,kn)}U.fk(_T);if(P.r==='G'&&P.s*P.c.sg>0)U.espejo();
  if(Math.abs(P.lw)>.02){const a=P.lw*P.c.sg;U.turn(0,U.ax(0,1,0,a));for(const j of[1,2,3])U.turn(j,U.ax(0,1,0,-a/3))}
- /* inercia: al arrancar se vuelca hacia adelante y al frenar, hacia atrás; más el golpe de la herramienta y la respiración */U.lean(X[1]*(1-kn*.6)+X[9]*.8+.012*re,X[9]*.35*(P.s||1)*P.c.sg,-X[2]*(1-kn*.6));
- U.dobla(P.ln*(1-kn),P.cr+(P.cr>.05?.012*Math.sin(t*1.1+P.jt*5):0),-P.cr*.3);if(X[8]>.004)U.drop(.2*X[8],0,-X[8]);
+ /* inercia: al arrancar se vuelca hacia adelante y al frenar, hacia atrás; más el golpe de la herramienta y la respiración */U.lean(X[1]*(1-kn*.6)+X[9]*.8+.012*re-X[16],X[9]*.35*(P.s||1)*P.c.sg,-X[2]*(1-kn*.6));
+ U.dobla(P.ln*(1-kn),P.cr+(P.cr>.05?.012*Math.sin(t*1.1+P.jt*5):0),-P.cr*.3);if(X[8]>.004)U.drop(1.15*X[8]*X[8],0,-X[8]);
  // si las manos no llegan, se agacha lo justo para llegar
  if(kn<.5)U.alcanza(P.gl,wl,P.gr,wr);
  U.ground();cwPasos(P,dt);
@@ -246,7 +249,7 @@ function crewCar(c,dt){const rp=state==='replay',WH=!!RC.pit;if(!rp&&c.ks.length
  // w: mientras el auto llega esperan un paso más afuera y se arriman cuando está frenando; x: antes de la salida se corren
  const u=(a,b)=>st?cwS(a*ks,b*ks,T):c.st===3?1:0,dn=(a,b)=>st?cwS(T0-a,T0-b,T):c.st===3?1:0,kb=Math.min(0,(k.x-c.B.x)*c.F.x+(k.z-c.B.y)*c.F.y),kl=Math.max(.7,ks),U={u,dn,T,T0,ks,st,NS,nq,fn:c.fn=fn,WH,d,kb,w:c.st===1?cwS(.4,2.3,d):0,x:c.st===3||st&&T>T0-.42&&!(c.j===1&&player.pitPh===2)?1:0,lk:(a,b)=>st?cwS(a*kl,b*kl,T):0};
  // el auto sube con los gatos: adelante y atrás por separado
- const on=c.sl>=0;c.lf=st&&on&&(WH||c.ns||c.wm&3)?U.lk(.12,.36)*(1-dn(.72,.52)):0;c.lr=st&&on&&(WH||c.wm&12)?U.lk(.26,.46)*(1-dn(.62,.4)):0;if(st&&(c.lf||c.lr)){m.g.position.y+=.075*(c.lf+c.lr)/2;m.g.rotation.x+=(c.lr-c.lf)*.075/(c.hub[0][1]-c.hub[2][1])}
+ const on=c.sl>=0;const cae=t=>{t=T-T0+t;return t<=0?1:Math.max(0,1-(t/.124)**2)},pe=k.pe,l0=c.lf,l1=c.lr;c.lf=st&&on&&(WH||c.ns||c.wm&3)?U.lk(.12,.36)*cae(.68):0;c.lr=st&&on&&(WH||c.wm&12)?U.lk(.26,.46)*cae(.57):0;if(st&&pe&&dt>0){if(l0>.03&&!c.lf){pe.vz-=.34;pe.vp+=.17}if(l1>.03&&!c.lr){pe.vz-=.38;pe.vp-=.2}/* la rueda que sale y la que entra también lo mueven */const e=c.T1||0;for(const[q,f]of[[.46,.05],[1.12,-.07]])if(e<q*ks&&T>=q*ks){pe.vr+=f;pe.vz-=.03}}c.T1=st?T:0;if(st&&(c.lf||c.lr)){m.g.position.y+=.075*(c.lf+c.lr)/2;m.g.rotation.x+=(c.lr-c.lf)*.075/(c.hub[0][1]-c.hub[2][1])}
  cwFoot(c,(c.lf+c.lr)/2);
  // ruedas del auto: salen y entran de a una adelante; las traseras son un solo cuerpo
  if(WH){const off=c.of=st&&on&&T>.42*ks&&T<1.15*ks;for(const f of m.fw)f.pv.visible=!off;m.rw.visible=!off}
@@ -263,39 +266,44 @@ function cwFoot(c,u){const o=c.ft||(c.ft=c.k.m.g.getObjectByName('foot'));if(!o|
 function crewDone(c){cwFoot(c,0);const m=c.k.m;for(const f of m.fw)f.pv.visible=true;m.rw.visible=true;if(m.ru)for(const u of m.ru)u.w.visible=true}
 function crewHome(c){if(c.sl>=0)CREW.slot[c.sl]=null;c.sl=-1;c.st=0;c.T0=0;crewDone(c);cwNose(c,true);for(const P of c.P){P.act=0;P.a=P.ha;P.b=P.hb;P.th=P.ht;P.v=0}for(const w of c.W)w.n.on=w.o.on=0;c.gd=0}
 // destino, postura y manos según el puesto y el momento
-function cwTask(P,c,U,dt){if(!P.act)return;cwZ(P);P.nf=P.pg=P.bk=P.rz=0;const{T,T0,ks,st,NS,WH,u,dn,d,kb,w:wt,x:ex}=U,s=P.s,hf=Math.PI/2,H=P.wi>=0?c.hub[P.wi]:null,k=c.k;P.tk=P.tc=P.tl=0;P.hl=P.hr=0;let kw=.75;
+function cwTask(P,c,U,dt){if(!P.act)return;cwZ(P);P.nf=P.pg=P.bk=P.rz=0;const{T,T0,ks,st,NS,WH,u,dn,d,kb,w:wt,x:ex}=U,s=P.s,hf=Math.PI/2,H=P.wi>=0?c.hub[P.wi]:null,k=c.k;P.tk=P.tc=P.tl=0;P.hl=P.hr=0;P.sw=.035;P.sf=P.jt>0?.05:-.05;P.ck=0;P.bE=0;let kw=.75;
  const rr=P.e<0;if(c.st===1&&c.t1<P.dl){cwGo(P,P.ha,P.hb,P.ht);cwWalk(P,dt);return}
  // terminó: cada uno vuelve cuando el auto ya pasó (los del lado de la calle, más tarde)
  if(P.ft){cwGo(P,P.ha,P.hb,P.ht,P.r==='O'?3.3:4.3);if(P.r==='O'&&c.W[P.wi].o.on){cwCarry(P,c.W[P.wi].o);cwWheelH(P,c.W[P.wi].o,1,1)}if(cwAt(P,.5)){P.ft=0;if(P.r==='O'){c.W[P.wi].o.on=0;c.W[P.wi].o.cy=undefined}}P.kw*=.9;cwWalk(P,dt);return}
  const back=c.st===3&&c.rel>P.hd&&(P.s>=0||c.ab||k.pitPh!==4||d<-9);P.hm=back;if(back&&c.ab&&P.r==='N'){cwGo(P,P.ha,P.hb,P.ht,3.6);cwCarry(P,c.W[P.wi].n);cwWheelH(P,c.W[P.wi].n,1,1);P.kw*=.9;cwWalk(P,dt);return}const kc=c.st===3?Math.min(9,c.rel*c.rel*4.5):st?0:-Math.max(0,d);cwL(P,c.st===3?-Math.min(3,c.rel*.8):0,kc+.5,.7,P.lk);
  if(back){cwGo(P,P.ha,P.hb,P.ht,P.r==='O'?3.3:3.8);kw=0;if(P.r==='O'){cwCarry(P,c.W[P.wi].o);cwWheelH(P,c.W[P.wi].o,1,1)}else if(P.jk>=0&&(WH||c.wm)){P.jk=0;cwJackH(P,0)}P.kw+=(kw-P.kw)*Math.min(1,dt*8);cwWalk(P,dt);return}
- const face=(a,b)=>Math.atan2(a-P.ga,b-P.gb),ar=()=>cwAt(P,.4)?1:0;
+ const face=(a,b)=>Math.atan2(a-P.ga,b-P.gb),ar=()=>cwAt(P,.4)?1:0,/* sigue con la vista a su rueda mientras el auto llega; cuando sale, al auto */mira=()=>{if(c.st<3)cwL(P,H[0],H[1]-(c.st===1?clamp(d,0,30):0),c.fr,P.lk)};
  if(P.r==='G'){// pistola: de rodillas frente a la tuerca; afloja, retira, espera la rueda nueva, ajusta y levanta la mano
-  /* mientras pasan las ruedas se echa para atrás con la pistola: la cabeza queda fuera del camino */const g=c.W[P.wi].g,rt=st?u(.36,.5)-u(1.04,1.2):0;/* de rodillas no se arrastra: se echa hacia atrás sentándose sobre el talón */P.rz=.19*wt+(rr?.19:.12)*rt+.15*(g.u||0);cwGo(P,s*(Math.abs(H[0])+H[2]/2+.8+(rr?.16:.04)*wt),H[1],-s*hf);P.tk=ar();P.vl=7;P.bk=12;const E=c.ew===P.wi?c.E:0,v=(a,b)=>st?cwS(a*ks+E,b*ks+E,T):c.st===3?1:0,re=q=>{const t=1.6*ks+E*q;return cwS(t-.1,t,T)-cwS(t+.06,t+.17,T)},x=st?u(0,.1)-u(.4,.48)+u(1.12,1.2)-v(1.66,1.76)-(E?.8*(re(.35)+re(.75)):0):0,up=v(1.76+.09*P.jt,1.98+.1*P.jt);g.x=x;g.u=up;g.r=rt;/* al terminar se endereza: con el torso inclinado, el brazo en alto quedaba hacia atrás del hombro */P.tl=(st?(.7+.25*x)*(1-rt):.45)*(1-up);const e=g.e;
-  if(e>0){const w=cwS(0,.3,e);cwGunH(P,c,g,w,w*(1-up));if(up>.01){const q=up;P.gl[0]=lerp(P.gl[0],.33,q);P.gl[1]=lerp(P.gl[1],1.5,q);P.gl[2]=lerp(P.gl[2],.34,q)+.16*Math.sin(q*Math.PI);cwV(P.fl,0,1,.12);cwV(P.nl,-.2,0,1);P.hl=w}}cwL(P,H[0],H[1],c.fr,P.lk);P.lk[1]-=.1*(1-x)}
- else if(P.r==='O'){// saca la rueda vieja: espera adelante de la rueda, entra apenas frena, tira y se la lleva
-  const w=c.W[P.wi].o,h0=Math.abs(H[0]),f0=h0+H[2]/2,yh=c.fr+.075*(P.e>0?c.lf:c.lr),wk=st&&T<.46*ks,
-   /* la rueda sale derecha hasta librar el eje, se corre hacia adelante por delante del de la pistola y recién ahí la abraza */e1=u(.42,.56),e2=u(.52,.76),e3=u(.72,1.02);P.bk=st?15:0;
-  if(wk)cwGo(P,s*(h0+.46),H[1]+.72,0,4);else cwGo(P,s*(f0+.92-(st?.2*(1-e3):0)+(rr?s>0?.9:.5:.2)*wt+(rr||s>0?.2:.42)*ex),H[1]+1.02+(c.ns?0:.2)*(st?u(.46,.8):c.st===3?1:0),0,wt||ex?4:3.6);P.gt=face(H[0],H[1]);const a=ar();P.tc=a*(wk?.26:.2);P.tl=a*(wk?.6:lerp(.3,.45,e3*cwS(.6,.42,w.y)));
-  const on=st&&T>.42*ks||c.st===3;if(on){cwCarry(P,w,1,st?.6:.9);const ao=s*hf;w.a=lerp(s*(h0+(H[2]-.015)*e1),w.a,e3);w.b=lerp(H[1]+.76*e2,w.b,e3);w.y=lerp(yh,w.y,e3);w.al=ao+cwW(w.al-ao)*e3;const dx=w.a-P.a,dz=w.b-P.b,l=Math.hypot(dx,dz),m=lerp(1,.46,e3);if(l>m){w.a=P.a+dx/l*m;w.b=P.b+dz/l*m}cwWheelH(P,w,e3,1)}
-  else if(st){const W={a:H[0],b:H[1],y:c.fr+.075*(P.e>0?c.lf:c.lr),al:s*hf};cwWheelH(P,W,0,Math.max(u(.34,.42),cwCer(P,.4,.1)*u(.02,.2)))}
-  cwL(P,H[0],H[1],c.fr,P.lk)}
- else if(P.r==='N'){// pone la rueda nueva: espera atrás de la rueda con la nueva apoyada en el piso
+  /* mientras pasan las ruedas se echa para atrás con la pistola: la cabeza queda fuera del camino */const g=c.W[P.wi].g,rt=st?u(.36,.5)-u(1.04,1.2):0;/* de rodillas no se arrastra: se echa hacia atrás sentándose sobre el talón */P.rz=.06+.16*wt+(rr?.17:.12)*rt+.12*(g.u||0);cwGo(P,s*(Math.abs(H[0])+H[2]/2+.74+(rr?.22:.10)*wt),H[1],-s*hf);P.tk=ar();P.vl=7;P.bk=12;const E=c.ew===P.wi?c.E:0,v=(a,b)=>st?cwS(a*ks+E,b*ks+E,T):c.st===3?1:0,re=q=>{const t=1.6*ks+E*q;return cwS(t-.1,t,T)-cwS(t+.06,t+.17,T)},x=st?u(0,.1)-u(.4,.48)+u(1.12,1.2)-v(1.66,1.76)-(E?.8*(re(.35)+re(.75)):0):0,up=v(1.76+.09*P.jt,1.98+.1*P.jt);g.x=x;g.u=up;g.r=rt;/* rodilla en el piso y torso a unos 40°, con la cabeza por encima de la goma: ve la tuerca entre los brazos. Al terminar se endereza y levanta la mano */P.tl=st?(.13+.09*x)*(1-.8*rt)*(1-up):.03*(1-wt);P.bE=.10*wt+.16*up;const e=g.e;
+  if(e>0){const w=cwS(0,.3,e)*(1-(g.f||0));cwGunH(P,c,g,w,w*(1-up));if(up>.01){const q=up;P.gl[0]=lerp(P.gl[0],.30,q);P.gl[1]=lerp(P.gl[1],1.47,q);P.gl[2]=lerp(P.gl[2],.20,q)+.16*Math.sin(q*Math.PI);cwV(P.fl,0,1,.12);cwV(P.nl,-.2,0,1);P.hl=w}}mira();P.lk[1]-=.06*(1-x)}
+ else if(P.r==='O'){// saca la rueda vieja: espera agachado al lado de donde va a quedar, con las manos listas; da el último paso con el auto frenando, tira y se la lleva
+  const w=c.W[P.wi].o,h0=Math.abs(H[0]),f0=h0+H[2]/2,yh=c.fr+.075*(P.e>0?c.lf:c.lr),wk=st&&T<.46*ks||c.st===1&&d<.34&&!ex,
+   /* la rueda sale derecha hasta librar el eje, se corre hacia adelante por delante del de la pistola y recién ahí la abraza */e1=u(.42,.56),e2=u(.52,.76),e3=u(.72,1.02);P.bk=st?15:12;
+  if(wk)cwGo(P,s*(h0+.50),H[1]+.74,0,4.4);else cwGo(P,s*(f0+(st||c.st===3?.92-.2*(1-e3):.66)+(rr?s>0?1:.6:.3)*wt+(rr||s>0?.2:.42)*ex),H[1]+1.02+(c.ns?0:.2)*(st?u(.46,.8):c.st===3?1:0),0,wt||ex?4:3.6);P.gt=face(H[0],H[1]);const a=ar(),on=st&&T>.42*ks||c.st===3;
+  /* bisagra de cadera: se dobla desde la cintura con las piernas semiflexionadas y separadas, no de cuclillas */P.tc=a*(wk?.09:on?.15:.09-.03*wt);P.tl=a*(wk?.92:on?lerp(.6,.72,e3*cwS(.6,.42,w.y)):.74-.16*wt);P.sw=wk?.10:.085;P.sf=(s*c.sg>0?1:-1)*(wk?.13:.07);
+  if(on){cwCarry(P,w,1,st?.6:.9);const ao=s*hf;w.a=lerp(s*(h0+(H[2]-.015)*e1),w.a,e3);w.b=lerp(H[1]+.76*e2,w.b,e3);w.y=lerp(yh,w.y,e3);w.al=ao+cwW(w.al-ao)*e3;const dx=w.a-P.a,dz=w.b-P.b,l=Math.hypot(dx,dz),m=lerp(1,.46,e3);if(l>m){w.a=P.a+dx/l*m;w.b=P.b+dz/l*m}cwWheelH(P,w,e3,1)}
+  else{cwListo(P,.74+.10*wt,.50-.06*wt,.19);if(st||wk){const W={a:H[0],b:H[1]-(st?0:clamp(d,0,.4)),y:yh,al:s*hf};cwGuarda(P);cwWheelH(P,W,0,1);cwMez(P,st?Math.max(u(.30,.40),lerp(.45,1,cwS(0,.13,T))*cwCer(P,.7,.25)):.45*cwS(.34,.08,d))}}
+  mira()}
+ else if(P.r==='N'){// pone la rueda nueva: espera atrás de la rueda con la nueva parada en el piso, agarrada de los dos lados
   const w=c.W[P.wi].n,E=c.ew===P.wi?c.E:0,h0=Math.abs(H[0]),of=H[2]-.015,wk=st&&T<1.24*ks+E,
-   /* apenas frena el auto la levanta y la deja lista detrás de la vieja, a la altura de la maza; cuando la otra se corre, entra derecha */e0=u(.04,.42),e2=u(.58,.9),e3=u(.88,1.1);P.bk=st?15:0;
-  if(wk){cwGo(P,s*lerp(h0+of+.44,h0+.46,cwS(.25,1,e2)),H[1]-lerp(1.3,.7,e2),0,3.6);P.gt=face(H[0],H[1])}else cwGo(P,s*(h0+H[2]/2+1.02+(rr?s>0?.9:.5:.2)*wt+.2*ex),H[1]-1.12,Math.atan2(-s*.42,.9),4);const a=ar();P.tc=a*.22;P.tl=a*(wk?.42:.4);
-  if(!st||T<1.15*ks){if(c.st<3){cwCarry(P,w,1,st?.44:cwAt(P,1)?.62:.9);const ao=s*hf,yh=c.fr+.075*(P.e>0?c.lf:c.lr);w.a=lerp(w.a,s*(h0+of*(1-e3)),e0);w.b=lerp(w.b,H[1]-.82*(1-e2),e0);w.y=lerp(w.y,yh,e0);w.al=ao+cwW(w.al-ao)*(1-e0);cwWheelH(P,w,1-e0,1)}}else{w.on=0;const W={a:H[0],b:H[1],y:c.fr,al:s*hf};if(st&&T<1.34*ks+E)cwWheelH(P,W,0,1-cwS(1.16*ks+E,1.32*ks+E,T))}
-  if(c.st===3)w.on=0;cwL(P,H[0],H[1],c.fr,P.lk)}
+   /* apenas frena el auto la levanta y la deja lista detrás de la vieja, a la altura de la maza; cuando la otra se corre, entra derecha */e0=u(.04,.42),e2=u(.58,.9),e3=u(.88,1.1),fin=c.st===3||st&&!wk;P.bk=st?15:12;
+  if(wk){cwGo(P,s*lerp(h0+of+.44,h0+.46,cwS(.25,1,e2)),H[1]-lerp(1.3,.72,e2),0,3.6);P.gt=face(H[0],H[1])}else cwGo(P,s*(h0+H[2]/2+(fin?1:.80)+(rr?s>0?1:.6:.3)*wt+.2*ex),H[1]-1.24,Math.atan2(-s*.42,.9),4);const a=ar();
+  P.tc=a*(fin?.03:wk?.13:.16);P.tl=a*(fin?.22:wk?.62:.80);P.sw=fin?.06:.12;P.sf=(s*c.sg>0?-1:1)*(wk?.15:.05);
+  if(!st||T<1.15*ks){if(c.st<3){cwCarry(P,w,1,st?.44:cwAt(P,1)?.62:.9);const ao=s*hf,yh=c.fr+.075*(P.e>0?c.lf:c.lr);w.a=lerp(w.a,s*(h0+of*(1-e3)),e0);w.b=lerp(w.b,H[1]-.82*(1-e2),e0);w.y=lerp(w.y,yh,e0);w.al=ao+cwW(w.al-ao)*(1-e0);cwWheelH(P,w,1-e0,1)}}else w.on=0;
+  /* puesta la rueda, suelta, se aparta y deja las manos a la vista: el auto puede salir */
+  if(fin||st&&T>=1.15*ks){const q=st?cwS(1.16*ks+E,1.42*ks+E,T):1,W={a:H[0],b:H[1],y:c.fr,al:s*hf};cwWheelH(P,W,0,1);cwGuarda(P);cwListo(P,1.10,.33,.25,1);cwV(P.fl,-.1,1,.25);cwV(P.fr,.1,1,.25);cwV(P.nl,-.25,-.2,1);cwV(P.nr,.25,-.2,1);cwMez(P,c.st===3?1:q);P.hl=P.hr=st?1:Math.max(0,1-c.rel*1.4)}
+  if(c.st===3)w.on=0;mira()}
  else if(P.r==='S')cwSide(P,c,U,ar);
  else if(P.r==='FJ'||P.r==='A'){if(c.ns)cwOldNose(P,c,U,ar);else if(P.r==='FJ'){// gato delantero: espera de frente al auto, mete la placa bajo la nariz y se corre antes de que salga
-   const go=st&&T>T0-.5||c.st===3;if(go)cwGo(P,1.8,c.tip+1.75,Math.PI-.25,4.6);else cwGo(P,0,c.tip+CJ.D+(st?.04:.42),Math.PI,st?3:4.3);P.nf=cwAt(P,2.6)?1:0;P.jk=st?U.lk(.12,.36)*(1-dn(.72,.54)):0;P.tl=.12+.42*P.jk;P.tc=.12*P.jk;cwJackH(P,P.jk);cwL(P,0,c.tip-.2,.3,P.lk)}
+   const go=st&&T>T0-.5||c.st===3;if(go)cwGo(P,1.8,c.tip+1.75,Math.PI-.25,4.6);else cwGo(P,0,c.tip+CJ.D+(st?.04:.16+.28*cwS(.3,2.4,d)),Math.PI,st?3:4.3);P.nf=cwAt(P,2.6)?1:0;P.jk=st?U.lk(.12,.36)*(1-dn(.74,.60)):0;P.tl=.24+.36*P.jk;P.tc=.04+.12*P.jk;P.sw=.03;P.sf=.20+.05*P.jk;cwJackH(P,P.jk);cwL(P,0,c.tip-.2,.3,P.lk)}
   else{// ajuste de alerón: agachado al costado de la nariz con la llave en el flap
-   const wk=st&&T<1.55*ks;cwGo(P,wk?1.12:1.92,c.tip+(wk?0:.4),0,3);P.gt=face(.62,c.tip-.6);const a=ar();P.tc=a*(wk?.42:.16);P.tl=a*(wk?.88:.35);P.ky=0;if(st){const w=u(.14,.42)*(1-u(1.4,1.55)),q=CREW.t*9,r=c.sg>0?-1:1;P.ky=w>.6?1:0;P.ka=.62+.004*Math.cos(q);P.kb=c.tip-.6;
-   // la mano derecha en el mango de la llave y la otra apoyada más abajo, sobre la varilla
-   cwV(P.gr,-.05,.47/P.sc,.44);cwV(P.fr,.35,-.25,1);cwV(P.nr,1,-.1,-.3);cwV(P.gl,.09,.4/P.sc,.5);cwV(P.fl,-.3,-.35,1);cwV(P.nl,-.8,-.5,0);cwV(P.el,1,-.2,-.4);cwV(P.er,-1,-.2,-.4);P.hl=P.hr=w}cwL(P,.6,c.tip-.4,.2,P.lk)}}
+   const wk=st&&T<1.55*ks;cwGo(P,wk?1.12:1.72+.2*wt,c.tip+(wk?0:.4),0,3);P.gt=face(.62,c.tip-.6);const a=ar(),k1=clamp(P.kn,0,1),r=st?u(.14,.42)*(1-u(1.4,1.55)):0,q=CREW.t*9,sn=Math.sin(P.th),cs=Math.cos(P.th);P.tk=wk?a:0;P.ck=1;P.tl=a*(wk?0:.34);P.tc=a*(wk?0:.06);P.sw=.06;P.sf=.10;P.ky=1;
+   // la punta va del piso, delante de él, al tornillo del flap; la derecha en el mango y la izquierda más abajo, sobre la varilla
+   const x0=P.a+sn*.62,z0=P.b+cs*.62;P.ka=lerp(x0,.62+.004*Math.cos(q),r);P.kb=lerp(z0,c.tip-.6,r);P.kh=lerp(.34,.25,r);
+   cwV(P.gr,lerp(-.14,-.05,k1),lerp(.98,.50,k1)/P.sc,lerp(.30,.42,k1));cwV(P.fr,.35,-.25,1);cwV(P.nr,1,-.1,-.3);cwL(P,P.ka,P.kb,P.kh,_wc);for(let i=0;i<3;i++)P.gl[i]=lerp(P.gr[i],_wc[i],.26)+(i?0:.02);cwV(P.fl,-.3,-.35,1);cwV(P.nl,-.8,-.5,0);cwV(P.el,1,-.2,-.4);cwV(P.er,-1,-.2,-.4);P.hl=P.hr=1;if(c.st<3)cwL(P,.6,c.tip-.4-(c.st===1?clamp(d,0,30):0),.2,P.lk)}}
  else if(P.r==='RJ'){// gato trasero: entra por el costado cuando la cola ya pasó
-  const in_=st||c.st===1&&k.pitPh===2&&d<2.2,go=st&&T>T0-.4||c.st===3;P.jk=st?U.lk(.26,.46)*(1-dn(.62,.42)):0;if(go)cwGo(P,.25,c.tail-1.7,0,3);else if(in_)cwGo(P,0,c.tail+kb-CJ.D+(st?.03+.1*P.jk:-.12),0,5.6);else cwGo(P,2.45,c.tail-1.52,-.3);P.nf=cwAt(P,2.6)?1:0;P.tl=.12+.42*P.jk;P.tc=.12*P.jk;cwJackH(P,P.jk);cwL(P,0,c.tail+.2,.35,P.lk)}
- else if(P.r==='R2'){cwGo(P,3.3,c.tail-1.42,-hf+.35);P.jk=0;P.tl=.05;cwJackH(P,0)}
+  const in_=st||c.st===1&&k.pitPh===2&&d<2.2,go=st&&T>T0-.4||c.st===3;P.jk=st?U.lk(.26,.46)*(1-dn(.63,.49)):0;if(go)cwGo(P,.25,c.tail-1.7,0,3);else if(in_)cwGo(P,0,c.tail+kb-CJ.D+(st?.03+.1*P.jk:-.12),0,5.6);else cwGo(P,2.45,c.tail-1.52,-.3);P.nf=cwAt(P,2.6)?1:0;P.tl=.24+.36*P.jk;P.tc=.04+.12*P.jk;P.sw=.03;P.sf=-.20-.05*P.jk;cwJackH(P,P.jk);if(c.st<3)cwL(P,0,c.tail+.2-(c.st===1?clamp(d-2,0,30):0),.35,P.lk)}
+ else if(P.r==='R2'){cwGo(P,3.3,c.tail-1.42,-hf+.35);P.jk=0;P.tl=.10;P.sf=.12;cwJackH(P,0)}
  else if(P.r==='Y')cwNewNose(P,c,U,ar);
  else if(P.r==='C'){// da la salida: brazo en alto hasta que el auto está en el piso; después marca la salida
   cwGo(P,2.45,c.tip+(c.ns?2.6:1.15),0);P.gt=face(0,c.tip-.8);const g=st?dn(.36,.16):c.st===3?1:0,w=ar()*(c.st===3?1-cwS(.5,.9,c.rel):1);cwV(P.gr,-.3,1.98,.12);cwV(P.fr,0,1,.08);cwV(P.nr,.15,0,1);
@@ -303,12 +311,18 @@ function cwTask(P,c,U,dt){if(!P.act)return;cwZ(P);P.nf=P.pg=P.bk=P.rz=0;const{T,
   cwV(P.gl,.135,1.6,.12);cwV(P.fl,-.1,1,-.15);cwV(P.nl,-1,0,0);cwV(P.el,1,-.6,.1);P.hl=w*.95}
  P.kw+=((P.v>2.5&&!cwAt(P,1.2)?0:kw)-P.kw)*Math.min(1,dt*8);cwWalk(P,dt)}
 // estabilizadores: sostienen el auto de los dos lados; con cambio de nariz levantan con el gato lateral y con alerón trasero roto, van a cambiarlo
-function cwSide(P,c,U,ar){const{st,T,T0,ks,u,dn,WH}=U,s=P.s,hf=Math.PI/2,b=(c.hub[0][1]+c.hub[2][1])/2-.1,rw=st&&c.rx&&!c.ns&&T>(WH?2*ks:.05)&&T<T0-.55;
- if(c.ns){/* el gato entra recién cuando ya pasó la rueda delantera y el auto casi está quieto */cwGo(P,s*(.84+CJ.D+.55*(c.st===1?cwS(.1,1.25,U.d):0)+.75*U.x),b+.04,-s*hf);P.nf=cwAt(P,2.6)?1:0;P.jk=st?U.lk(.12,.36)*(1-dn(.72,.54)):0;P.tl=.12+.42*P.jk;P.tc=.12*P.jk;cwJackH(P,P.jk,ar());cwL(P,0,b+.3,.5,P.lk);return}
+function cwSide(P,c,U,ar){const{st,T,T0,ks,u,dn,WH,d}=U,s=P.s,hf=Math.PI/2,b=(c.hub[0][1]+c.hub[2][1])/2-.1,rw=st&&c.rx&&!c.ns&&T>(WH?2*ks:.05)&&T<T0-.55;
+ if(c.ns){/* el gato entra recién cuando ya pasó la rueda delantera y el auto casi está quieto */cwGo(P,s*(.84+CJ.D+.55*(c.st===1?cwS(.1,1.25,U.d):0)+.75*U.x),b+.04,-s*hf);P.nf=cwAt(P,2.6)?1:0;P.jk=st?U.lk(.12,.36)*(1-dn(.74,.60)):0;P.tl=.24+.36*P.jk;P.tc=.04+.12*P.jk;P.sw=.03;P.sf=.20;cwJackH(P,P.jk,ar());cwL(P,0,b+.3,.5,P.lk);return}
  P.jk=-1;if(rw){cwGo(P,s*1.02,c.tail+.34,-s*hf,3);const a=ar();P.tl=a*.12;P.st2=Math.min(1,(P.st2||0)+a*.06);const w=P.st2;for(const[g,f,n,e,q]of[[P.gl,P.fl,P.nl,P.el,s*c.sg>0?1:-1],[P.gr,P.fr,P.nr,P.er,s*c.sg>0?-1:1]]){const wb=.012*Math.sin(CREW.t*9+q);cwL(P,s*.53,c.tail+.3-q*.16,.84+wb,g);cwD(P,-s*.5,0,.7,f);cwD(P,-s,0,-.1,n);cwV(e,g===P.gl?1:-1,-.5,-.2)}P.hl=P.hr=w*cwCer(P);cwL(P,0,c.tail+.3,.9,P.lk);return}
- const wk=st&&T<T0-.55&&!(c.rx&&T>2*ks);cwGo(P,s*(wk?1.06:2.02),b,-s*hf,wk?3:3.8);const a=ar();P.tc=a*(wk?.14:.06);P.tl=a*(wk?.66:.2);if(st){const w=u(.06,.3)*(1-dn(.42,.26));for(const[g,f,n,e,q]of[[P.gl,P.fl,P.nl,P.el,s*c.sg>0?1:-1],[P.gr,P.fr,P.nr,P.er,s*c.sg>0?-1:1]]){cwL(P,s*.6,b-q*.2,.61,g);cwD(P,-s,q*.3,-.05,f);cwD(P,-s*.25,0,-1,n);cwV(e,g===P.gl?1:-1,-.4,-.3)}P.hl=P.hr=w*cwCer(P)}cwL(P,0,b,.6,P.lk)}
-// manos en la pistola: la derecha en la empuñadura y la izquierda sobre la carcasa
-function cwGunH(P,c,g,wr,wl){const s=P.s,H=(o,l,up,sd)=>{cwL(P,g.a+s*l*g.cp,g.b,g.y+l*g.sp+up,o);o[0]+=sd};H(P.gr,.345,-.085,-.005);cwV(P.fr,.12,-.25,1);cwV(P.nr,1,.1,0);cwV(P.er,-1,-.35,-.35);H(P.gl,.215,.045,.045);cwV(P.fl,-.35,-.35,.9);cwV(P.nl,-.75,-.65,0);cwV(P.el,1,-.35,-.2);P.hr=wr;P.hl=wl}
+ const wk=(st&&T<T0-.55||c.st===1&&d<.45)&&!(c.rx&&T>2*ks);cwGo(P,s*(wk?1.02:1.66+.36*Math.max(U.w,U.x)),b,-s*hf,wk?3.4:3.8);const a=ar();P.tc=a*(wk?.03:.05);P.tl=a*(wk?.94:st||c.st===3?.14:.42);P.sw=.08;P.sf=(s*c.sg>0?1:-1)*(wk?.19:.12);
+ cwListo(P,.98,.38,.21);if(st||wk){cwGuarda(P);for(const[g,f,n,e,q]of[[P.gl,P.fl,P.nl,P.el,s*c.sg>0?1:-1],[P.gr,P.fr,P.nr,P.er,s*c.sg>0?-1:1]]){cwL(P,s*.6,b-q*.2,.61,g);cwD(P,-s,q*.3,-.05,f);cwD(P,-s*.25,0,-1,n);cwV(e,g===P.gl?1:-1,-.4,-.3)}const q=st?u(.04,.26)*(1-dn(.44,.26)):0;cwMez(P,q);if(dn(.44,.2)>0)P.hl=P.hr=1-dn(.34,.02)}else if(c.st===3)P.hl=P.hr=0;if(c.st<3)cwL(P,0,b-(c.st===1?clamp(d,0,30):0),.6,P.lk)}
+// manos en la pistola: la derecha envuelve la empuñadura con el índice en el gatillo y la izquierda la guía desde arriba de la tapa. Siguen a la pistola en cualquier ángulo
+function cwGunH(P,c,g,wr,wl){const s=P.s,p=g.cp,q=g.sp,H=(o,[l,u],sd)=>{cwL(P,g.a+s*(l*p-u*q),g.b,g.y+l*q+u*p,o);o[0]+=sd},D=(o,x,f,u)=>cwV(o,x,u*p-f*q,f*p+u*q);
+ H(P.gr,PNM.MD,-.020);D(P.fr,.18,1,-.12);D(P.nr,1,.28,0);cwV(P.er,-1,-.30,-.55);H(P.gl,PNM.MI,.034);D(P.fl,-.55,.85,.10);D(P.nl,-.55,0,-.85);cwV(P.el,1,-.30,-.25);P.hr=wr;P.hl=wl}
+// manos listas: adelante del cuerpo y a la altura de lo que van a agarrar, cada una con su temblor. Nadie espera con los brazos colgando
+function cwListo(P,y,z,x,w=1){const t=CREW.t+P.o,j=P.jt||0,u=.012*Math.sin(t*1.3+j*4),v=.010*Math.sin(t*.9+j*7);cwV(P.gl,x+.02*j,y+u+.03*j,z+v+.02*j);cwV(P.gr,-x+.02*j,y-u*.6-.025*j,z-v);cwV(P.fl,-.30,-.20,1);cwV(P.fr,.30,-.20,1);cwV(P.nl,-.85,-.5,.1);cwV(P.nr,.85,-.5,.1);cwV(P.el,.75,-.6,-.45);cwV(P.er,-.75,-.6,-.45);P.hl=P.hr=w}
+// paso de un agarre a otro sin saltos: se guarda el de antes y se mezcla con el nuevo
+const _hz=['gl','gr','fl','fr','nl','nr','el','er'],_hy=_hz.map(()=>[0,0,0]),cwGuarda=P=>{for(let i=0;i<8;i++){const a=P[_hz[i]],b=_hy[i];b[0]=a[0];b[1]=a[1];b[2]=a[2]}},cwMez=(P,q)=>{if(q<1)for(let i=0;i<8;i++){const a=P[_hz[i]],b=_hy[i];for(let j=0;j<3;j++)a[j]=b[j]+(a[j]-b[j])*q}};
 
 /* ---------- cambio de nariz: dos sacan la vieja y dos traen la nueva ---------- */
 function cwNose(c,off){for(const k of['no','nn'])if(c[k]){CREW.grp&&CREW.grp.remove(c[k]);c[k]=null}if(off&&c.k&&c.k.m&&c.k.m.nose&&c.nh){c.k.m.nose.visible=true;c.nh=0}}
@@ -330,19 +344,20 @@ function cwNewNose(P,c,U,ar){const s=P.s,hf=Math.PI/2,n=cwNew(c,U);if(U.st&&n.t>
  const a0=U.st?1:0;cwGo(P,n.a+s*1.24,n.b+.42,-s*hf,4.2);const a=ar(),dn=cwS(2.2,2.75,n.t);P.tc=a*(.12+.22*dn);P.tl=a*(.3+.42*dn);cwHoldNose(P,c,n,s,c.st===1&&!a?0:n.h)}
 
 /* ---------- objetos: pistolas, mangueras, gatos y ruedas ---------- */
-const CW_HG=1.36;// altura de la punta de la pistola colgada
-function crewProps(c,U,dt){const{st}=U;for(let i=0;i<4;i++){if(!(U.WH||c.wm>>i&1))continue;const g=c.W[i].g,H=c.hub[i],s=H[0]>0?1:-1,P=c.P.find(p=>p.r==='G'&&p.wi===i),take=P.act&&!P.ft&&cwAt(P,.35)&&!P.hm&&!(c.st===3&&c.rel>P.hd-.35);g.e=clamp(g.e+(take?1:-1)*dt*3.6,0,1);
-  const e=cwS(0,1,g.e),x=g.x,h=Math.abs(H[0])+H[2]/2,lf=.075*(i<2?c.lf:c.lr),sk=x>.95&&st?.0035*Math.sin(CREW.t*170+i):0,up=g.u||0,pa=h-.035+.24*(1-x)+(H[2]-.19)*(g.r||0)+.32*up+U.w*(i>1?.465:.315),py=c.fr+lf*x+.05*(1-x)+.05*up+sk,pt=.1+.16*(1-x)+.12*up;
-  // de reposo cuelga del brazo, con la punta hacia abajo
-  g.a=s*lerp(1.72,pa,e);g.b=H[1];g.y=lerp(CW_HG,py,e);const q=lerp(1.5,pt,e);g.cp=Math.cos(q);g.sp=Math.sin(q)}}
-function cwPut(im,x,y,z,yaw,rx,sx=1,sy=1){const n=im.count;if(n>=im.instanceMatrix.count)return -1;_cE.set(rx,yaw,0);im.setMatrixAt(n,_cm.compose(_cp.set(x,y,z),_cq.setFromEuler(_cE),_cs.set(sx,sy,sy)));im.count=n+1;return n}
+const cwAng=(g,q)=>{g.q=q;g.cp=Math.cos(q);g.sp=Math.sin(q)},CW_HA=1.72-(PNM.MG[0]*Math.cos(PNM.COL)-PNM.MG[1]*Math.sin(PNM.COL)),cwCuelga=(g,s,b)=>{g.a=s*CW_HA;g.b=b;g.y=PNM.ALTO;g.rz=0;cwAng(g,PNM.COL)};// colgada de su manguera, cabeza abajo
+function crewProps(c,U,dt){const{st}=U;for(let i=0;i<4;i++){if(!(U.WH||c.wm>>i&1))continue;const g=c.W[i].g,H=c.hub[i],s=H[0]>0?1:-1,P=c.P.find(p=>p.r==='G'&&p.wi===i),at=P.act&&!P.ft&&cwAt(P,.35)&&!P.hm,fl=c.st===3&&c.rel>P.hd-.45;if(at)g.pb=Math.abs(P.a);g.e=clamp(g.e+(at&&!fl?dt*1.9:0),0,1);g.f=clamp((g.f||0)+(fl?3:-3)*dt,0,1);
+  const e=cwS(0,1,g.e),f=cwS(0,1,g.f),x=g.x,h=Math.abs(H[0])+H[2]/2,lf=.075*(i<2?c.lf:c.lr),run=x>.95&&st,up=g.u||0,rt=g.r||0,rs=Math.max(c.st===1?cwS(2.6,7,U.d):0,up),t=CREW.t,pb=g.pb||h+.8;
+  /* contra la tuerca; en espera, apuntando al piso delante de las rodillas; al irse, acostada en el piso. Girando tiembla y se tuerce por la reacción */
+  let pa=h-.035+.22*(1-x)+(H[2]-.17)*rt+(run?.0022*Math.sin(t*173+i):0),py=c.fr+lf*x+.02*(1-x)+(run?.002*Math.sin(t*151+i*3):0),q=.03+.10*(1-x)+.08*rt;pa=lerp(lerp(pa,pb-.45,rs),pb-.36,f);py=lerp(lerp(py,.15,rs),.062,f);q=lerp(lerp(q,PNM.REP,rs),.02,f);
+  g.rz=(run?.045*Math.sin(t*57+i*2):0)*(1-f)+1.42*f;g.a=s*lerp(CW_HA,pa,e);g.b=H[1];g.y=lerp(PNM.ALTO,py,e);cwAng(g,lerp(PNM.COL,q,e))}}
+function cwPut(im,x,y,z,yaw,rx,sx=1,sy=1,rz=0){const n=im.count;if(n>=im.instanceMatrix.count)return -1;_cE.set(rx,yaw,rz);im.setMatrixAt(n,_cm.compose(_cp.set(x,y,z),_cq.setFromEuler(_cE),_cs.set(sx,sy,sy)));im.count=n+1;return n}
 const cwYaw=(c,t)=>c.yw+c.sg*t;
 // qué dibujo de goma lleva una rueda suelta con ese compuesto
 const cwGom=(k,tc)=>{const mj=CLI.dec||!CLI.on&&typeof CINE!=='undefined'&&CINE.wet.value>.3;return RC.pit&&(CLI.on||!mj)?(tc===3?'inter':tc===4?'lluvia':'lisa'+(tc|0)):mj?(k.ci===7?'inter':'lluvia'):'lisa'};
 // colores de los compuestos para la marca del flanco (los del HUD)
 const cwBl=()=>G('cwtyB',()=>C(0xe8e8e8));
 const cwTy=i=>G('cwty'+i,()=>C(new THREE.Color(TYRES[i].c).getHex()));
-function crewDraw(){const D=CREW.D,q=S.set.q|0,zf=.577/Math.tan((cam.fov||60)*Math.PI/360),/* el detalle sale del tamaño en pantalla: el máximo cuando la persona pasa un tercio del alto; el mínimo, por debajo de un décimo */R0=[4.6,3.8,3,1.6][q]*zf,R1=[15,13,11,7][q]*zf,far=CREW_FAR*Math.max(1,zf),cx=cam.position.x,cz=cam.position.z,sh=CREW.S,sx=sun.target.position.x,sz=sun.target.position.z,sr=q<3?shBox*1.15+1.2:0,sd=[46,36,24,0][q]*Math.max(1,zf),all=[...D,...sh],AP=CREW.ap,hA=CREW.hA,R2=[70,60,46,40][q]*zf;for(const o of all)o.geometry.instanceCount=0;APY.abre(AP);const IM=[CREW.gun,CREW.hb,CREW.ky,CREW.jk,CREW.jr,...(CREW.W1||[]),...(CREW.W2||[])];for(const m of IM)if(m)m.count=0;let ln=false;
+function crewDraw(){const D=CREW.D,q=S.set.q|0,zf=.577/Math.tan((cam.fov||60)*Math.PI/360),/* el detalle sale del tamaño en pantalla: el máximo cuando la persona pasa un tercio del alto; el mínimo, por debajo de un décimo */R0=[4.6,3.8,3,1.6][q]*zf,R1=[15,13,11,7][q]*zf,far=CREW_FAR*Math.max(1,zf),cx=cam.position.x,cz=cam.position.z,sh=CREW.S,sx=sun.target.position.x,sz=sun.target.position.z,sr=q<3?shBox*1.15+1.2:0,sd=[46,36,24,0][q]*Math.max(1,zf),all=[...D,...sh],AP=CREW.ap,hA=CREW.hA,R2=[70,60,46,40][q]*zf;for(const o of all)o.geometry.instanceCount=0;APY.abre(AP);const IM=[CREW.gun,CREW.gunN,CREW.hb,CREW.ky,CREW.jk,CREW.jr,...(CREW.W1||[]),...(CREW.W2||[])];for(const m of IM)if(m)m.count=0;let ln=false;
  // en el plano de televisión el teleobjetivo sube el detalle de todos: quien queda fuera de cuadro no se dibuja
  const tv=CREW.tv,fw=tv?cam.getWorldDirection(_cf2):null,fl=tv?Math.hypot(fw.x,fw.z)||1:1,hx=tv?fw.x/fl:0,hz=tv?fw.z/fl:0,tg=tv?Math.tan(cam.fov*Math.PI/360)*Math.max(1,vpW/vpH)*1.1:0;
  for(let ci=0;ci<CREW.list.length;ci++){const c=CREW.list[ci];if(c.dc>far)continue;const on=c.sl>=0,near=c.dc<[60,48,36,24][q]*zf;
@@ -350,10 +365,10 @@ function crewDraw(){const D=CREW.D,q=S.set.q|0,zf=.577/Math.tan((cam.fov||60)*Ma
   const deep=c.dc<[80,70,55,38][q]*zf,fz=!on&&FEST.on&&FEST.ok&&festSame(FEST.k,c.k);let np=0;for(const P of c.P){if(!P.act&&!P.vi&&!deep||fz&&np++>5)continue;const a=P.act&&on?P.a:P.ha,b=P.act&&on?P.b:P.hb;_cw(c,a,b,_cn);const dx=_cn.x-cx,dz=_cn.z-cz,d=Math.hypot(dx,dz);if(tv){const q=dx*hx+dz*hz;if(q<-3||Math.abs(dx*hz-dz*hx)>Math.max(0,q)*tg+3.2)continue}const y=cwYaw(c,P.act&&on?P.th:P.ht),o=d<R0?D[0]:d<R1?D[1]:D[2],r=P.act&&on?P.row:P.idle,gb=cwG(c,b),gx=gb*c.F.x,gz=gb*c.F.y,fy=_cn.y+cwFl(a);CUE.pon(o,_cn.x,fy,_cn.z,y,r,P.sc,c.hc,c.col,c.co2);if(d<sd&&Math.hypot(_cn.x-sx,_cn.z-sz)<sr)CUE.pon(d<R0?sh[0]:sh[1],_cn.x,fy,_cn.z,y,r,P.sc,0,c.col,c.co2);if(d<R2)APY.gente(AP,hA,r,_cn.x,fy+.008,_cn.z,y,P.sc,1,gx,gz);
    // gatos
    const jk=P.jk>=0&&(P.r!=='S'||P.act&&c.ns&&on)&&(!!RC.pit||P.r==='S'||P.act&&c.wm>0&&!(P.r==='FJ'&&c.ns));if(jk&&near){const t=P.act&&on?P.th:P.ht,l=P.act&&on?P.jk:0;_cw(c,a+Math.sin(t)*CJ.D,b+Math.cos(t)*CJ.D,_cn);cwPut(CREW.jr&&(P.r==='RJ'||P.r==='R2')?CREW.jr:CREW.jk,_cn.x,_cn.y+.06+CW_Y,_cn.z,y,-CJ.df*l);const sy=Math.sin(y),cy=Math.cos(y),jy=_cn.y+CW_Y+.008;APY.pon(AP,_cn.x,jy,_cn.z,y,.21,.02,.02,.09,.8,gx,gz);APY.pon(AP,_cn.x+sy*.15,jy+(sy*gx+cy*gz)*.15,_cn.z+cy*.15,y,.15,.1,.02,.12,.6,gx,gz)}}
-  if(CREW.ky&&on)for(const P of c.P)if(P.r==='A'&&P.ky){const sn=Math.sin(P.th),cs=Math.cos(P.th),x=P.gr[0]*P.sc*c.sg,z=(P.gr[2]+.03)*P.sc,a=P.a+x*cs+z*sn,b=P.b-x*sn+z*cs,y=cwEy(c,P.b)+P.gr[1]*P.sc,yf=cwEy(c,P.kb)+.25,l=Math.hypot(a-P.ka,b-P.kb),D=.33/Math.hypot(l,y-yf);_cw(c,a-(a-P.ka)*D,b-(b-P.kb)*D,_cn);cwPut(CREW.ky,_cn.x,y-(y-yf)*D+CW_Y,_cn.z,cwYaw(c,Math.atan2(a-P.ka,b-P.kb)),-Math.atan2(y-yf,l))}
-  if(CREW.gun&&(on||near)){for(let i=0;i<4;i++){const g=c.W[i].g,s=c.hub[i][0]>0?1:-1;if(!RC.pit&&!(on&&c.wm>>i&1&&g.e>.04))continue;if(!on){g.a=s*1.72;g.b=c.hub[i][1];g.y=CW_HG;g.cp=Math.cos(1.5);g.sp=Math.sin(1.5)}
-    _cw(c,g.a,g.b,_cn);const x=_cn.x,z=_cn.z,yw=cwYaw(c,s*Math.PI/2),pt=Math.asin(clamp(g.sp,-1,1));cwPut(CREW.gun,x,_cn.y+g.y+CW_Y,z,yw,-pt);
-    if(CREW.hs&&(on||!c.gd)){const lx=c.L.x*s*g.cp,lz=c.L.y*s*g.cp;cwHose(c,i,x+lx*.47,g.y+CW_Y+.47*g.sp,z+lz*.47,lx,g.sp,lz)}}if(!on)c.gd=1;else c.gd=0;
+  if(CREW.ky&&on)for(const P of c.P)if(P.r==='A'&&P.ky){const sn=Math.sin(P.th),cs=Math.cos(P.th),x=P.gr[0]*P.sc*c.sg,z=(P.gr[2]+.03)*P.sc,a=P.a+x*cs+z*sn,b=P.b-x*sn+z*cs,y=cwEy(c,P.b)+P.gr[1]*P.sc,yf=cwEy(c,P.kb)+P.kh,l=Math.hypot(a-P.ka,b-P.kb),D=.33/Math.hypot(l,y-yf);_cw(c,a-(a-P.ka)*D,b-(b-P.kb)*D,_cn);cwPut(CREW.ky,_cn.x,y-(y-yf)*D+CW_Y,_cn.z,cwYaw(c,Math.atan2(a-P.ka,b-P.kb)),-Math.atan2(y-yf,l))}
+  if(CREW.gun&&(on||near)){for(let i=0;i<4;i++){const g=c.W[i].g,s=c.hub[i][0]>0?1:-1;if(!RC.pit&&!(on&&c.wm>>i&1&&g.e>.04))continue;if(!on)cwCuelga(g,s,c.hub[i][1]);
+    _cw(c,g.a,g.b,_cn);const x=_cn.x,z=_cn.z,y0=_cn.y,nr=CREW.gunN&&CREW.gunN.count<8&&Math.hypot(x-cx,z-cz)<[9,7.5,5,2.5][q]*zf,im=nr?CREW.gunN:CREW.gun,n=cwPut(im,x,y0+g.y+CW_Y,z,cwYaw(c,s*Math.PI/2),-g.q,1,1,g.rz||0);if(n>=0)im.setColorAt(n,cwReal(c,i)&1?PNM.rojo():PNM.azul());
+    if(CREW.hs&&(on||!c.gd)){const[l,u]=PNM.MG,a=s*(l*g.cp-u*g.sp);cwHose(c,i,x+c.L.x*a,g.y+CW_Y+l*g.sp+u*g.cp,z+c.L.y*a,s*g.sp,-g.cp)}}if(!on)c.gd=1;else c.gd=0;
    if(on&&c.of&&near&&CREW.hb&&CREW.hb.count<CW_A){const g=c.k.m.g;g.updateMatrix();CREW.hb.setMatrixAt(CREW.hb.count++,g.matrix)}
    if(on){const me=!c.k.m.T.lo,WS=me?CREW.W1:CREW.W2;if(WS)for(let i=0;i<4;i++)for(const w of[c.W[i].n,c.W[i].o])if(w.on){_cw(c,w.a,w.b,_cn);const gb=cwG(c,w.b),gx=gb*c.F.x,gz=gb*c.F.y,wy=_cn.y+CW_Y,t=w.al,dx=c.L.x*Math.sin(t)+c.F.x*Math.cos(t),dz=c.L.y*Math.sin(t)+c.F.y*Math.cos(t),yw=Math.atan2(-dz,dx),k=c.k,tc=w===c.W[i].n?(k===player?k.nextT:k.ai&&k.ai.nextT)??1:c.tc0??k.tc;
      {const h=1-Math.max(0,w.y-c.fr)/.3,tw=c.hub[i][2]/2;if(h>0){APY.pon(AP,_cn.x,wy+.008,_cn.z,yw,tw-.05,.03,.06,.1+.25*(1-h),h*h*.9,gx,gz);APY.pon(AP,_cn.x,wy+.008,_cn.z,yw,tw-.04,.1,.08,.26,h*.45,gx,gz)}}
@@ -369,7 +384,7 @@ const CW_R=['idle','fold','peso','espera','talk','oye','idle','espera','fold','t
 function crewIdle(){const d=CREW.tx.image.data,U=CUE,t=CREW.t;for(let r=0;r<CW_I;r++){U.samp(_T,CW_R[r]||'idle',t+r*3.7);U.fk(_T);if(r>5&&r<11)U.espejo();U.move(0,.004,0);
   if(r>9){U.dobla(.1);const f=CJ.f0,y=.06+CJ.h*Math.cos(f),z=CJ.D-CJ.h*Math.sin(f);U.grab('l',[.24,y+.03,z],[0,-.25,1],[0,-1,-.15],[1,-.3,-.5]);U.grab('r',[-.24,y+.03,z],[0,-.25,1],[0,-1,-.15],[-1,-.3,-.5])}U.put(d,r);U.huella(CREW.hA,r)}}
 // lo que recién aparece en la parada (maza, ruedas sueltas, llave, gatos) se compila y sube a la placa en la largada: si no, daba un tirón al frenar en el box
-function crewWarm(on){const g=CREW.grp;if(!g||!CREW.tx)return;if(on){CREW.wv=g.visible;g.visible=true;CREW.wl=[CREW.gun,CREW.hb,CREW.ky,CREW.jk,CREW.jr,...(CREW.W1||[]),...(CREW.W2||[])].filter(m=>m&&!m.count);for(const m of CREW.wl){m.setMatrixAt(0,_c0);m.count=1;m.visible=true;m.instanceMatrix.needsUpdate=true}}
+function crewWarm(on){const g=CREW.grp;if(!g||!CREW.tx)return;if(on){CREW.wv=g.visible;g.visible=true;CREW.wl=[CREW.gun,CREW.gunN,CREW.hb,CREW.ky,CREW.jk,CREW.jr,...(CREW.W1||[]),...(CREW.W2||[])].filter(m=>m&&!m.count);for(const m of CREW.wl){m.setMatrixAt(0,_c0);m.count=1;m.visible=true;m.instanceMatrix.needsUpdate=true}}
  else if(CREW.wl){for(const m of CREW.wl){m.count=0;m.visible=false}g.visible=CREW.wv;CREW.wl=null}}
 // en los planos de televisión, un auto a más de 120 m es un punto: no se dibuja (desde atrás entraba todo el pelotón, 420 dibujos)
 function crewHide(on){if(!on&&!CREW.hid)return;CREW.hid=on;for(const k of karts){const g=k!==player&&k.m&&k.m.g;if(!g)continue;const h=on&&Math.hypot(k.x-cam.position.x,k.z-cam.position.z)>120;if(h!==!!k.tvh){k.tvh=h;g.visible=!h}}}

@@ -16,9 +16,11 @@ function chpTex(){if(CHP.t)return CHP.t;const n=256,r=rng(77),D=new Uint8Array(n
  for(let y=0;y<n;y++)for(let x=0;x<n;x++){const q=y*n+x,i=q*4,s=r1(x,y)*.42+r2(x,y)*.33+r3(x,y)*.25,g=g1(x,y)*.45+g2(x,y)*.33+g3(x,y)*.22,c=(v,a,b)=>255*Math.max(0,Math.min(1,(v-a)/(b-a)));
   D[i]=c(s,.24,.78);D[i+1]=c(g,.24,.76);D[i+2]=B[q]*255;D[i+3]=a1(x,y)*255}
  const t=CHP.t=new THREE.DataTexture(D,n,n,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=Math.min(4,R.capabilities.getMaxAnisotropy());t.needsUpdate=true;return t}
-const CHPV='varying vec3 vBp,vBn;\n',CHPF=`varying vec3 vBp,vBn;uniform vec4 uSu,uCh;uniform sampler2D tSu;float chD=0.,chG=0.;
+const CHPV='varying vec3 vBp,vBn;\n',CHPF=`
+#define CHAPA
+varying vec3 vBp,vBn;uniform vec4 uSu,uCh;uniform sampler2D tSu;float chD=0.,chG=0.,chO=1.;
 float chJ(float d,float f){return(1.-smoothstep(.0013,.0013+f,abs(d)))*min(1.,.0042/f);}
-void chapa(inout vec3 c){vec3 q=uCh.w<0.?vBp*1.9:vBp,n=abs(normalize(vBn));float ax=abs(q.x),sd=smoothstep(.42,.72,n.x);
+void chapa(inout vec3 c){vec3 q=uCh.w<0.?vBp*1.9:vBp,n=normalize(vBn);chO=1.-.80*smoothstep(.25,.75,-n.x*sign(q.x))*smoothstep(uCh.y+.25,uCh.y-.05,q.z)*smoothstep(.12,.28,q.y);/* cara de adentro del alerón: enfrente tiene la otra deriva y el plano, todo oscuro */n=abs(n);float ax=abs(q.x),sd=smoothstep(.42,.72,n.x);
  vec4 t=mix(texture2D(tSu,vec2(q.x*1.25+uSu.z,q.z*.62+uSu.z*1.7)),texture2D(tSu,vec2(q.y*1.25+uSu.z*2.3,q.z*.62+uSu.z)),sd);
  float a=(q.z-uCh.x+.95)/.55,m1=exp(-a*a)*smoothstep(.16,.52,ax)*(1.-smoothstep(.35,.85,q.y)),m2=1.-smoothstep(.03,.42,q.y),m3=smoothstep(uCh.y+1.15,uCh.y-.35,q.z),m4=smoothstep(uCh.x+.05,uCh.x+1.05,q.z);
  float fi=(.20+1.05*m1+.85*m2*(1.-.5*m4)+.80*m3+.30*m4)*(.30+1.45*t.r*(.40+.95*t.g)),d=clamp(uSu.x*(fi*1.15+t.b*(1.5*m4+.95*m1+.20)),0.,.86);

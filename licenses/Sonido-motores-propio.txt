@@ -1,0 +1,5 @@
+Sonido de los motores (fórmulas y kartings)
+===========================================
+Los archivos snd/m_cad.mp3, m_jun.mp3, m_sen.mp3, m_f4.mp3, m_freg.mp3, m_f3.mp3, m_f2.mp3 y m_fm.mp3 son propios.
+Salen del simulador de motores de tools/motor: cilindros, válvulas, gases en los caños, turbina y cárter calculados
+por programa a varios regímenes. No llevan grabaciones de terceros.

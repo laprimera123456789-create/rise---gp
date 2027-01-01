@@ -51,15 +51,15 @@ function mkVoice(vk,dest,simple){
    Todos los tramos giran juntos y arrancan en el mismo punto del ciclo, así que al pasar de uno a otro no se oye el empalme. Una sola fuente
    constante (las vueltas) mueve la velocidad de todos: una orden por cuadro en lugar de una por tramo.
    t: tiempos · l: [ciclos, muestras a 48 kHz, 1 a fondo o 0 sin gas] · r: tramos que usan los rivales · e: largo de cada explosión del escape · c: parecido entre vecinos */
-const MOTP=2400,MOTD={cad:{t:2,l:[[136,115200,1],[172,115200,1],[216,115200,1],[268,115200,1],[332,115200,1],[412,115200,1],[516,115200,1],[117,96276,0],[163,95804,0],[233,95864,0],[333,95904,0]],r:[0,2,4,6,8,10],e:[],c:[0.57,0.69]},
- jun:{t:2,l:[[148,115200,1],[184,115200,1],[228,115200,1],[284,115200,1],[352,115200,1],[436,115200,1],[532,115200,1],[127,96252,0],[173,95816,0],[243,95868,0],[350,96000,0]],r:[0,2,4,6,8,10],e:[],c:[0.75,0.46]},
- sen:{t:2,l:[[164,115200,1],[204,115200,1],[256,115200,1],[320,115200,1],[400,115200,1],[500,115200,1],[616,115200,1],[140,96000,0],[193,95836,0],[277,96116,0],[400,96000,0]],r:[0,2,4,6,8,10],e:[],c:[0.73,0.42]},
- f4:{t:4,l:[[46,115200,1],[55,115200,1],[66,115200,1],[79,115200,1],[94,115200,1],[108,115200,1],[123,115200,1],[40,96000,0],[52,96620,0],[68,95532,0],[90,96000,0]],r:[0,2,4,6,8,10],e:[14400,14400,14400,14400],c:[0.76,0.71],x:1},
- freg:{t:4,l:[[51,104960,1],[34,56000,1],[41,54880,1],[51,55360,1],[61,54880,1],[73,55360,1],[51,104960,0],[25,41120,0],[30,40160,0],[38,41280,0],[45,40480,0],[54,40960,0]],r:[0,2,3,5,7,11],e:[14400,14400,14400,14400],c:[0.66,0.62],x:1},
- f3:{t:4,l:[[68,115200,1],[80,115200,1],[94,115200,1],[110,115200,1],[126,115200,1],[142,115200,1],[158,115200,1],[58,95452,0],[73,95564,0],[93,95656,0],[118,95728,0]],r:[0,2,4,6,8,10],e:[14400,14400,14400,14400],c:[0.74,0.6],x:1},
- f2:{t:4,l:[[72,115200,1],[84,115200,1],[98,115200,1],[114,115200,1],[132,115200,1],[150,115200,1],[170,115200,1],[62,96520,0],[78,95592,0],[100,96000,0],[127,96252,0]],r:[0,2,4,6,8,10],e:[14400,14400,14400,14400],c:[0.85,0.68],x:1},
- fm:{t:4,l:[[86,115200,1],[100,115200,1],[116,115200,1],[134,115200,1],[154,115200,1],[176,115200,1],[198,115200,1],[220,115200,1],[244,115200,1],[75,96000,0],[95,96000,0],[120,96000,0],[150,96000,0],[183,95824,0]],r:[0,3,5,8,10,13],e:[14400,14400,14400,14400],c:[0.77,0.63],x:1}};
-const MOT={},MOTG=2.6;/* volumen de los tramos frente al resto de los sonidos */
+const MOTP=2400,MOTD={cad:{t:2,l:[[125,105920,1],[82,54880,1],[103,54880,1],[130,55040,1],[163,55200,1],[203,55200,1],[253,55200,1],[125,105920,0],[61,40800,0],[76,40480,0],[96,40640,0],[120,40640,0],[150,40800,0],[187,40800,0]],r:[0,2,4,6,8,12],e:[],c:[0.24,0.11]},
+ jun:{t:2,l:[[139,105280,1],[92,55200,1],[115,55200,1],[144,55360,1],[178,55200,1],[220,55040,1],[268,55200,1],[139,105280,0],[68,40800,0],[85,40800,0],[106,40640,0],[132,40800,0],[163,40800,0],[198,40800,0]],r:[0,2,4,6,8,12],e:[],c:[0.24,0.15]},
+ sen:{t:2,l:[[154,105600,1],[100,55360,1],[125,55360,1],[155,55040,1],[194,55360,1],[241,55040,1],[299,55200,1],[154,105600,0],[74,40960,0],[92,40800,0],[115,40960,0],[143,40800,0],[178,40640,0],[221,40800,0]],r:[0,2,4,6,8,12],e:[],c:[0.22,0.24]},
+ f4:{t:4,l:[[44,105600,1],[29,55680,1],[35,54560,1],[43,55040,1],[52,55520,1],[60,54880,1],[44,105600,0],[21,40320,0],[26,40480,0],[32,40960,0],[38,40480,0],[45,41120,0]],r:[0,2,4,5,7,10],e:[14400,14400,14400,14400],c:[0.4,0.35],x:1},
+ freg:{t:4,l:[[51,104960,1],[34,56000,1],[41,54880,1],[51,55360,1],[61,54880,1],[73,55360,1],[51,104960,0],[25,41120,0],[30,40160,0],[38,41280,0],[45,40480,0],[54,40960,0]],r:[0,2,4,5,7,10],e:[14400,14400,14400,14400],c:[0.41,0.27],x:1},
+ f3:{t:4,l:[[66,105600,1],[41,54880,1],[49,55360,1],[57,54720,1],[67,55200,1],[77,55360,1],[66,105600,0],[30,40160,0],[36,40640,0],[42,40320,0],[50,41120,0],[57,40960,0]],r:[0,2,4,5,7,10],e:[14400,14400,14400,14400],c:[0.28,0.28],x:1},
+ f2:{t:4,l:[[73,105120,1],[46,55200,1],[55,55520,1],[64,55040,1],[74,55360,1],[84,55360,1],[73,105120,0],[34,40800,0],[40,40480,0],[47,40480,0],[55,41120,0],[62,40800,0]],r:[0,2,4,5,7,10],e:[14400,14400,14400,14400],c:[0.46,0.36],x:1},
+ fm:{t:4,l:[[82,104960,1],[54,55520,1],[66,55040,1],[80,54880,1],[98,55360,1],[119,55200,1],[82,104960,0],[40,41120,0],[49,40960,0],[60,41120,0],[72,40640,0],[88,40800,0]],r:[0,2,4,5,7,10],e:[14400,14400,14400,14400],c:[0.47,0.29],x:1}};
+const MOT={},MOTG=4.2;/* volumen de los tramos frente al resto de los sonidos */
 function motPide(id){const D=MOTD[id],ac=AU.ac;if(!D||!ac||!ac.createConstantSource)return null;let M=MOT[id];if(M&&M.mal&&performance.now()-M.us>2e4){delete MOT[id];M=null}if(M){M.us=performance.now();return M}
  M=MOT[id]={id,D,ok:false,mal:false,us:performance.now()};
  M.p=fetch('snd/m_'+id+'.mp3').then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()}).then(b=>new Promise((s,n)=>{const q=ac.decodeAudioData(b,s,n);if(q&&q.catch)q.catch(n)})).then(B=>{
@@ -72,23 +72,21 @@ function motPide(id){const D=MOTD[id],ac=AU.ac;if(!D||!ac||!ac.createConstantSou
 // reparte el volumen entre los dos tramos vecinos al régimen actual, sin que el pasaje suba ni baje
 function motCruce(S,rpm,niv,c,t){const x=Math.log(Math.max(200,rpm)),n=S.length;let i=0;while(i<n-2&&x>S[i+1].lr)i++;const f=n>1?clamp(((x-S[i].lr)/(S[i+1].lr-S[i].lr)-.12)/.76,0,1)*Math.PI/2:0,a=Math.cos(f),b=Math.sin(f),k=niv/Math.sqrt(1+2*c*a*b);
  for(let j=0;j<n;j++){const s=S[j],v=j===i?a*k:j===i+1?b*k:0;if(Math.abs(v-s.v)>.004||v<.002&&s.v>=.002){s.v=v<.002?0:v;s.g.setTargetAtTime(s.v,t,.016)}}}
-function mkMotor(M,en,dest,simple){const ac=AU.ac,D=M.D,out=gainN(0),lp=filt('lowpass',16000,.5),pan=panN(dest),lo=simple?null:filt('lowshelf',700);lo?chain(lp,lo,out,pan):chain(lp,out,pan);
- const v={p:VOICE[en.v],nuevo:true,M,out,lp,pan,tb:null,hy:null,fir:en.fir,S:null,bl:0,ld:0,vg:0,tp:ac.currentTime,sp:0,ob:-1,src:[],
+function mkMotor(M,en,dest,simple){const ac=AU.ac,D=M.D,out=gainN(0),lp=filt('lowpass',16000,.5),pan=panN(dest);chain(lp,out,pan);
+ const v={p:VOICE[en.v],nuevo:true,M,out,lp,pan,tb:null,hy:null,fir:en.fir,S:null,bl:0,vg:0,tp:ac.currentTime,sp:0,ob:-1,src:[],
   arma(){if(this.fin||!M.ok)return;const L=simple?D.r.map(i=>M.L[i]):M.L,t0=ac.currentTime+.03,j=simple?rnd()*8|0:0,cs=this.cs=ac.createConstantSource(),bus=this.bus=gainN(1);cs.offset.value=en.idle/1000;
-   this.co=gainN(1);const S=L.map(q=>{const s=ac.createBufferSource(),k=gainN(1000/q.r),g=gainN(0);s.buffer=simple?q.m:q.b;s.loop=true;s.playbackRate.value=0;cs.connect(k);k.connect(s.playbackRate);chain(s,g,bus);s.start(t0,j*q.T);this.src.push(s);return{lr:Math.log(q.r),on:q.on,g:g.gain,v:0}});
+   const S=L.map(q=>{const s=ac.createBufferSource(),k=gainN(1000/q.r),g=gainN(0);s.buffer=simple?q.m:q.b;s.loop=true;s.playbackRate.value=0;cs.connect(k);k.connect(s.playbackRate);chain(s,g,bus);s.start(t0,j*q.T);this.src.push(s);return{lr:Math.log(q.r),on:q.on,g:g.gain,v:0}});
    cs.start(t0);this.src.push(cs);this.A=S.filter(q=>q.on);this.B=S.filter(q=>!q.on);
-   if(simple)bus.connect(lp);else{const sp=ac.createChannelSplitter(2);this.ga=gainN(1);this.gc=gainN(0);chain(bus,this.co,sp);sp.connect(this.ga,0);sp.connect(this.gc,1);this.ga.connect(lp);this.gc.connect(lp);if(AU.room){this.gr=gainN(.08);chain(out,this.gr,AU.room)}if(AU.paI)out.connect(AU.paI)}
+   if(simple)bus.connect(lp);else{const sp=ac.createChannelSplitter(2);this.ga=gainN(1);this.gc=gainN(0);bus.connect(sp);sp.connect(this.ga,0);sp.connect(this.gc,1);this.ga.connect(lp);this.gc.connect(lp);if(AU.room){this.gr=gainN(.2);chain(out,this.gr,AU.room)}}
    this.S=S;this.ob=-1},
   // desde dónde se escucha: 0 afuera, 1 en la cabina
-  lado(ob,t){if(!this.S||this.ob===ob)return;this.ob=ob;this.ga.gain.setTargetAtTime(ob?.14:1,t,.05);this.gc.gain.setTargetAtTime(ob?1:0,t,.05)},
+  lado(ob,t){if(!this.S||this.ob===ob)return;this.ob=ob;this.ga.gain.setTargetAtTime(ob?.2:1,t,.05);this.gc.gain.setTargetAtTime(ob?1:0,t,.05)},
   set(rpm,load,vol,pn=0,dop=1){const t=ac.currentTime,dt=clamp(t-this.tp,0,.1);this.tp=t;out.gain.setTargetAtTime(vol*MOTG,t,.02);pan.pan.setTargetAtTime(clamp(pn,-1,1),t,.05);if(!this.S)return;
-   this.bl*=Math.exp(-dt/.09);this.ld=D.x&&load<this.ld?this.ld+(load-this.ld)*Math.min(1,dt/.13):load;load=Math.max(this.ld,this.bl);this.vg+=((rnd()-.5)*.03-this.vg)*Math.min(1,dt*9);/* las vueltas nunca están clavadas */
+   this.bl*=Math.exp(-dt/.08);load=Math.max(load,this.bl);this.vg+=((rnd()-.5)*.03-this.vg)*Math.min(1,dt*9);/* las vueltas nunca están clavadas */
    this.cs.offset.setTargetAtTime(Math.max(600,rpm)*dop*(1+this.vg)/1000,t,.012);
    const r=clamp((rpm-en.idle)/(en.red-en.idle),0,1.05),q=sstep(.05,.7,load)*Math.PI/2;
-   motCruce(this.A,rpm,Math.sin(q)*(.5+.5*Math.pow(r,.8)),D.c[0],t);/* al soltar sigue el mismo motor, apenas más oscuro, y se cierra de a poco; parado, en ralentí, se oye igual que siempre */motCruce(this.B,rpm,Math.cos(q)*(!D.x?.27+.17*r+.05*Math.max(0,1-r*4):simple?.2+.12*r:.36+.2*r),D.c[1],t);
-   if(lo){lp.frequency.setTargetAtTime(9000+8500*load,t,.05);lo.gain.setTargetAtTime((D.x?-1:-3.5)*(1-Math.min(1,load*1.6))*Math.min(1,r*4),t,.05)}},
-  // cambio de marcha: la chispa se corta un instante, vuelve con un empujón y recién después se acomoda
-  corte(d){if(!this.S||!auSuena())return;const g=this.co.gain,t=ac.currentTime;g.cancelScheduledValues(t);g.setTargetAtTime(.22,t,.0035);g.setTargetAtTime(1.13,t+d,.006);g.setTargetAtTime(1,t+d+.055,.05)},
+   motCruce(this.A,rpm,Math.sin(q)*(.42+.58*Math.pow(r,.7)),D.c[0],t);/* al soltar suena el mismo motor con el escape cerrado; en las fórmulas va al 70 %, que es lo que lo hacía áspero */motCruce(this.B,rpm,Math.cos(q)*(.3+.22*r)*(D.x?.7:1),D.c[1],t);
+   if(!simple)lp.frequency.setTargetAtTime(9000+8500*load,t,.05)},
   // soplido del escape, al soltar a muchas vueltas y al subir una marcha alta: entra de a poco y sin agudos, para que no suene a explosión
   pop(vol,rt=1,dl=0){fgoSuena(vol,dl);if(!this.S||!M.e.length||!auSuena())return;const s=ac.createBufferSource(),g=gainN(0),t=ac.currentTime+dl;g.gain.setTargetAtTime(vol,t,.018);s.buffer=M.e[rnd()*M.e.length|0];s.playbackRate.value=rt*(.9+rnd()*.22);chain(s,filt('lowpass',1100,.5),g,this.bus);s.start(t)},
   stop(){this.fin=true;for(const s of this.src)try{s.stop()}catch(e){}if(this.tb){this.tb.stop();this.tb.nz.stop()}if(this.hy)this.hy.stop();out.disconnect()}};
@@ -100,7 +98,7 @@ function audioInit(){
  AU.tr=performance.now();
  try{const ac=new(window.AudioContext||window.webkitAudioContext)();AU.ac=ac;
   const n=ac.sampleRate*2|0;NOISE=ac.createBuffer(1,n,ac.sampleRate);const d=NOISE.getChannelData(0);for(let i=0;i<n;i++)d[i]=rnd()*2-1;
-  const comp=ac.createDynamicsCompressor();comp.threshold.value=-11;comp.knee.value=14;comp.ratio.value=3;comp.attack.value=.004;comp.release.value=.14;
+  const comp=ac.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=4;comp.attack.value=.004;comp.release.value=.2;
   // tope suave: hasta .7 no toca nada; por arriba redondea en lugar de recortar
   {const sh=ac.createWaveShaper(),n=2049,cu=new Float32Array(n);for(let i=0;i<n;i++){const x=(i/(n-1)*2-1)*2,a=Math.abs(x);cu[i]=Math.sign(x)*(a<.7?a:.7+.28*Math.tanh((a-.7)/.28))}sh.curve=cu;chain(comp,gainN(.5),sh,ac.destination)}
   AU.master=gainN(.9);AU.master.connect(comp);AU.eng=gainN(0);AU.sfx=gainN(0);AU.amb=gainN(0);AU.ui=gainN(0);AU.mus=gainN(0);[AU.sfx,AU.amb,AU.ui,AU.mus].forEach(g=>g.connect(AU.master));
@@ -108,8 +106,6 @@ function audioInit(){
   AU.eqLo=filt('lowshelf',220);AU.eqMid=filt('peaking',1500,.8);AU.eqHi=filt('highshelf',5200);chain(AU.eng,AU.eqLo,AU.eqMid,AU.eqHi,AU.master);
   // todo lo que no es motor (viento, agua, pasto, piano, chirrido) va por una llave propia, con techo: nunca tapa al motor
   AU.ext=gainN(1);AU.ext.connect(AU.sfx);
-  // paredes: el escape rebota y vuelve por cada costado con la demora que da la distancia
-  AU.paI=gainN(1);AU.pa=[-1,1].map(s=>{const d=ac.createDelay(.12),g=gainN(0),p=panN(AU.eng);d.delayTime.value=.02;p.pan.value=s*.8;chain(AU.paI,d,filt('lowpass',2600,.4),g,p);return{d:d.delayTime,g:g.gain,v:0}});
   // capas continuas
   const L=(src,...f)=>{const g=gainN(0);chain(src,...f,g,AU.ext);return g};
   AU.sq=L(noiseSrc(),AU.sqf=filt('bandpass',1250,7),filt('peaking',2500,3));
@@ -139,25 +135,21 @@ function audioVehicle(ci){if(!AU.ac)return;const c=CATS[ci],en=c.en;if(c.type!==
  if(ok&&!M.ok)M.p.then(()=>{if(AU.pvk!==c.id||AU.pv.M!==M)return;if(M.ok){AU.pv.arma();AU.rv.forEach(r=>r.arma())}else{AU.pvk=null;audioVehicle(ci)}})}
 let quietT=0;
 function audioQuiet(){if(!AU.ac)return;const t=AU.ac.currentTime;if(AU.pv)AU.pv.out.gain.setTargetAtTime(0,t,.08);AU.rv.forEach(r=>r.out.gain.setTargetAtTime(0,t,.08));
- for(const g of[AU.sq,AU.sqt,AU.wind,AU.grav,AU.grass,AU.kerb,AU.wh,AU.llu,AU.sis,AU.roz])g.gain.setTargetAtTime(0,t,.06);AU.pa.forEach(q=>{q.v=0;q.g.setTargetAtTime(0,t,.06)});AU.rv.forEach(r=>{r.k=null});AU.crowd.gain.setTargetAtTime(.0,t,.3);AU.bed.gain.setTargetAtTime(.0,t,.3);if(AU.pv&&AU.pv.tb)AU.pv.tb.g.gain.setTargetAtTime(0,t,.05);if(AU.pv&&AU.pv.hy)AU.pv.hy.g.gain.setTargetAtTime(0,t,.05)}
+ for(const g of[AU.sq,AU.sqt,AU.wind,AU.grav,AU.grass,AU.kerb,AU.wh,AU.llu,AU.sis,AU.roz])g.gain.setTargetAtTime(0,t,.06);AU.rv.forEach(r=>{r.k=null});AU.crowd.gain.setTargetAtTime(.0,t,.3);AU.bed.gain.setTargetAtTime(.0,t,.3);if(AU.pv&&AU.pv.tb)AU.pv.tb.g.gain.setTargetAtTime(0,t,.05);if(AU.pv&&AU.pv.hy)AU.pv.hy.g.gain.setTargetAtTime(0,t,.05)}
 // ralentí del auto exhibido en el garage
 function audioIdle(k,blip){if(!AU.ac||!AU.pv||!k||!auAnda())return;const en=CATS[k.ci].en,r=en.idle*(1+blip*1.6);if(AU.pv.nuevo)AU.pv.lado(0,AU.ac.currentTime);AU.pv.set(r,blip*.8,AU.pv.nuevo?.5:.3);AU.rv.forEach(v=>v.out.gain.setTargetAtTime(0,AU.ac.currentTime,.1))}
 const _ap=V(),_ar=V();
-/* el régimen nunca queda clavado: las gomas de atrás se cargan y descargan con la ondulación de la pista (dos o tres décimas de por ciento) y mucho más sobre los pianitos.
-   Sin eso, en una recta larga el motor suena a nota sostenida de alarma */
-function auOnda(k){const t=AU.ac.currentTime,u=(k.idx0||0)+(k.no||k.ci||0)*1.7,v=Math.min(1,Math.abs(k.vf||0)/60);return 1+(Math.sin(t*19.3+u)*.5+Math.sin(t*31.7+u*2.3)*.32+Math.sin(t*7.1+u*.7)*.45+Math.sin(t*53.9+u*3.1)*.18)*v*(.0019+(k.kerb&&!k.air?.0085:0))}
-function auVueltas(k,dt){if(state==='replay'||k.rpO===undefined)return k.rpm*auOnda(k);const a=k.ra;return(k.ra=a===undefined||Math.abs(a-k.rpm)>CATS[k.ci].en.red*.4?k.rpm:a+(k.rpO-a)*(1-Math.exp(-dt/(k.rpO<a?.011:.03))))*auOnda(k)}
 function audioFrame(dt,pl,others,camPos,camRight,camFwd,crowdBoost){
  const ac=AU.ac;if(!ac||!AU.pv||!pl||!auAnda())return;const t=ac.currentTime,st=pl.st,v=Math.abs(pl.vf),vr=v/st.vmax;
  // motor propio. En la repetición por televisión el auto pasa por delante del micrófono: distancia, costado y Doppler
  const P=AU.pv,nv=!!P.nuevo,rep=state==='replay',ob=rep?REP.cm===2:S.set.cam===2||S.set.cam===3,ext=rep&&(REP.cm===0||REP.cm===3);let vp=1;
  // en la grilla los motores suben de vueltas cuando se prenden las luces rojas y quedan esperando el verde
- const pg=nv&&state==='countdown'&&RC&&RC.mode!=='quali'&&RC.mode!=='prac'?sstep(3.1,1.7,cdT):0,vu=(k,i)=>pg?lerp(auVueltas(k,dt),CATS[k.ci].en.red*(.54+.05*Math.sin(t*(3.3+i*.41)+i*2.1)+.03*Math.sin(t*(7.9+i*.6)+i)),pg):auVueltas(k,dt),cg=(k,i)=>pg?Math.max(k.load,pg*(.42+.2*Math.sin(t*(4.1+i*.5)+i))):k.load;
+ const pg=nv&&state==='countdown'&&RC&&RC.mode!=='quali'&&RC.mode!=='prac'?sstep(3.1,1.7,cdT):0,vu=(k,i)=>pg?lerp(k.rpm,CATS[k.ci].en.red*(.54+.05*Math.sin(t*(3.3+i*.41)+i*2.1)+.03*Math.sin(t*(7.9+i*.6)+i)),pg):k.rpm,cg=(k,i)=>pg?Math.max(k.load,pg*(.42+.2*Math.sin(t*(4.1+i*.5)+i))):k.load;
  if(ext){const dx=pl.x-camPos.x,dy=pisoEje(pl)-camPos.y,dz=pl.z-camPos.z,d=Math.max(1,Math.hypot(dx,dy,dz)),rel=(pl.vx*dx+pl.vz*dz)/d;vp=1.1/(1+Math.pow(d/42,1.5));P.set(vu(pl,0),pl.load,vp,(dx*camRight.x+dz*camRight.z)/d*.8,clamp(343/(343+rel),.74,1.4));if(nv)P.lado(0,t)}
- else{if(nv)P.lado(ob?1:0,t);P.set(vu(pl,0),cg(pl,0),pl.cut>0?nv?pl.lim?.45:1:.25:1)}
- if(nv){const r=pl.rpm/CATS[pl.ci].en.red,c=ext?vp*.5:ob?1:.55;if(P.gr)P.gr.gain.setTargetAtTime((ob?.04:.08)+.6*CER.dt,t,.15);/* en el túnel rebota */
-  if(P.tb){const q=pl.load*Math.pow(r,.8);P.sp+=(q-P.sp)*Math.min(1,dt*(q>P.sp?3.4:1.6));const f=(P.p.hyb?3600:2700)+6000*P.sp;P.tb.frequency.setTargetAtTime(f,t,.05);P.tb.f.frequency.setTargetAtTime(f,t,.05);P.tb.g.gain.setTargetAtTime(.008*c*P.sp*P.sp,t,.05)}
-  if(P.hy){P.hy.frequency.setTargetAtTime(pl.rpm*.32,t,.03);P.hy.g.gain.setTargetAtTime(.003*c*(pl.load>.5?1:pl.brkIn>.1?1.3:.5)*Math.min(1,vr*3),t,.08)}}
+ else{if(nv)P.lado(ob?1:0,t);/* entrando, adentro y saliendo de boxes: el motor acompaña parejo, sin cortes ni golpes de acelerador */const bx=pl.pitPh>0&&!rep;pl.ldB=bx?(pl.ldB??pl.load)+(pl.load-(pl.ldB??pl.load))*Math.min(1,dt*2.2):undefined;P.set(vu(pl,0),bx?pl.ldB:cg(pl,0),!bx&&pl.cut>0?nv?.72:.25:1)}
+ if(nv){const r=pl.rpm/CATS[pl.ci].en.red,c=ext?vp*.5:ob?1:.55;if(P.gr)P.gr.gain.setTargetAtTime((ob?.1:.2)+.75*CER.dt,t,.15);/* en el túnel rebota */
+  if(P.tb){const q=pl.load*Math.pow(r,.8);P.sp+=(q-P.sp)*Math.min(1,dt*(q>P.sp?3.4:1.6));const f=(P.p.hyb?3600:2700)+6000*P.sp;P.tb.frequency.setTargetAtTime(f,t,.05);P.tb.f.frequency.setTargetAtTime(f,t,.05);P.tb.g.gain.setTargetAtTime(.006*c*P.sp*P.sp,t,.05)}
+  if(P.hy){P.hy.frequency.setTargetAtTime(pl.rpm*.32,t,.03);P.hy.g.gain.setTargetAtTime(.002*c*(pl.load>.5?1:pl.brkIn>.1?1.3:.5)*Math.min(1,vr*3),t,.08)}}
  else{if(P.tb){const r=pl.rpm/CATS[pl.ci].en.red;AU.pv.tb.frequency.setTargetAtTime(2600+5200*r,t,.05);AU.pv.tb.g.gain.setTargetAtTime(.022*r*r*pl.load,t,.06)}
  if(AU.pv.hy){AU.pv.hy.frequency.setTargetAtTime(1400+2600*vr,t,.05);AU.pv.hy.g.gain.setTargetAtTime(.012*(pl.load>.5?1:.4)*Math.min(1,vr*2),t,.08)}}
  if(AU.wh){const g=CATS[pl.ci].en.gears;AU.who.playbackRate.setTargetAtTime(Math.max(60,v*(g?34:0))/598,t,.03);AU.wh.gain.setTargetAtTime(g&&v>3?(ext?.008*vp:ob?.034:.012)*Math.min(1,v/30)*(pl.load>.3?1:.7):0,t,.06)}
@@ -172,16 +164,13 @@ function audioFrame(dt,pl,others,camPos,camRight,camFwd,crowdBoost){
  // ecualizador de cámara
  AU.eqLo.gain.setTargetAtTime(nv?0:ob?-3:3.5,t,.2);AU.eqMid.gain.setTargetAtTime(nv?0:ob?4:0,t,.2);AU.eqHi.gain.setTargetAtTime(nv?0:ob?-5:-1.5,t,.2);AU.sqf.frequency.setTargetAtTime(1050+slip*70+Math.sin(t*23)*40,t,.03);
  AU.wf.frequency.setTargetAtTime(260+vr*1100,t,.1);AU.kbo.frequency.setTargetAtTime(Math.max(8,v/.85),t,.02);
- // paredes: cuanto más cerca, más fuerte y más pronto vuelve el escape
- {const W=trk&&trk.wr,i=pl.idx,Q=trk&&trk.pit,pz=Q&&(i>=trk.N-Q.n||i<Q.nf);for(let s=0;s<2;s++){const q=AU.pa[s],si=s?0:1/* la salida derecha es la pared derecha */,sg=si?-1:1;let D=99;if(W&&W[si]){D=W[si][i];if(pz&&Q.s===sg)D=Math.min(D,Q.wo);D=Math.abs(D-sg*pl.d)}
-   const e=nv&&!ext?Math.max(CER.dt*.75,Math.pow(clamp(1-(D-2)/11,0,1),1.4)):0,g=e*(ob?.2:.42);if(Math.abs(g-q.v)>.004||g===0&&q.v){q.v=g;q.g.setTargetAtTime(g,t,.05)}if(g)q.d.setTargetAtTime(clamp(D*2/343+.003,.004,.1),t,.06)}}
- // rivales: los tres más cercanos. Cada voz se queda con su auto mientras siga entre ellos; de atrás se oye el escape, de frente llega apagado
+ // rivales: los tres más cercanos. Cada voz se queda con su auto mientras siga entre ellos
  const cand=others.map(o=>({o,d:Math.hypot(o.x-camPos.x,o.z-camPos.z)})).sort((a,b)=>a.d-b.d).slice(0,3);
  for(const r of AU.rv)if(r.k&&!cand.some(c=>c.o===r.k)){r.k=null}
  for(const c of cand)if(!AU.rv.some(r=>r.k===c.o)){const r=AU.rv.find(r=>!r.k);r.k=c.o;r.nu=2}
  AU.rv.forEach((rv,i)=>{const c=cand.find(c=>c.o===rv.k);if(!c){rv.k=null;rv.out.gain.setTargetAtTime(0,t,.1);return}const o=c.o,dx=o.x-camPos.x,dz=o.z-camPos.z,d=Math.max(1,c.d),ux=dx/d,uz=dz/d;
-  const rel=ext?o.vx*ux+o.vz*uz:(o.vx-pl.vx)*ux+(o.vz-pl.vz)*uz,dop=clamp(343/(343+rel),.8,1.25),pn=(dx*camRight.x+dz*camRight.z)/d,at=ux*Math.sin(o.h)+uz*Math.cos(o.h)/* 1: le veo la cola */,di=.95+.3*at;
-  const vol=rv.nu>0?0:(nv?.42*di:.75)/(1+(nv?Math.pow(d/13,1.5):(d/(pl.T.len*4.5))**2));rv.nu=Math.max(0,(rv.nu||0)-1);rv.set(vu(o,i+1),cg(o,i+1),vol,pn*.9,dop);rv.lp.frequency.setTargetAtTime(nv?Math.max(600,13000*(.72+.28*at)/(1+d/24)):Math.max(500,7000/(1+d/30)),t,.05)});
+  const rel=ext?o.vx*ux+o.vz*uz:(o.vx-pl.vx)*ux+(o.vz-pl.vz)*uz,dop=clamp(343/(343+rel),.8,1.25),pn=(dx*camRight.x+dz*camRight.z)/d;
+  const vol=rv.nu>0?0:(nv?pl.m.T.type==='kart'?.62:.42:.75)/(1+(d/(pl.T.len*4.5))**2);rv.nu=Math.max(0,(rv.nu||0)-1);rv.set(vu(o,i+1),cg(o,i+1),vol,pn*.9,dop);rv.lp.frequency.setTargetAtTime(nv?Math.max(700,15000/(1+d/26)):Math.max(500,7000/(1+d/30)),t,.05)});
  // público cerca de la tribuna y ambiente
  let cv=0;if(trk&&trk.stand){const d=Math.hypot(camPos.x-trk.stand[0],camPos.z-trk.stand[1]);cv=.2/(1+(d/45)**2)}AU.crowd.gain.setTargetAtTime(cv+(crowdBoost||0),t,.3);AU.bed.gain.setTargetAtTime(.012,t,.5)}
 /* efectos sueltos */
@@ -203,10 +192,10 @@ function snd(n,alta){if(!AU.ac)return;({
  tab:()=>{burst(.016,2200,1.4,.2,'bandpass',AU.ui);bell(1568,.06,.025)},
  light:()=>tone(440,.26,.16,'square',null,AU.sfx),
  go:()=>tone(880,.5,.18,'square',null,AU.sfx),
- shift:()=>{if(AU.pv&&AU.pv.nuevo){AU.pv.corte(Math.max(.014,(CATS.find(c=>c.id===AU.pvk)||{en:{}}).en.cut||0));if(alta)AU.pv.pop(.12+rnd()*.04,.92);return}burst(.035,2600,4,.3);burst(.05,900,2,.3,'bandpass',AU.sfx,.01);burst(.06,120,1,.5,'lowpass')},
- down:()=>{if(AU.pv&&AU.pv.nuevo){AU.pv.bl=AU.pv.M.D.x?alta?.42:.34:alta?.24:.16;/* rebaje con un toque de acelerador */return}burst(.04,700,2,.28);for(let i=0;i<2;i++)burst(.03,260+rnd()*160,1.6,.5,'bandpass',AU.sfx,.05+i*.06)},
+ shift:()=>{if(AU.pv&&AU.pv.nuevo){if(alta&&!player.pitPh)AU.pv.pop(.12+rnd()*.04,.92);return}burst(.035,2600,4,.3);burst(.05,900,2,.3,'bandpass',AU.sfx,.01);burst(.06,120,1,.5,'lowpass')},
+ down:()=>{if(AU.pv&&AU.pv.nuevo){if(player.pitPh)return;/* en boxes el motor suena parejo */AU.pv.bl=AU.pv.M.D.x?alta?.42:.34:alta?.24:.16;/* rebaje con un toque de acelerador */return}burst(.04,700,2,.28);for(let i=0;i<2;i++)burst(.03,260+rnd()*160,1.6,.5,'bandpass',AU.sfx,.05+i*.06)},
  pitgo:()=>{tone(1320,.12,.12,'triangle',null,AU.sfx)},
- pop:()=>{if(AU.pv&&AU.pv.nuevo){if(rnd()<.6)AU.pv.pop(.32,1,.02);if(rnd()<.25)AU.pv.pop(.2,.95,.16+rnd()*.2);return}for(let i=0;i<2+(rnd()*3|0);i++)burst(.035,220+rnd()*200,1.4,.55,'bandpass',AU.sfx,i*.07+rnd()*.04)},
+ pop:()=>{if(AU.pv&&AU.pv.nuevo){if(rnd()<.6)AU.pv.pop(.32,1,.02);return}for(let i=0;i<2+(rnd()*3|0);i++)burst(.035,220+rnd()*200,1.4,.55,'bandpass',AU.sfx,i*.07+rnd()*.04)},
  bov:()=>{if(AU.pv&&AU.pv.nuevo){if(!auSuena()||AU.pv.p.hyb)return;const t=AU.ac.currentTime+.03,s=noiseSrc(),f=filt('bandpass',4600,1.1),g=gainN(0);f.frequency.setValueAtTime(4600,t);f.frequency.exponentialRampToValueAtTime(1500,t+.26);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.26,t+.012);g.gain.exponentialRampToValueAtTime(.0005,t+.3);chain(s,f,g,AU.sfx);s.stop(t+.35);return}burst(.28,3200,.8,.2,'highpass')},
  flag:()=>{[880,660,880,660].forEach((f,i)=>setTimeout(()=>tone(f,.12,.1),i*120))},
  cheer:()=>{if(AU.crowd){const t=AU.ac.currentTime;AU.crowd.gain.cancelScheduledValues(t);AU.crowd.gain.setTargetAtTime(.55,t,.2)}}})[n]?.()}
@@ -229,6 +218,7 @@ function pitSnd(k){if(!AU.ac)return;const q=k.pitB/2.5,E=k.pitE;
 let thudT=0;
 function thud(v,kind){if(!AU.ac||performance.now()-thudT<120)return;thudT=performance.now();
  if(kind==='car'){burst(.07,1900,2.5,.5*v);burst(.12,320,1,.5*v,'lowpass')}
+ else if(kind==='goma'){/* revienta una goma: golpe seco y el aire que sale */burst(.05,1300,.7,.8*v,'lowpass');burst(.34,2400,.6,.16*v);burst(.24,240,.8,.8*v,'lowpass');tone(62,.2,.45*v,'sine',36,AU.sfx)}
  else{burst(.22,420,.7,.75*v,'lowpass');tone(70,.2,.4*v,'sine',40,AU.sfx);if(v>.5)burst(.1,1200,1,.25*v)}}
 
 /* ================= música de menús =================
