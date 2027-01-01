@@ -101,7 +101,7 @@ function frame(now){requestAnimationFrame(frame);ritQ=false;
 /* ================= arranque ================= */
 i18nStart();
 function boot(){$('#ldp').style.width='55%';$('#ldt').textContent='Armando la pista';
- if(S.car&&S.car.round>=4)S.car.round=3;
+ carSana(S.car);
  if(!GL2&&S.set.q===0)S.set.q=1;applyQuality();
  setTimeout(()=>{preview(homeCat(),homeTrack());state='menu';updCam(.016);snapCam();warmGPU();state='load';$('#ldp').style.width='100%';
   setTimeout(()=>{state='menu';renderMenu();requestAnimationFrame(t=>{lastT=t;frame(t);

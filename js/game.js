@@ -7,7 +7,7 @@ let karts=[],player=null,state='load',RC=null,raceT=0,cdT=0,endT=0,shake=0,laps=
 function applyQualityLive(full=true){applyQuality();
  if(full&&trk&&trk.qk!==trkQK()){const ln=!!(trk.lineMesh&&trk.lineMesh.visible);buildTrack(trk.ti,trk.tod);if(player){paintLine(player.st);trk.lineMesh.visible=ln}
   if(state==='countdown'&&lastLight>=1&&lastLight<=3)setGantry(lastLight,false)}
- for(const k of karts)vehQuality(k.m);if(typeof HG!=='undefined'&&HG.pk)for(const m of Object.values(HG.pk))vehQuality(m);if(typeof HG!=='undefined'&&HG.g)hgCal();if(typeof STU!=='undefined'&&STU.sc)stuRefl()}
+ for(const k of karts)if(typeof STU!=='undefined'&&STU.on)stuArma(()=>vehQuality(k.m));else vehQuality(k.m);if(typeof HG!=='undefined'&&HG.pk)for(const m of Object.values(HG.pk))vehQuality(m);if(typeof HG!=='undefined'&&HG.g)hgCal();if(typeof MS!=='undefined')MS.sig=1e9}
 function clearKarts(){cliCero();tmClear();if(window.crewClear)crewClear();if(window.festClear)festClear();if(window.debClear)debClear();karts.forEach(k=>{scene.remove(k.m.g);disposeVehicle(k.m)});karts=[];player=null}
 // velocidad límite de un auto en cada punto: q es el agarre del momento (1 en seco) y rq la parte del suyo que usa cada rival (ref.js)
 const stQ=(s,g)=>g>.98&&g<1.02?s:Object.assign({},s,{lat:s.lat*g,df:s.df*g,dfb:(s.dfb===undefined?s.df:s.dfb)*g,brk:s.brk*g});
@@ -417,7 +417,7 @@ function pilGap(dt){if(PG.s!==cur){PG.s=cur;PG.t=0}if((PG.t-=dt)>0&&PG.v)return 
 // Mide esos elementos en pantalla (cada medio segundo) y de ahí salen la distancia y el centro óptico
 const MF={t:0,G:null,s:''};
 function menuGap(dt){if(MF.s!==cur){MF.s=cur;MF.t=0}if((MF.t-=dt)>0&&MF.G)return MF.G;MF.t=.5;const q=x=>{const e=$('#'+cur+' '+x),r=e&&lrect(e);return r&&r.width?r:null};
- const a=q('.mlist')||q('[data-nav]'),d=q('.main'),f=q('.mfoot'),p=q('.info');if(!a||!d)return MF.G;
+ const z=q('.tjc');if(z)return MF.G={l:z.left,r:z.right,t:z.top,b:z.bottom};const a=q('.mlist')||q('[data-nav]'),d=q('.main'),f=q('.mfoot'),p=q('.info');if(!a||!d)return MF.G;
  MF.G={l:a.right+14,r:(p?p.left-14:d.right-20),t:d.top+4,b:(f?Math.min(d.bottom,f.top):d.bottom)-4};return MF.G}
 // cámaras: lejana, cercana, cabina, capó y alta. Externas: [distancia, altura, mira adelante]
 // persecución como en las transmisiones y los mejores juegos de celular: baja y pegada, con el auto grande abajo al centro y el horizonte a media pantalla
@@ -432,19 +432,18 @@ function updCam(dt){raceCam=false;viewOffYT=0;
  if(state==='replay'){repCam(dt);return}
  if(window.PHOTO||state==='podium'){const P=window.PHOTO||{p:POD.cp,t:POD.ct,f:34,s:14};if(cam.view&&cam.view.enabled)cam.clearViewOffset();cam.position.copy(P.p);cam.lookAt(P.t);cam.fov=P.f||40;cam.updateProjectionMatrix();sunAt(P.t.x,P.t.z,P.s||16,trk&&trk.rel?trk.E(P.t.x,P.t.z):0);sky.position.copy(cam.position);sunSpr.position.copy(cam.position).addScaledVector(SUNV,900);return}
  const k=player;if(!k)return;const T=k.T,F=T.type==='f',Tc=T.cam;if(!(state==='paused'||state==='settings'&&backTo==='pause')){camOnb=false;k.m.hd.visible=true;cockKitShow(k.m,false)}
- if(['menu','qmode','career','story','load','offer'].includes(state)||(state==='settings'&&backTo!=='pause')){const lo=typeof MS!=='undefined'&&MS.on;orbit+=orbStep(dt,lo?0:.11);
+ if(['menu','qmode','play','career','story','load','offer'].includes(state)||(state==='settings'&&backTo!=='pause')){const lo=typeof MS!=='undefined'&&MS.on;orbit+=orbStep(dt,lo?0:.11);
   // en el escenario del atardecer no da la vuelta entera: después de soltarlo vuelve despacio a la toma principal y se mece ±17°
   if(lo&&ORB.id===null&&!ORB.v&&ORB.idle>6){let dd=Math.PI/2-(MS.a0+.3*Math.sin(performance.now()*1.2e-4))-k.h-orbit;dd-=Math.round(dd/(2*Math.PI))*2*Math.PI;orbit+=dd*Math.min(1,dt*.5*clamp((ORB.idle-6)/4,0,1))}
   const ly=F?.5:.42,G=(state==='menu'||state==='qmode'||state==='offer')&&cur===state?menuGap(dt):null;let r=F?7.8:4.8;
   if(G){// distancia: que entre de costado en el ancho libre y, con la altura y el escorzo, en el alto libre
    const D=carDims(k),tV=Math.tan(20*Math.PI/180),tH=tV*vpW/vpH,ln=Math.max(D.x,D.z),dg=Math.hypot(D.x,D.z),fw=Math.max(.2,(G.r-G.l)/vpW),fh=clamp((G.b-G.t)/vpH,.2,.62);
-   r=clamp(Math.max(ln*.95/(2*tH*fw),(D.y+dg*.16)/(2*tV*fh*.9)),F?5:2.8,F?11:7);viewOffT=(G.l+G.r)/2/vpW-.5;viewOffYT=((G.t+G.b)/2-vpH/2)/vpH}
+   r=clamp(Math.max(ln*.95/(2*tH*fw),(D.y+dg*.16)/(2*tV*fh*.9)),F?5:2.8,F?12:7)*(lo?1.1:1);viewOffT=(G.l+G.r)/2/vpW-.5;viewOffYT=((G.t+G.b)/2-vpH/2)/vpH}
   else viewOffT=['menu','qmode','load','settings'].includes(state)?.16:0;
   // si el muro queda antes que la cámara, se arrima a él y abre el lente lo justo: el auto se ve del mismo tamaño y nunca a través de la reja
   let fv=40;if(!lo){const dl=Math.cos(orbit)*trk.nx[k.idx]+Math.sin(orbit)*trk.nz[k.idx],w=trk.wr&&trk.wr[dl>0?0:1],P=trk.pit,m=P&&dl*P.s>0&&(k.idx>=trk.N-P.n||k.idx<P.nf)?P.wo-.7:(w?w[k.idx]:trk.wall)-1.2,q=clamp((m-(dl>0?k.d:-k.d))/Math.max(.05,Math.abs(dl)),r*.55,r);fv=2*Math.atan(Math.tan(20*Math.PI/180)*r/q)*180/Math.PI;r=q}
   const sc=r/(F?7.8:4.8);tPos.set(k.x+Math.cos(orbit)*r,ly+(lo?(F?.36:.3)+Math.sin(orbit*.6)*.1:(F?1:.68)+Math.sin(orbit*.6)*.25)*sc,k.z+Math.sin(orbit)*r);tLook.set(k.x,ly,k.z);fovT=fv;camRate=ORB.id!==null||ORB.v?10:2.2;sunAt(k.x,k.z,F?14:10);
   if(lo&&MS.snap){MS.snap=0;snapCam()}else if(camPos.distanceToSquared(tPos)>900)snapCam()}// el auto cambió de lugar (otra categoría, otra pista): corte, no un vuelo de cien metros
- else if(state==='play'){orbit+=dt*.045;const[cx,cz]=trk.center,r=trk.rad*1.05+40;const y0=trk.E(cx,cz);tPos.set(cx+Math.cos(orbit)*r,y0+trk.rad*.6+55,cz+Math.sin(orbit)*r);tLook.set(cx,y0,cz);viewOffT=0;fovT=48;camRate=1.6;sunAt(cx,cz,trk.rad+90,y0)}
  else if(state==='pilot'){// primer plano del casco: vaivén lento a tres cuartos de frente, se puede girar arrastrando. Va en el hueco libre del medio
   const hp=k.m.hd.getWorldPosition(_pv);if(!pilDrag)pilA+=dt*.32;const pg=pilGap(dt),a=Math.atan2(Math.cos(k.h),Math.sin(k.h))+.5+Math.sin(pilA)*.7+pilOff,r=pg.r;
   tPos.set(hp.x+Math.cos(a)*r,hp.y+.1,hp.z+Math.sin(a)*r);tLook.set(hp.x,hp.y-.14,hp.z);viewOffT=pg.o;fovT=30;camRate=4;sunAt(k.x,k.z,5);if(camPos.distanceToSquared(tPos)>900)snapCam()}

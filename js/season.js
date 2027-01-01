@@ -70,6 +70,10 @@ function wkSimQ(c){const ref=refT(TRACKS[c.tracks[c.round]].id,CATS[c.ci].id)||9
  const ai=c.field.map(r=>{const s=aiLvl(r,{mode:'career'});return{n:r.n,t:lapModel(ref,s.sk,s.lv)*(1+((rnd()+rnd()+rnd())/3-.5)*.012)}}).sort((a,b)=>a.t-b.t).map(x=>x.n);
  ai.splice(difGrid(ai.length+1),0,'me');return ai}
 // avanza la sesión; devuelve true si se terminó el fin de semana
+/* Hasta la versión 1.9.0, abrir el juego con la temporada más allá de la cuarta fecha la devolvía a la cuarta. Ya no pasa, y a quien le quedó
+   así se le devuelve la fecha por la que iba: la última carrera corrida (`last`) o el fin de semana empezado (`wk`) están más adelante que la fecha */
+function carSana(c){if(!c||c.round!==3||!c.last||!c.tracks)return false;const u=c.last.ti,w=c.wk;if(u===c.tracks[2]||w&&w.r===3&&w.s>0)return false;
+ const i=c.tracks.indexOf(u,3),r=w&&w.r>3?w.r:i<0?3:i+1;if(r<=3||r>c.tracks.length)return false;c.round=r;return true}
 function wkAdvance(c){const w=wkOf(c),ss=wkSessions(c.ci,wkFlags(c));w.s++;if(w.s>=ss.length){c.round++;c.wk=null;return true}return false}
 // campeonatos empezados con la grilla corta: suma los pilotos que faltan (con cero puntos) para llegar a la real.
 // En fórmula completa primero los equipos de un solo auto y después arma equipos nuevos de a dos, con su pintura.

@@ -421,7 +421,7 @@ const SUND=new THREE.Vector3(),_LX=new THREE.Vector3(),_LY=new THREE.Vector3(),S
 function sunPon(x,y,z){SUND.set(x,y,z).normalize();_LX.crossVectors(UP,SUND).normalize();_LY.crossVectors(SUND,_LX)}sunPon(.42,1,.28);
 let PR=1;
 function applyQuality(){const q=S.set.q;PR=Math.min(devicePixelRatio||1,[1.75,1.75,1.5,1][q]/* Ultra dibuja los mismos puntos que Alta y después afila (tope.js) */);R.setPixelRatio(PR*(typeof dynS!=='undefined'?dynS:1));const on=q<3;R.shadowMap.enabled=on;sun.castShadow=on;smbTam(q);if(typeof FOOT!=='undefined'&&!SMB.ok)for(const k in FOOT)FOOT[k].opacity=on?.8:1;scene.traverse(o=>{if(o.material)[].concat(o.material).forEach(m=>m.needsUpdate=true)});resize()}
-function resize(){layoutVP();if(window.fitQSide)requestAnimationFrame(fitQSide);const w=vpW,h=vpH;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(window.fxResize)fxResize();if(window.stuResize)stuResize();if(window.fxEnsure)fxEnsure();if(window.applyHud)applyHud()}
+function resize(){layoutVP();if(window.tjAjusta)requestAnimationFrame(tjAjusta);const w=vpW,h=vpH;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(window.fxResize)fxResize();if(window.stuResize)stuResize();if(window.fxEnsure)fxEnsure();if(window.applyHud)applyHud()}
 addEventListener('resize',resize);addEventListener('orientationchange',()=>{resize();setTimeout(resize,250);setTimeout(resize,700)});
 
 /* texturas de canvas */
