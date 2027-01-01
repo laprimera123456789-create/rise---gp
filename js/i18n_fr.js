@@ -251,7 +251,7 @@ I18N.fr={
 'En vivo cada domingo':'En direct chaque dimanche',
 'Mañana':'Matin',
 'Mediodía':'Midi',
-'Atardecer':'Crépuscule',
+'Atardecer':'Soir',
 'Noche':'Nuit',
 'Fácil':'Facile',
 'Intermedio':'Intermédiaire',

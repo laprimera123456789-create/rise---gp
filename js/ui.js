@@ -27,10 +27,10 @@ const HINTS={
 // con el telón cerrado, o con las animaciones del celu apagadas, no hay salida que mostrar: la pantalla anterior se va en el acto.
 // Borrarla solo con un temporizador la dejaba dibujada encima mientras los primeros cuadros de la carrera eran lentos
 const sinMov=window.matchMedia?matchMedia('(prefers-reduced-motion:reduce)'):{matches:false};
-function show(id){const prev=$('.frame.on:not(.leave)');
- if(prev&&prev.id!==id){if(thrN||sinMov.matches)prev.classList.remove('on','enter');
+function show(id){if(ENT.p&&!ENT.s&&!thrN)entCierra();const on=ENT.s&&!thrN,prev=$('.frame.on:not(.leave):not(.sale)');
+ if(prev&&prev.id!==id){if(on){prev.classList.add('sale');prev.classList.remove('enter')}else if(thrN||sinMov.matches)prev.classList.remove('on','enter');
   else{prev.classList.add('leave');prev.classList.remove('enter');setTimeout(()=>{prev.classList.remove('leave');if(cur!==prev.id)prev.classList.remove('on')},170)}}
- cur=id;$('#lights').classList.toggle('hid',id!=='hud');const f=$('#'+id);f.classList.remove('leave');f.classList.add('on','enter');clearTimeout(f._t);f._t=setTimeout(()=>f.classList.remove('enter'),1100);
+ cur=id;$('#lights').classList.toggle('hid',id!=='hud');const f=$('#'+id);f.classList.remove('leave','sale','onda','enter');f.classList.add('on',on?'onda':'enter');clearTimeout(f._t);f._t=setTimeout(()=>f.classList.remove('enter','onda'),1100);
  $$('#'+id+' [data-nav] .it').forEach((e,i)=>e.style.setProperty('--i',i));
  const kb=f.querySelector('.kb');if(kb&&HINTS[id])kb.innerHTML=HINTS[id].map(([k,t])=>`<span>${k.split(' ').map(x=>`<kbd>${x}</kbd>`).join('')}${t}</span>`).join('');
  $$('.cv').forEach(e=>e.textContent=money(S.coins));
@@ -39,8 +39,36 @@ function fadeTo(v,ms){const f=$('#fade');f.style.transitionDuration=ms+'ms';f.st
 // mientras se cierra el telón no se toma otro toque: un doble toque largaba dos veces. Si a la carrera le faltan datos, el telón espera cerrado, con un aviso
 let thrN=0;
 const thrMal=e=>{console.error(e);if(window.errNote){errNote(e,'pantalla');errToast(L({es:'No se pudo abrir esa pantalla. Probá de nuevo.',en:"That screen couldn't open. Try again.",pt:'Não foi possível abrir essa tela. Tente de novo.',it:'Quella schermata non si è aperta. Riprova.',fr:'Cet écran ne s’est pas ouvert. Réessaie.',de:'Diese Seite ließ sich nicht öffnen. Versuch es noch mal.'}))}},
- thrCam=()=>{updCam(.016);snapCam();if(window.warmGPU)warmGPU()},thrTapa=()=>{$('#fade').style.pointerEvents=thrN?'auto':''};
+ thrCam=()=>{updCam(.016);snapCam();/* con el telón cerrado se dibuja una vez, solo si la pantalla que sigue muestra un auto o la pista */if(['menu','qmode','play','career','settings','story'].includes(state))return;if(window.stuWanted&&stuWanted())stuSync();if(window.warmGPU)warmGPU()},thrTapa=()=>{$('#fade').style.pointerEvents=thrN?'auto':''};
 addEventListener('click',e=>{if(thrN){e.stopPropagation();e.preventDefault()}},true);
+/* ---------- cambiar de pantalla ----------
+   Una luz inclinada cruza la pantalla: adelante de ella se va lo que estaba y atrás aparece lo nuevo, cada pieza cuando le pasa por encima. El
+   fondo se corre con ella y no se corta. La pantalla nueva se arma con la luz ya en marcha: no hay espera. Al volver, va para el otro lado */
+const ENT={p:0,s:0,v:null,a:[],h:0,ms:470};
+/* cuándo pasa la luz por la fracción x del ancho */
+const entT=(x,s)=>{const p=clamp(((s>0?1-x:x)+.12)/1.24,0,1);let a=0,b=1;for(let i=0;i<11;i++){const m=(a+b)/2;if(m*m*(3-2*m)<p)a=m;else b=m}return a*ENT.ms};
+/* las piezas de una pantalla: las tarjetas de a una y el resto por bloques */
+function entPz(f){const L=[],b=(e,n)=>{const r=lrect(e);if(r.width<2||r.height<2||getComputedStyle(e).visibility==='hidden')return;
+  if(n<5&&L.length<30&&!e.matches('.it,.cta,.info,table,canvas,svg')&&e.children.length&&r.width>vpW*.42&&(r.height>vpH*.24||e.matches('.top,.hints'))&&![...e.childNodes].some(c=>c.nodeType===3&&c.data.trim())){for(const c of e.children)b(c,n+1)}
+  else L.push([e,clamp((r.left+r.width/2)/vpW,0,1),clamp((r.top+r.height/2)/vpH,0,1)])};for(const c of f.children)b(c,0);return L}
+function entCierra(){clearTimeout(ENT.h);const e=ENT.v,c=$('#entF');ENT.p=0;ENT.v=null;if(e){e.classList.remove('sale');if(cur!==e.id)e.classList.remove('on')}
+ for(const a of ENT.a)a.cancel();ENT.a=[];$('#entra').style.visibility=c.style.visibility='';c.width=c.height=1}
+/* el auto o el piloto que se estaba viendo se desvanece en vez de desaparecer de golpe */
+function entFoto(){const c=$('#entF'),g=R.domElement;try{drawScene();c.width=g.width;c.height=g.height;c.getContext('2d').drawImage(g,0,0)}catch(e){return}
+ c.style.visibility='visible';ENT.a.push(c.animate([{opacity:1},{opacity:0}],{duration:330,delay:50,easing:'ease-in-out',fill:'both'}))}
+function entPasa(go,s){const e=$('#'+cur);if(sinMov.matches||!e||!e.animate||thrN||ENT.p)return false;
+ const b=$('#entra'),Q=[];ENT.p=s;ENT.v=e;ENT.a=[];if(s<0&&(cur==='pilot'||cur==='garage'))entFoto();
+ for(const[q,x]of entPz(e)){const T=entT(x,s),d=clamp(T+20,110,200);ENT.a.push(q.animate([{opacity:0,translate:-26*s+'px 0'}],{duration:d,delay:Math.max(0,T+12-d),easing:'cubic-bezier(.4,0,.8,.6)',fill:'forwards'}))}
+ for(let i=0;i<=20;i++){const t=i/20,p=-.12+1.24*t*t*(3-2*t);Q.push({transform:`translateX(${((s>0?1-p:p)*vpW).toFixed(1)}px) skewX(-7deg) scaleX(${s})`,opacity:Math.min(1,Math.sin(Math.PI*t)*1.7)})}
+ b.style.visibility='visible';const l=b.animate(Q,{duration:ENT.ms,fill:'both'});ENT.a.push(l);
+ const arma=()=>{errStep('transición desde '+e.id);ENT.s=s;try{go()}catch(x){thrMal(x)}ENT.s=0;errStepEnd();clearTimeout(ENT.h);const u=+l.currentTime||0;ENT.h=setTimeout(entCierra,Math.max(60,ENT.ms+110-u));
+  if(thrN){/* hay que cargar algo: con el telón cerrado, la luz sigue pasando hasta que esté */const D=Math.max(0,ENT.ms-u),c=b.animate(Q,{duration:900,delay:D,iterations:Infinity});ENT.a.push(c);clearTimeout(ENT.h);
+   const f=()=>{if(thrN){ENT.h=setTimeout(f,40);return}const t=+c.currentTime||0,k=Math.max(0,Math.ceil((t-D)/900));c.effect.updateTiming({iterations:k});ENT.h=setTimeout(entCierra,Math.max(30,D+k*900-t))};ENT.h=setTimeout(f,300);return}
+  const n=$('#'+cur);if(!n||n===e)return;
+  updCam(.016);snapCam();const P=entPz(n);
+  for(const[q,x,y]of P)q.animate([{opacity:0,translate:32*s+'px 0',offset:0}],{duration:430,delay:Math.max(0,entT(x,s)-15+y*50-u),easing:'cubic-bezier(.16,.84,.32,1)',fill:'backwards'})};
+ requestAnimationFrame(()=>requestAnimationFrame(arma));return true}
+const entra=(e,go)=>{if(!entPasa(go,1))go()},entVuelve=go=>['qmode','play','pilot','settings','career','garage'].includes(cur)&&entPasa(go,-1);
 const through=(fn,a=220,b=340)=>{const f=$('#fade');thrN++;thrTapa();
  return fadeTo(1,a).then(()=>{errStep('transición desde '+cur);try{fn();thrCam()}catch(e){thrMal(e)}errStepEnd();const w=carP;
   if(!w)return;f.dataset.t=L({es:'Preparando la pista',en:'Preparing the track',pt:'Preparando a pista',it:'Prepariamo la pista',fr:'Préparation de la piste',de:'Strecke wird vorbereitet'});f.classList.add('esp');return Promise.race([w.then(thrCam).catch(thrMal),new Promise(r=>setTimeout(r,15000))])}).catch(()=>{}).then(()=>state==='countdown'&&TXP.n>0?texLlega():0)
@@ -64,7 +92,7 @@ document.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;co
 // elegido gira la plataforma; en el menú, el modo historia y los ajustes, la cámara alrededor del auto
 document.addEventListener('pointerdown',e=>{if(ORB.id!==null||e.button>0||!e.isPrimary)return;const t=e.target,c=t&&t.classList;
  if(!(t===document.body||t.id==='gl'||c&&(c.contains('frame')||c.contains('main')||c.contains('tjc')||c.contains('tjH'))))return;const f=t.closest&&t.closest('.frame');if(f&&f.id!==cur)return;
- const tg=state==='garage'&&HG.on?(!HG.ov&&!HG.tr?'yaw':null):orbState()?'orbit':null;if(!tg)return;
+ const tg=state==='garage'&&HG.on?(!HG.ov&&!HG.tr?'yaw':null):state!=='menu'&&orbState()?'orbit':null;if(!tg)return;
  ORB.id=e.pointerId;ORB.x=lpt(e).x;ORB.t=performance.now();ORB.v=0;ORB.idle=0;ORB.tgt=tg;ORB.dist=0});
 document.addEventListener('pointermove',e=>{if(e.pointerId!==ORB.id)return;const now=performance.now(),dtm=Math.max(8,now-ORB.t)/1000,lx=lpt(e).x,d=(lx-ORB.x)*clamp(6.5/vpW,.0045,.011);
  ORB.dist+=Math.abs(lx-ORB.x);ORB.x=lx;ORB.t=now;if(ORB.tgt==='yaw')HG.yaw+=d;else orbit+=d;ORB.v=ORB.v*.5+d/dtm*.5});
@@ -111,7 +139,9 @@ function preview(ci,ti,tod,team){const gid=CATS[ci].id;if(glbWait(gid))loadGLB(g
  const tm=team?(team.c1!==undefined?team:teamOf(ci)):null;player=stuArma(()=>addKart(0,{ci,c1:tm?tm.c1:PAINT[S.color][0],c2:tm?tm.c2:DETC[S.det][0],num:String((PILD||S.pilot).num||17),seed:7+S.color*8+S.det,st:catStats(ci,team?upsOf(ci):upsQ(ci)),n:'Vos',sh:'Vos',id:'me',ai:null}));player.h=0;player.m.g.rotation.y=0;
  if(trk.lineMesh)trk.lineMesh.visible=false;setGantry(0,false);if(AU.ac)audioVehicle(ci)}
 const homeCat=()=>S.car?S.car.ci:0;
-const homeTrack=()=>S.car?S.car.tracks[Math.min(S.car.round,S.car.tracks.length-1)]:S.qs.tr;
+/* la pista de la tarjeta de Modo historia: la de la próxima fecha, a su hora. Sin historia empezada, un circuito de karting */
+const homeTrack=()=>S.car?S.car.tracks[Math.min(S.car.round,S.car.tracks.length-1)]:TRACKS[S.qs.tr].type===CATS[0].type?S.qs.tr:typeTracks(CATS[0].type)[0];
+const homeTod=()=>{const c=S.car,t=c&&c.tods?c.tods[Math.min(c.round,c.tracks.length-1)]:undefined;return t??todOf(TRACKS[homeTrack()])};
 function calm(){$('#ctl').classList.remove('on');$('#lights').style.display='none';$('#msg').className='';$('#hud').classList.remove('enter')}
 
 /* ================= menú principal ================= */
@@ -119,13 +149,13 @@ function calm(){$('#ctl').classList.remove('on');$('#lights').style.display='non
 let tileBusy=false;
 SCR.menu={move(k){spatial(k)},act(e){if(tileBusy)return;tileBusy=true;audioInit();snd('ok');const g=e.dataset.go;
   const go=()=>{if(g==='career')openCareer(true);else if(g==='race')openQMode();else if(g==='garage'){backTo='home';openGarage()}else if(g==='pilot')openPilot();else{backTo='menu';openSettings()}};
-  errStep('menú '+(g||''));try{go()}catch(err){console.error(err);if(window.errNote){errNote(err,'menú');errToast(L({es:'No se pudo abrir esa pantalla. Probá de nuevo.',en:"That screen couldn't open. Try again.",pt:'Não foi possível abrir essa tela. Tente de novo.',it:'Quella schermata non si è aperta. Riprova.',fr:'Cet écran ne s’est pas ouvert. Réessaie.',de:'Diese Seite ließ sich nicht öffnen. Versuch es noch mal.'}))}}errStepEnd();
-  setTimeout(()=>{tileBusy=false},650)}};
+  errStep('menú '+(g||''));try{entra(e,go)}catch(err){console.error(err);if(window.errNote){errNote(err,'menú');errToast(L({es:'No se pudo abrir esa pantalla. Probá de nuevo.',en:"That screen couldn't open. Try again.",pt:'Não foi possível abrir essa tela. Tente de novo.',it:'Quella schermata non si è aperta. Riprova.',fr:'Cet écran ne s’est pas ouvert. Réessaie.',de:'Diese Seite ließ sich nicht öffnen. Versuch es noch mal.'}))}}errStepEnd();
+  setTimeout(()=>{tileBusy=false},280)}};
 const tjCabe=e=>{if(!e)return;e.style.fontSize='';let f=parseFloat(getComputedStyle(e).fontSize),n=0;while(n++<18&&e.clientWidth&&e.scrollWidth>e.clientWidth+1)e.style.fontSize=(f-=.9)+'px'};
 /* al girar la pantalla los títulos se vuelven a medir */
 function tjAjusta(){$$(`#${cur} .tj .tjt b,#${cur} .tjm .nm>b`).forEach(tjCabe)}
 function renderMenu(){const c=S.car,ci=homeCat(),s=c?c.season:0,fin=c&&c.round>=c.tracks.length,r=c?c.round+1:0,n=c?c.tracks.length:0,pi=c&&!fin?TRACKS[c.tracks[c.round]].n:'',nc=CATS.length,nt=TRACKS.length,nm=`${S.pilot.num}`;
- $('#mHb').textContent=CATS[ci].n;
+ $('#mHb').textContent=CATS[ci].n;{const e=$('#mHv'),id=c?TRACKS[homeTrack()].id:'laconca',u=`img/h_${CATS[ci].id}_${id}.webp`;if(e&&e.dataset.u!==u){e.dataset.u=u;e.onerror=()=>{e.onerror=null;e.src=`img/v_${id}.webp`};e.src=u}}
  const sub={career:!c?L({es:'Arrancás acá y llegás hasta la Fórmula Mundial',en:'You start here and climb to World Formula',pt:'Você começa aqui e sobe até a Fórmula Mundial',it:'Parti da qui e arrivi fino alla Formula Mondiale',fr:'Tu commences ici, jusqu’à la Formule Mondiale',de:'Hier startest du, das Ziel ist die Formel Welt'}):fin?L({es:`Temporada ${s} terminada`,en:`Season ${s} complete`,pt:`Temporada ${s} encerrada`,it:`Stagione ${s} completata`,fr:`Saison ${s} terminée`,de:`Saison ${s} beendet`}):L({es:`Temporada ${s}, fecha ${r} de ${n}: ${pi}`,en:`Season ${s}, round ${r} of ${n}: ${pi}`,pt:`Temporada ${s}, etapa ${r} de ${n}: ${pi}`,it:`Stagione ${s}, tappa ${r} di ${n}: ${pi}`,fr:`Saison ${s}, manche ${r} sur ${n} : ${pi}`,de:`Saison ${s}, Lauf ${r} von ${n}: ${pi}`}),
   race:L({es:`${nc} categorías, ${nt} circuitos`,en:`${nc} categories, ${nt} tracks`,pt:`${nc} categorias, ${nt} circuitos`,it:`${nc} categorie, ${nt} circuiti`,fr:`${nc} catégories, ${nt} circuits`,de:`${nc} Kategorien, ${nt} Strecken`}),
   garage:L({es:'Mejoras y pintura de tus autos',en:'Upgrades and paint for your cars',pt:'Melhorias e pintura dos seus carros',it:'Migliorie e colori delle tue macchine',fr:'Améliorations et peinture de tes voitures',de:'Upgrades und Lackierung für deine Autos'}),settings:'Controles, cámara, sonido y gráficos'};
@@ -140,15 +170,15 @@ SCR.qmode={move(k){spatial(k)},act(e){const q=e.dataset.q;audioInit();
   if(q!=='ai'){snd('deny');const t=e.querySelector('.ptag');if(t){t.classList.remove('bump');void t.offsetWidth;t.classList.add('bump')}
    errToast(L({es:'Próximamente: jugar con amigos llega en una próxima actualización.',en:'Coming soon: playing with friends arrives in a future update.',pt:'Em breve: jogar com amigos chega em uma próxima atualização.',it:'In arrivo: giocare con gli amici arriverà in un prossimo aggiornamento.',fr:'Bientôt : jouer avec des amis arrivera dans une prochaine mise à jour.',de:'Demnächst: Mit Freunden spielen kommt in einem künftigen Update.'}));return}
   if(tileBusy)return;tileBusy=true;snd('ok');S.qs.mode='race';save();
-  errStep('carrera rápida');try{openPlay()}catch(err){console.error(err);if(window.errNote){errNote(err,'carrera rápida');errToast(L({es:'No se pudo abrir esa pantalla. Probá de nuevo.',en:"That screen couldn't open. Try again.",pt:'Não foi possível abrir essa tela. Tente de novo.',it:'Quella schermata non si è aperta. Riprova.',fr:'Cet écran ne s’est pas ouvert. Réessaie.',de:'Diese Seite ließ sich nicht öffnen. Versuch es noch mal.'}))}}errStepEnd();
-  setTimeout(()=>{tileBusy=false},650)},
+  errStep('carrera rápida');try{entra(e,openPlay)}catch(err){console.error(err);if(window.errNote){errNote(err,'carrera rápida');errToast(L({es:'No se pudo abrir esa pantalla. Probá de nuevo.',en:"That screen couldn't open. Try again.",pt:'Não foi possível abrir essa tela. Tente de novo.',it:'Quella schermata non si è aperta. Riprova.',fr:'Cet écran ne s’est pas ouvert. Réessaie.',de:'Diese Seite ließ sich nicht öffnen. Versuch es noch mal.'}))}}errStepEnd();
+  setTimeout(()=>{tileBusy=false},280)},
  back(){toMenu()}};
 // desde el menú el escenario ya está armado (mismo auto, misma toma): cambia solo la lista. Desde la pista se vuelve con fundido
 function openQMode(fade){audioInit();backTo='menu';const go=()=>{if(fade)preview(homeCat(),homeTrack());state='qmode';show('qmode')};
  if(fade)through(go);else go()}
 function toMenu(fade=true){audioInit();calm();backTo='menu';carTk++;carP=null;
- const go=()=>{preview(homeCat(),homeTrack());state='menu';renderMenu();show('menu')};
- if(fade)through(go);else{go();updCam(.016);snapCam()}}
+ const go=()=>{preview(homeCat(),homeTrack(),homeTod());state='menu';renderMenu();show('menu')};
+ if(fade){if(!entVuelve(go))through(go)}else{go();updCam(.016);snapCam()}}
 
 /* ================= modo historia ================= */
 const ELENA=['Elena Ruiz','Jefa de equipo'];
@@ -178,7 +208,8 @@ function storyIntro(){return[[...ELENA,L({es:'Soy Elena Ruiz y manejo este equip
  [...ELENA,INTRO.cad]]}
 let story=null;
 function openStory(pages,done){story={pages,i:0,done};state='story';show('story');renderStory()}
-function renderStory(){const p=story.pages[story.i];$('#stWho').textContent=p[0];$('#stRole').textContent=p[1];const t=$('#stText');t.textContent=p[2];t.classList.remove('in');void t.offsetWidth;t.classList.add('in');
+function renderStory(){const p=story.pages[story.i];{/* el auto en la pista de la próxima fecha, al costado del texto */const c=S.car,id=c?TRACKS[c.tracks[clamp(c.round,0,c.tracks.length-1)]].id:'laconca',v=`img/v_${id}.webp`,h=griPropia()?v:`img/h_${CATS[c?c.ci:0].id}_${id}.webp`,st=$('#stImg');if(st.dataset.u!==h){st.dataset.u=h;st.onerror=()=>{st.onerror=null;st.src=v};st.src=h;}}
+ $('#stWho').textContent=p[0];$('#stRole').textContent=p[1];const t=$('#stText');t.textContent=p[2];t.classList.remove('in');void t.offsetWidth;t.classList.add('in');
  $('#stPg').textContent=story.pages.length>1?(story.i+1)+L({es:' de ',en:' of ',pt:' de ',it:' di ',fr:' sur ',de:' von '})+story.pages.length:'';$('#bStory').textContent=story.i<story.pages.length-1?'Seguir':'Listo'}
 function storyNext(){if(!story)return;snd('ok');if(story.i<story.pages.length-1){story.i++;renderStory()}else{const d=story.done;story=null;d()}}
 $('#bStory').onclick=storyNext;
@@ -187,7 +218,7 @@ function openCareer(fromMenu){
  /* temporada terminada sin pasar por «Siguiente» (por ejemplo, volviendo al menú desde los resultados de la última fecha): va al cierre de temporada en vez de buscar una fecha que no existe */
  if(S.car&&S.car.round>=S.car.tracks.length){careerNext();return}
  if(S.car){S.car.dates=S.car.dates||[];S.car.flags=S.car.flags||[]}
- if(!S.car){newSeason(0,1);mejAbre();save();const go=()=>{preview(0,S.car.tracks[0],carTod(S.car),1);openIntro(()=>openStory(storyIntro(),()=>through(()=>openPilot(true))))};through(go);return}
+ if(!S.car){newSeason(0,1);mejAbre();save();const go=()=>{preview(0,S.car.tracks[0],carTod(S.car),1);openIntro(()=>openStory(storyIntro().map((p,i)=>i?p:[p[0],p[1],p[2].replace('17',S.pilot.num)]),()=>through(()=>openPilot(true))))};through(go);return}
  const go=()=>{errStep('modo historia: armar pista y auto');preview(S.car.ci,S.car.tracks[S.car.round],carTod(S.car),1);if(S.car.offers&&!S.car.team){errStep('modo historia: ofertas');openOffers();return}if(S.car.mjp&&S.car.mjp.length){errStep('modo historia: mejora');openMej();return}errStep('modo historia: pantalla');state='career';renderCareer();show('career')};
  if(fromMenu&&trk&&trk.ti===S.car.tracks[S.car.round]&&trk.tod===carTod(S.car)&&player&&player.ci===S.car.ci){go()}else through(go)}
 SCR.career={clickSel:true,tapSel:e=>e.dataset.c==='run',cta:()=>$('#bCRun'),sel(e){renderCInfo(e.dataset.c)},act(e){const c=e.dataset.c;if(c==='run')careerRun();else if(c==='garage'){snd('ok');backTo='career';openGarage()}else snd('move')},back(){toMenu()}};
@@ -261,7 +292,7 @@ function qDat(){const T=TRACKS[S.qs.tr],ci=S.qs.cat,m=S.qs.mode,b=S.best[T.id+'|
  else if(m==='chal'){const c=chalToday(),st=chalStreak(),ok=chalDone();d=[km,[tr(TOD[c.tod]),L({es:'Hora',en:'Time',pt:'Hora',it:'Ora',fr:'Heure',de:'Tageszeit'})],[ok?L({es:'Hecho',en:'Done',pt:'Feito',it:'Superata',fr:'Réussi',de:'Geschafft'}):money(chalReward(c)),ok?L({es:'Volvé mañana',en:'Come back tomorrow',pt:'Volte amanhã',it:'Torna domani',fr:'Reviens demain',de:'Morgen geht’s weiter'}):L({es:'Premio',en:'Reward',pt:'Prêmio',it:'Premio',fr:'Récompense',de:'Belohnung'})],[String(st),L({es:st===1?'Día seguido':'Días seguidos',en:'Day streak',pt:st===1?'Dia seguido':'Dias seguidos',it:st===1?'Giorno di fila':'Giorni di fila',fr:st===1?'Jour de suite':'Jours de suite',de:st===1?'Tag in Folge':'Tage in Folge'})]]}
  else d=m==='prac'?[km,[PRAC_MIN[S.qs.pd??1],L({es:'Minutos',en:'Minutes',pt:'Minutos',it:'Minuti',fr:'Minutes',de:'Minuten'})],['5',tr('Rivales')],rc]:[km,[lapsFor(ci,S.qs.tr),tr('Vueltas')],[money(rivPz(0,ci,rivN())),tr('Al ganador')],rc];
  $('#qDat').innerHTML=d.map(([x,y])=>`<div><b>${x}</b><span>${y}</span></div>`).join('')}
-function qMapa(d=0){const T=TRACKS[S.qs.tr],A=typeTracks(CATS[S.qs.cat].type),n=A.length,e=$('#qMapa');if(!e.querySelector('.fl'))e.insertAdjacentHTML('beforeend',flech());e.querySelector('.mp').innerHTML=mapaTj(T,1);const b=e.querySelector('.nm>b');b.textContent=T.n;tjCabe(b);qDesl(b,d);
+function qMapa(d=0){const T=TRACKS[S.qs.tr],A=typeTracks(CATS[S.qs.cat].type),n=A.length,e=$('#qMapa');if(!e.querySelector('.fl'))e.insertAdjacentHTML('beforeend',flech());e.querySelector('.mp').innerHTML=mapaTj(T,1);{const f=e.querySelector('.tjf'),u=`img/v_${T.id}.webp`;if(f.querySelector('img'))qFoto(f,u,d);else{const i=new Image();i.alt='';i.src=u;f.appendChild(i)}}const b=e.querySelector('.nm>b');b.textContent=T.n;tjCabe(b);qDesl(b,d);
  e.querySelector('.nm>small').innerHTML=flagEl(T.cc)+L({es:`Circuito ${A.indexOf(S.qs.tr)+1} de ${n}`,en:`Track ${A.indexOf(S.qs.tr)+1} of ${n}`,pt:`Circuito ${A.indexOf(S.qs.tr)+1} de ${n}`,it:`Circuito ${A.indexOf(S.qs.tr)+1} di ${n}`,fr:`Circuit ${A.indexOf(S.qs.tr)+1} sur ${n}`,de:`Strecke ${A.indexOf(S.qs.tr)+1} von ${n}`});
  $('#qTodos').textContent=L({es:`Ver los ${n}`,en:`See all ${n}`,pt:`Ver os ${n}`,it:`Vedi tutti e ${n}`,fr:`Voir les ${n}`,de:`Alle ${n} ansehen`});qDat()}
 /* lo que cambia con el modo: hora y clima, rivales y clasificación, fantasma, duración o la consigna del desafío */

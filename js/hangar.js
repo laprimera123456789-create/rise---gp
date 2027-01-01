@@ -192,7 +192,8 @@ function hgAsoma(i){if(!HG.gap)return true;for(let j=0;j<8;j++){hgPunta(i,j,_gV)
 // adónde tiene que estar la cámara ahora, según la vista
 function hgMeta(o,ya){if(HG.ov){const s=Math.sin(HG.t*.17);o.p.set(s*.45,3.6,15.4);o.t.set(s*.12,1.35,0);o.f=hgFovG();o.x=o.y=0;return}
  if((HG.gapT-=ya?9:.016)<=0){HG.gap=hgMeasure()||HG.gap;HG.gapT=.3;HG.tap=null}const c=HG.foc,s=HG_S[c],k=CATS[c].type==='kart',G=HG.gap||{l:vpW*.2,r:vpW*.8,t:64,b:vpH*.77};
- const va=(1-Math.exp(-HG.t*.5))*Math.sin(HG.t*.32);hgEntra(o,c,s[2]+s[3]+va*.09,(k?.27:.2)+va*.012,k?30:32,G)}
+ const va=(1-Math.exp(-HG.t*.5))*Math.sin(HG.t*.32);/* el encuadre se calcula con el auto de frente y queda fijo: al girarlo no se acerca ni se corre, da la vuelta sobre su eje */
+ const gi=HG.yaw,a0=s[2]+s[3],e0=k?.27:.2;HG.yaw=0;hgEntra(o,c,a0,e0,k?30:32,G);HG.yaw=gi;const d=o.p.distanceTo(o.t),az=a0+va*.07,el=e0+va*.01;o.p.set(o.t.x+Math.sin(az)*Math.cos(el)*d,o.t.y+Math.sin(el)*d,o.t.z+Math.cos(az)*Math.cos(el)*d)}
 const _hR=V();
 function hgCam(dt0){hgTick(dt0);const dt=Math.min(.05,dt0),M=HG.m,s=HG.s,T=HG.tr;if(ORB.id===null&&!ORB.v&&ORB.idle>1.2)HG.t+=dt;hgMeta(M);
  _gW.copy(s.p);_gV.copy(s.t);let rl=0;

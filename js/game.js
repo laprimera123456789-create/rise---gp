@@ -432,17 +432,17 @@ function updCam(dt){raceCam=false;viewOffYT=0;
  if(state==='replay'){repCam(dt);return}
  if(window.PHOTO||state==='podium'){const P=window.PHOTO||{p:POD.cp,t:POD.ct,f:34,s:14};if(cam.view&&cam.view.enabled)cam.clearViewOffset();cam.position.copy(P.p);cam.lookAt(P.t);cam.fov=P.f||40;cam.updateProjectionMatrix();sunAt(P.t.x,P.t.z,P.s||16,trk&&trk.rel?trk.E(P.t.x,P.t.z):0);sky.position.copy(cam.position);sunSpr.position.copy(cam.position).addScaledVector(SUNV,900);return}
  const k=player;if(!k)return;const T=k.T,F=T.type==='f',Tc=T.cam;if(!(state==='paused'||state==='settings'&&backTo==='pause')){camOnb=false;k.m.hd.visible=true;cockKitShow(k.m,false)}
- if(['menu','qmode','play','career','story','load','offer'].includes(state)||(state==='settings'&&backTo!=='pause')){const lo=typeof MS!=='undefined'&&MS.on;orbit+=orbStep(dt,lo?0:.11);
+ if(['menu','qmode','play','career','story','load','offer'].includes(state)||(state==='settings'&&backTo!=='pause')){const lo=typeof MS!=='undefined'&&MS.on,gr=typeof GRI!=='undefined'&&GRI.on;orbit+=orbStep(dt,lo||gr?0:.11);
   // en el escenario del atardecer no da la vuelta entera: después de soltarlo vuelve despacio a la toma principal y se mece ±17°
-  if(lo&&ORB.id===null&&!ORB.v&&ORB.idle>6){let dd=Math.PI/2-(MS.a0+.3*Math.sin(performance.now()*1.2e-4))-k.h-orbit;dd-=Math.round(dd/(2*Math.PI))*2*Math.PI;orbit+=dd*Math.min(1,dt*.5*clamp((ORB.idle-6)/4,0,1))}
+  if((lo||gr)&&ORB.id===null&&!ORB.v&&ORB.idle>6){let dd=Math.PI/2-((gr?GRI.a0:MS.a0)+(gr?.2:.3)*Math.sin(performance.now()*1.2e-4))-k.h-orbit;dd-=Math.round(dd/(2*Math.PI))*2*Math.PI;orbit+=dd*Math.min(1,dt*.5*clamp((ORB.idle-6)/4,0,1))}
   const ly=F?.5:.42,G=(state==='menu'||state==='qmode'||state==='offer')&&cur===state?menuGap(dt):null;let r=F?7.8:4.8;
   if(G){// distancia: que entre de costado en el ancho libre y, con la altura y el escorzo, en el alto libre
    const D=carDims(k),tV=Math.tan(20*Math.PI/180),tH=tV*vpW/vpH,ln=Math.max(D.x,D.z),dg=Math.hypot(D.x,D.z),fw=Math.max(.2,(G.r-G.l)/vpW),fh=clamp((G.b-G.t)/vpH,.2,.62);
-   r=clamp(Math.max(ln*.95/(2*tH*fw),(D.y+dg*.16)/(2*tV*fh*.9)),F?5:2.8,F?12:7)*(lo?1.1:1);viewOffT=(G.l+G.r)/2/vpW-.5;viewOffYT=((G.t+G.b)/2-vpH/2)/vpH}
+   r=clamp(Math.max(ln*.95/(2*tH*fw),(D.y+dg*.16)/(2*tV*fh*.9)),F?5:2.8,F?12:7)*(lo?1.1:gr?F?1.13:.9:1);viewOffT=(G.l+G.r)/2/vpW-.5;viewOffYT=((G.t+G.b)/2-vpH/2)/vpH}
   else viewOffT=['menu','qmode','load','settings'].includes(state)?.16:0;
   // si el muro queda antes que la cámara, se arrima a él y abre el lente lo justo: el auto se ve del mismo tamaño y nunca a través de la reja
   let fv=40;if(!lo){const dl=Math.cos(orbit)*trk.nx[k.idx]+Math.sin(orbit)*trk.nz[k.idx],w=trk.wr&&trk.wr[dl>0?0:1],P=trk.pit,m=P&&dl*P.s>0&&(k.idx>=trk.N-P.n||k.idx<P.nf)?P.wo-.7:(w?w[k.idx]:trk.wall)-1.2,q=clamp((m-(dl>0?k.d:-k.d))/Math.max(.05,Math.abs(dl)),r*.55,r);fv=2*Math.atan(Math.tan(20*Math.PI/180)*r/q)*180/Math.PI;r=q}
-  const sc=r/(F?7.8:4.8);tPos.set(k.x+Math.cos(orbit)*r,ly+(lo?(F?.36:.3)+Math.sin(orbit*.6)*.1:(F?1:.68)+Math.sin(orbit*.6)*.25)*sc,k.z+Math.sin(orbit)*r);tLook.set(k.x,ly,k.z);fovT=fv;camRate=ORB.id!==null||ORB.v?10:2.2;sunAt(k.x,k.z,F?14:10);
+  const sc=r/(F?7.8:4.8);tPos.set(k.x+Math.cos(orbit)*r,ly+(gr?(F?.62:.42)/sc:lo?(F?.36:.3)+Math.sin(orbit*.6)*.1:(F?1:.68)+Math.sin(orbit*.6)*.25)*sc,k.z+Math.sin(orbit)*r);{const q=gr&&F?.45:0;/* la trompa, más cerca de la cámara, ocupa más: se centra el auto entero */tLook.set(k.x+Math.sin(k.h)*q,ly,k.z+Math.cos(k.h)*q)}fovT=fv;camRate=ORB.id!==null||ORB.v?10:2.2;sunAt(k.x,k.z,F?14:10);
   if(lo&&MS.snap){MS.snap=0;snapCam()}else if(camPos.distanceToSquared(tPos)>900)snapCam()}// el auto cambió de lugar (otra categoría, otra pista): corte, no un vuelo de cien metros
  else if(state==='pilot'){// primer plano del casco: vaivén lento a tres cuartos de frente, se puede girar arrastrando. Va en el hueco libre del medio
   const hp=k.m.hd.getWorldPosition(_pv);if(!pilDrag)pilA+=dt*.32;const pg=pilGap(dt),a=Math.atan2(Math.cos(k.h),Math.sin(k.h))+.5+Math.sin(pilA)*.7+pilOff,r=pg.r;

@@ -91,7 +91,7 @@ function frame(now){requestAnimationFrame(frame);ritQ=false;
   else if(rp&&!REP.pause){const k=karts[REP.ki]||player;cam.getWorldDirection(_cf);_cr.crossVectors(_cf,UP).normalize();audioFrame(dt,k,karts.filter(o=>o!==k),cam.position,_cr,_cf,0);audState='race'}
   else if(state==='garage'){if(audState!=='garage'){audioQuiet();audioVehicle(player.ci);audState='garage'}blip=Math.max(0,blip-dt*1.8);audioIdle(player,blip*blip)}
   else if(audState!=='quiet'){audioQuiet();audState='quiet'}}
- if(window.stuSync)stuSync();rimUpd();shadFreeze(dt);resAp();smbPlanas(dt);hulCuadro();drawScene();cockMirror();renderMirror();
+ if(window.stuSync)stuSync();rimUpd();shadFreeze(dt);resAp();smbPlanas(dt);hulCuadro();if(!window.griCuadro||!griCuadro(dt))drawScene();cockMirror();renderMirror();
  // calidad adaptativa: si el teléfono no llega a 40 cuadros sostenidos, baja un escalón una sola vez
  if(racing&&(state==='race'||state==='countdown')&&!document.hidden){if(ritOn())ritMira(rdt);else dynRes(dt)}else{dynW=0;RIT.esp=1.2}shadCull(dt,racing&&(state==='race'||state==='countdown'));/* también en la largada, que es lo más pesado */
  RIT.cp+=(performance.now()-cp0-RIT.cp)*.05;
@@ -103,11 +103,11 @@ i18nStart();
 function boot(){$('#ldp').style.width='55%';$('#ldt').textContent='Armando la pista';
  carSana(S.car);
  if(!GL2&&S.set.q===0)S.set.q=1;applyQuality();
- setTimeout(()=>{preview(homeCat(),homeTrack());state='menu';updCam(.016);snapCam();warmGPU();state='load';$('#ldp').style.width='100%';
+ setTimeout(()=>{if(!glbWait(CATS[2].id))stuCalienta();preview(homeCat(),homeTrack(),homeTod());state='menu';updCam(.016);snapCam();warmGPU();stuFija();state='load';$('#ldp').style.width='100%';
   setTimeout(()=>{state='menu';renderMenu();requestAnimationFrame(t=>{lastT=t;frame(t);
    // el menú (y la salida de la pantalla de carga, que es opaca) recién cuando su fondo ya está dibujado: sin pantallazo de la pista que precalienta la GPU
    requestAnimationFrame(()=>requestAnimationFrame(()=>{if(state==='menu'&&(cur==='load'||!cur)){show('menu');retAsk()}}))})},220)},40)}
-(document.fonts&&document.fonts.ready?Promise.race([Promise.all([document.fonts.ready,...['700 40px','600 40px','500 20px','italic 700 40px','italic 600 20px'].map(f=>document.fonts.load(f+' '+FD).catch(()=>0))]),new Promise(r=>setTimeout(r,2500))]):Promise.resolve()).then(()=>{$('#ldp').style.width='30%';$('#ldt').textContent='Cargando autos';return Promise.race([Promise.all([loadGLBs(homeCat()),horPide(TRACKS[homeTrack()].id)]),new Promise(r=>setTimeout(r,15000))])}).then(()=>setTimeout(boot,30));
+(document.fonts&&document.fonts.ready?Promise.race([Promise.all([document.fonts.ready,...['700 40px','600 40px','500 20px','italic 700 40px','italic 600 20px'].map(f=>document.fonts.load(f+' '+FD).catch(()=>0))]),new Promise(r=>setTimeout(r,2500))]):Promise.resolve()).then(()=>{$('#ldp').style.width='30%';$('#ldt').textContent='Cargando autos';return Promise.race([Promise.all([loadGLBs(homeCat()),loadGLB(CATS[2].id).catch(()=>0),horPide(TRACKS[homeTrack()].id)]),new Promise(r=>setTimeout(r,15000))])}).then(()=>setTimeout(boot,30));
 
 /* ================= ganchos de prueba ================= */
 // sim(ti,ci,diff,skill): corre una carrera completa sin dibujar, con el jugador manejado por la IA
